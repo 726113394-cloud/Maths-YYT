@@ -3,12 +3,17 @@ const fs = require('fs');
 const path = require('path');
 
 /* 直接从模块 HTML 里取那段 <script>，不再依赖 TEMP 里手工导出的中间文件
-   （项目目录一搬家，那种写法就只剩 ENOENT） */
+   （项目目录一搬家，那种写法就只剩 ENOENT）。
+   ⚠️ 模块里现在有两个 <script>（第一个是局域网对战的传输层 pk-net.js），
+   所以挑「带 problemTemplates 的那一段」，不能直接拿第一个。 */
 const HTML = path.join(__dirname, '..', '数学思维闯关.html');
 const rawHtml = fs.readFileSync(HTML, 'utf8');
-const sm = /<script\b[^>]*>([\s\S]*?)<\/script>/i.exec(rawHtml);
-if (!sm) throw new Error('模块里没找到 <script>');
-const src = sm[1];
+const blocks = [];
+const reScript = /<script\b[^>]*>([\s\S]*?)<\/script>/gi;
+let mm;
+while ((mm = reScript.exec(rawHtml))) blocks.push(mm[1]);
+const src = blocks.filter(b => b.indexOf('const problemTemplates') >= 0).pop();
+if (!src) throw new Error('模块里没找到主脚本（带 problemTemplates 的那段）');
 
 function grabFn(name) {
   const re = new RegExp('function ' + name + '\\s*\\([\\s\\S]*?\\n\\}');
