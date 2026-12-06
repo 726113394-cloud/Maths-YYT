@@ -163,25 +163,52 @@ try {
       await sleep(1100);
     }
     ok('一路点对能走到结果页', p2p && p2p.phase === 'result', p2p ? p2p.phase : 'null');
-    ok('全对是 100 分', p2p && p2p.score === 100, p2p ? p2p.score : 'null');
-    ok('答完的题数 = 题量', p2p && p2p.answers === p2p.qs.length, p2p ? p2p.answers : 'null');
-    ok('结果页先说「等对手」', (q('#p2pResultLine').textContent || '').indexOf('等对手') >= 0,
+    /* 血条对战：每答对一题打对手 20 点血，100 点血 → 第 5 题就把对手打倒，提前收官 */
+    ok('自己一直没挨打，血是满的', p2p && p2p.hp === PK_HP_MAX, p2p ? p2p.hp : 'null');
+    ok('对手被打倒（血量归零）', p2p && p2p.themHp === 0, p2p ? p2p.themHp : 'null');
+    ok('打倒是第 5 题发生的（提前结束，不答满 10 题）', p2p && p2p.right === 5, p2p ? p2p.right : 'null');
+    ok('结果页直接判「把对手打倒」', (q('#p2pResultLine').textContent || '').indexOf('打倒') >= 0,
       q('#p2pResultLine').textContent);
-    ok('自己的分数写进了结果页', q('#p2pResultMe').textContent === '100', q('#p2pResultMe').textContent);
+    ok('结果页显示双方血量', q('#p2pResultMe').textContent === '100' &&
+      q('#p2pResultThem').textContent === '0',
+      q('#p2pResultMe').textContent + ' / ' + q('#p2pResultThem').textContent);
 
-    onP2pMsg({ t: 'done', s: 80, r: 8 });
-    var line = q('#p2pResultLine').textContent || '';
-    ok('对手答完后给出胜负', line.indexOf('你赢了') === 0, line);
-    ok('对手分数显示在结果页', q('#p2pResultThem').textContent === '80', q('#p2pResultThem').textContent);
+    /* ---------- 第二条剧本：谁也没打倒谁，题答完了比血量 ---------- */
+    p2pBegin('除法', 20260102, false);
+    for (var k = 0; k < 2; k++) {
+      var c2 = p2p.qs[p2p.idx];
+      var b2 = document.querySelector('#p2pOpts .p2p-opt[data-i="' + c2.answer + '"]');
+      if (b2) b2.click();
+      await sleep(1100);
+    }
+    var thpNow = p2p ? p2p.themHp : -1;
+    ok('答对 2 题把对手打到 60 血', thpNow === PK_HP_MAX - 2 * PK_HIT, thpNow);
+    /* 我挨一下（对手答对），血量 80 */
+    onP2pMsg({ t: 'p', i: 3, ok: true, hp: PK_HP_MAX });
+    ok('对手答对一次，我掉 ' + PK_HIT + ' 血', p2p && p2p.hp === PK_HP_MAX - PK_HIT, p2p ? p2p.hp : 'null');
+    ok('挨打时我方血条闪了提示', (q('#p2pMeFlash').textContent || '').indexOf('被击中') >= 0,
+      q('#p2pMeFlash').textContent);
+    /* 直接把题走完（跳过剩下的作答），再让对手报 done */
+    p2p.idx = p2p.qs.length;
+    p2pFinish();
+    onP2pMsg({ t: 'done', hp: PK_HP_MAX, r: 3 });
+    var line2 = q('#p2pResultLine').textContent || '';
+    ok('两边都活着时按血量判胜负', line2.indexOf('你赢了') === 0, line2);
+    ok('结果页血量正确（我 80 / 对手 60）',
+      q('#p2pResultMe').textContent === '80' && q('#p2pResultThem').textContent === '60',
+      q('#p2pResultMe').textContent + ' / ' + q('#p2pResultThem').textContent);
+    ok('对手答对题数也同步过来了', p2p && p2p.themRight === 3, p2p ? p2p.themRight : 'null');
 
     /* 对局中收到各种消息都不能崩 */
     ['hi', 'sel', 'p', 'bye'].forEach(function (t) {
-      try { onP2pMsg({ t: t, id: 'x', unit: '除法', i: 1, s: 10, ok: true }); }
+      try { onP2pMsg({ t: t, id: 'x', unit: '除法', i: 1, hp: 50, ok: true }); }
       catch (e) { errs.push('JSERROR onP2pMsg(' + t + ') ' + e.message); }
     });
     onP2pMsg({ t: 'pick', unit: '图形', seed: 8888 });
     ok('收到 pick 能跟着开局', q('#p2pMask').dataset.phase === 'play');
     ok('跟着开的局也是 10 题', p2p.qs.length === 10, p2p.qs.length);
+    ok('新开一局血是满的', p2p.hp === PK_HP_MAX && p2p.themHp === PK_HP_MAX,
+      p2p.hp + ' / ' + p2p.themHp);
 
     q('#p2pExitBtn').click();
     ok('退出后浮层关掉', !q('#p2pMask').classList.contains('on'));

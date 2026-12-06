@@ -105,17 +105,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const typesB = await B.evaluate(() => p2p.qs.map(x => x.tpl.kp).join('|'));
     ok('10 道题两端题型顺序一致', typesA === typesB, typesA.slice(0, 40) + ' / ' + typesB.slice(0, 40));
 
-    /* ---------- 5. A 答一题，B 要看到进度 ---------- */
+    /* ---------- 5. A 答对一题：B 要掉血、看到进度、被击中的提示 ---------- */
     const ansA0 = await A.evaluate(() => p2p.qs[p2p.idx].answer);
     await A.click('#p2pOpts .p2p-opt[data-i="' + ansA0 + '"]');
     await B.waitForFunction(() => document.querySelector('#p2pThemCnt').textContent.trim().indexOf('1 /') === 0,
       null, { timeout: 8000 });
     const cntB = await B.textContent('#p2pThemCnt');
     ok('B 那边看到对手进度变成 1 / N', cntB.trim().indexOf('1 /') === 0, cntB);
-    const flashCls = await B.evaluate(() => document.querySelector('#p2pThemFlash').className);
-    ok('B 那边闪了一下「对手 ✓」', /p2p-flash on ok/.test(flashCls), flashCls);
-    const scoreB = await B.textContent('#p2pThemScore');
-    ok('B 那边看到对手得了 10 分', scoreB.trim() === '10', scoreB);
+    const hpB = (await B.textContent('#p2pMeHp')).trim();
+    ok('B 被攻击掉 20 点血（100 → 80）', hpB === '80', hpB);
+    const flashB = await B.evaluate(() => document.querySelector('#p2pMeFlash').className);
+    ok('B 那边闪了一下「被击中」', /p2p-flash on bad/.test(flashB), flashB);
+    const hurtTxt = await B.textContent('#p2pMeFlash');
+    ok('提示写的是掉多少血', hurtTxt.indexOf('被击中') >= 0, hurtTxt);
+    const hpA0 = (await A.textContent('#p2pThemHp')).trim();
+    ok('A 这边看到对手掉到 80 血', hpA0 === '80', hpA0);
 
     /* ---------- 6. 两边把剩下的题都答完 ---------- */
     async function finishAll(pg) {
@@ -139,12 +143,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     await sleep(600);
     const aMe = (await A.textContent('#p2pResultMe')).trim();
     const bThem = (await B.textContent('#p2pResultThem')).trim();
-    ok('A 的「我」= B 的「对手」（分数镜像）', aMe === bThem && aMe !== '', aMe + ' / ' + bThem);
+    ok('A 的「我」血量 = B 的「对手」血量', aMe === bThem && aMe !== '', aMe + ' / ' + bThem);
     const bMe = (await B.textContent('#p2pResultMe')).trim();
     const aThem = (await A.textContent('#p2pResultThem')).trim();
-    ok('B 的「我」= A 的「对手」（分数镜像）', bMe === aThem && bMe !== '', bMe + ' / ' + aThem);
+    ok('B 的「我」血量 = A 的「对手」血量', bMe === aThem && bMe !== '', bMe + ' / ' + aThem);
     const lineA = await A.textContent('#p2pResultLine');
-    ok('结果页给出胜负结论', /赢了|打平|这次对手/.test(lineA), lineA);
+    ok('结果页给出胜负结论', /赢|打平|倒下|血多/.test(lineA), lineA);
+    results.push('INFO A 结果：' + lineA);
+    results.push('INFO B 结果：' + (await B.textContent('#p2pResultLine')));
 
     /* ---------- 7. 再来一局 ---------- */
     await A.click('#p2pAgainBtn');

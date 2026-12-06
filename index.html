@@ -1518,6 +1518,61 @@ body[data-pk="1"] .pk-side-next .next-big{margin-top:2px;}
 .pk-pad .pk-score{margin-left:auto;font-size:17px;font-weight:900;
   color:var(--pk,#6B4CE6);flex:none;}
 .pk-pad .pk-score .pk-unit{font-size:11px;font-weight:800;opacity:.7;margin-left:1px;}
+    /* 血量板：一行放下所有人 */
+    .pk-hp-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+    .pk-hp-chip {
+      display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1 1 150px;
+      padding: 5px 9px; border-radius: 11px; background: #F8F6FF;
+      border: 1.5px solid #E3DBF7; font-size: 12.5px; font-weight: 800; color: #4B3A6B;
+    }
+    .pk-hp-chip .dot { width: 8px; height: 8px; border-radius: 50%;
+      background: var(--pk, #6B4CE6); flex: none; }
+    .pk-hp-chip b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      max-width: 7em; color: var(--pk, #6B4CE6); }
+    .pk-hp-chip .track { flex: 1 1 40px; min-width: 28px; height: 8px; border-radius: 5px;
+      background: #EDE7FF; overflow: hidden; }
+    .pk-hp-chip .fill { display: block; height: 100%; border-radius: 5px;
+      background: linear-gradient(90deg, #7CE0A6, #2ED573);
+      transition: width .42s cubic-bezier(.3,.9,.4,1); }
+    .pk-hp-chip .fill.mid { background: linear-gradient(90deg, #FFD37C, #FFA751); }
+    .pk-hp-chip .fill.low { background: linear-gradient(90deg, #FF9C9C, #E63A3A); }
+    .pk-hp-chip em { font-style: normal; font-variant-numeric: tabular-nums; flex: none; }
+    .pk-hp-chip.down { opacity: .55; }
+    .pk-hp-chip.down em::after { content: ' 💀'; }
+    /* 血条：对战的核心显示 ---- */
+.pk-pad .pk-hp-num{margin-left:auto;font-size:17px;font-weight:900;color:var(--pk,#6B4CE6);flex:none;}
+.pk-hp-track{height:12px;border-radius:7px;background:#F1ECFF;overflow:hidden;margin-bottom:9px;
+  position:relative;}
+.pk-hp-fill{display:block;height:100%;width:100%;border-radius:7px;
+  background:linear-gradient(90deg,#7CE0A6,#2ED573);transition:width .42s cubic-bezier(.3,.9,.4,1);}
+.pk-hp-fill.mid{background:linear-gradient(90deg,#FFD37C,#FFA751);}
+.pk-hp-fill.low{background:linear-gradient(90deg,#FF9C9C,#E63A3A);}
+/* 掉血飘字：从格子中间往上飘 */
+.pk-dmg{position:absolute;left:50%;top:44%;transform:translate(-50%,0) scale(.7);
+  font-size:26px;font-weight:900;color:#E63A3A;opacity:0;pointer-events:none;
+  text-shadow:0 2px 0 #fff,0 0 12px rgba(230,58,58,.35);z-index:3;}
+.pk-dmg.on{animation:pkDmgFloat .95s ease-out forwards;}
+@keyframes pkDmgFloat{
+  0%{opacity:0;transform:translate(-50%,6px) scale(.7);}
+  18%{opacity:1;transform:translate(-50%,-6px) scale(1.15);}
+  60%{opacity:1;transform:translate(-50%,-26px) scale(1);}
+  100%{opacity:0;transform:translate(-50%,-46px) scale(.95);}
+}
+.pk-pad.hit-shake{animation:pkShake .42s ease-in-out;}
+@keyframes pkShake{
+  0%,100%{transform:translateX(0);}
+  20%{transform:translateX(-5px);}
+  45%{transform:translateX(5px);}
+  70%{transform:translateX(-3px);}
+}
+/* 倒下了：整格变灰，血条空 */
+.pk-pad.down{border-color:#D9D4E8;background:#F7F6FA;}
+.pk-pad.down .pk-name,.pk-pad.down .pk-hp-num{color:#9A94AC;}
+.pk-pad.down .pk-keys{opacity:.45;}
+.pk-pad.down::after{content:'💀 倒下';position:absolute;right:10px;bottom:8px;
+  font-size:11px;font-weight:900;color:#9A94AC;}
+.pk-status.dead{color:#B23A3A;font-weight:900;}
+.pk-res-hp{font-size:12px;font-weight:900;color:#6B4CE6;flex:none;}
 .pk-keys{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
 .pk-key{min-height:58px;border:2.5px solid var(--line);border-radius:14px;
   background:#F8F6FF;color:#6B4CE6;font-family:inherit;font-size:22px;font-weight:900;
@@ -1860,10 +1915,17 @@ html[data-motion="off"] .fw{display:none;}
     .p2p-tag { font-size: 11px; font-weight: 900; color: #fff;
       background: #6B4CE6; border-radius: 7px; padding: 2px 6px; }
     .p2p-side.them .p2p-tag { background: #E64A7C; }
-    .p2p-track { height: 10px; border-radius: 6px; background: #F1ECFF; overflow: hidden; }
-    .p2p-track i { display: block; height: 100%; width: 0; border-radius: 6px;
-      background: linear-gradient(90deg, #A78BFA, #6B4CE6); transition: width .3s; }
-    .p2p-side.them .p2p-track i { background: linear-gradient(90deg, #FFA9C9, #E64A7C); }
+    .p2p-track { height: 12px; border-radius: 7px; background: #F1ECFF; overflow: hidden; }
+    /* 血条：绿 → 橙 → 红。两边都用同一套颜色（血少就是要变红），
+       我方/对方靠标签和边框区分就够了，别把血条染成两种色系反而看不出危险 */
+    .p2p-track i.p2p-hp-fill { display: block; height: 100%; width: 100%; border-radius: 7px;
+      background: linear-gradient(90deg, #7CE0A6, #2ED573);
+      transition: width .42s cubic-bezier(.3,.9,.4,1); }
+    .p2p-track i.p2p-hp-fill.mid { background: linear-gradient(90deg, #FFD37C, #FFA751); }
+    .p2p-track i.p2p-hp-fill.low { background: linear-gradient(90deg, #FF9C9C, #E63A3A); }
+    .p2p-side.down { opacity: .72; border-style: dashed; }
+    .p2p-side.down .p2p-bar-h b { color: #9A94AC; }
+    .p2p-side.hit-shake { animation: pkShake .42s ease-in-out; }
     .p2p-cnt { margin-top: 4px; font-size: 11.5px; font-weight: 800; color: #9A8FC7; }
     /* 对方对错提示挂在对方进度条下方 —— 放顶部会压住「断开」按钮 */
     .p2p-flash {
@@ -2007,7 +2069,9 @@ html[data-motion="off"] .fw{display:none;}
       <div class="p2p-card" id="p2pViewLobby">
         <h3>⚔️ 局域网对战</h3>
         <p class="p2p-sub">两台设备各开这一个页面，连同一个 WiFi。不用服务器、不上外网：
-          一方生成「邀请口令」发给另一方，另一方回一段「回执口令」，就配好了。</p>
+          一方生成「邀请口令」发给另一方，另一方回一段「回执口令」，就配好了。<br>
+          <b>玩法</b>：每人 100 点血。答对一题就打掉对手 20 点血；
+          谁的血先空谁就倒下，题答完还没分出胜负就看谁血多。</p>
         <div class="p2p-idrow">
           <label for="p2pIdInput">我的名字</label>
           <input id="p2pIdInput" maxlength="12" value="数学1号">
@@ -2055,19 +2119,20 @@ html[data-motion="off"] .fw{display:none;}
         </div>
       </div>
 
-      <!-- 三、对战：只看自己的题，顶部能看到对方的分数与进度 -->
+      <!-- 三、对战：只看自己的题，顶部能看到双方血量与进度 -->
       <div class="p2p-play" id="p2pViewPlay" style="display:none">
         <div class="p2p-bar">
-          <div class="p2p-side me">
+          <div class="p2p-side me" id="p2pMeSide">
             <div class="p2p-bar-h"><span class="p2p-tag">我</span><span id="p2pMeName2">我</span>
-              <b id="p2pMeScore">0</b><span>分</span></div>
-            <div class="p2p-track"><i id="p2pMeFill"></i></div>
+              <b id="p2pMeHp">100</b><span>血</span></div>
+            <div class="p2p-track"><i class="p2p-hp-fill" id="p2pMeHpFill"></i></div>
             <div class="p2p-cnt" id="p2pMeCnt">0 / 10</div>
+            <div class="p2p-flash" id="p2pMeFlash"></div>
           </div>
-          <div class="p2p-side them">
+          <div class="p2p-side them" id="p2pThemSide">
             <div class="p2p-bar-h"><span class="p2p-tag">对手</span><span id="p2pThemName2">对手</span>
-              <b id="p2pThemScore">0</b><span>分</span></div>
-            <div class="p2p-track"><i id="p2pThemFill"></i></div>
+              <b id="p2pThemHp">100</b><span>血</span></div>
+            <div class="p2p-track"><i class="p2p-hp-fill" id="p2pThemHpFill"></i></div>
             <div class="p2p-cnt" id="p2pThemCnt">0 / 10</div>
             <div class="p2p-flash" id="p2pThemFlash"></div>
           </div>
@@ -2086,9 +2151,9 @@ html[data-motion="off"] .fw{display:none;}
       <div class="p2p-card" id="p2pViewResult" style="display:none">
         <h3>🏁 对战结束</h3>
         <div class="p2p-vs">
-          <span class="p2p-who me"><span id="p2pResultMeName">我</span><b id="p2pResultMe">0</b></span>
+          <span class="p2p-who me"><span id="p2pResultMeName">我</span><b id="p2pResultMe">100</b>血</span>
           <span class="p2p-vsmark">:</span>
-          <span class="p2p-who them"><span id="p2pResultThemName">对手</span><b id="p2pResultThem">0</b></span>
+          <span class="p2p-who them"><span id="p2pResultThemName">对手</span><b id="p2pResultThem">100</b>血</span>
         </div>
         <div class="p2p-result-line" id="p2pResultLine"></div>
         <div class="p2p-actions">
@@ -2100,7 +2165,7 @@ html[data-motion="off"] .fw{display:none;}
 
     <div class="pk-bar" id="pkBar">
       <div class="pk-bar-head">
-        <span class="pk-title">🎮 同题竞速</span>
+        <span class="pk-title">⚔️ 答题对战</span>
         <span class="pk-meta">第 <b id="pkQNo">1</b> / <b id="pkQTotal">5</b> 题</span>
         <span class="pk-limit">限时
           <button class="pk-limit-btn" data-limit="30">30s</button>
@@ -2111,6 +2176,9 @@ html[data-motion="off"] .fw{display:none;}
         <button class="pk-add" id="pkAddPlayer">➕ 添加玩家</button>
         <button class="pk-exit-btn" id="pkExit">⏏ 退出 PK</button>
       </div>
+      <!-- 血量板：4 人局时下面的玩家格会被题目挤到屏幕外，
+           血量是这局的胜负核心，必须始终在视野里 -->
+      <div class="pk-hp-strip" id="pkHpStrip"></div>
     </div>
 
     <div class="goal-bar" id="goalBar">
@@ -10846,29 +10914,40 @@ $('clearHistory').addEventListener('click', () => {
 });
 
 /* =========================================================
-   PK：同题竞速
-   一道题同时发给所有人，各人在自己的格子里点 ABCD，比谁又快又对。
+   PK：答题对战（大屏同屏版）
+   一道题同时发给所有人，各人在自己的格子里点 ABCD。
+   答对的人攻击所有没答对的人，每人扣 PK_HIT 点血；血先扣完就倒地，
+   只剩一个人站着、或者题答完，就出结果。
    PK 里不再一步步引导——那是单人模式的活；这里条件一次全给。
    ========================================================= */
 const PK_MAX = 4;
-const PK_ROUNDS = 5;                 /* 一局共几题（所有人做同一道题） */
+const PK_ROUNDS = 5;                 /* 一局最多几题 */
+const PK_HP_MAX = 100;               /* 每人初始血量 */
+const PK_HIT = 20;                   /* 答对一次，对每个没答对的人造成多少伤害 */
 const PK_COLORS = ['#6B4CE6', '#FF6B9D', '#2ED573', '#FFA751'];
 let PK_LIMIT = 60;                   /* 每题限时（秒） */
 let pkMode = false;
 let pkRound = 0;                     /* 已完成的题数 */
 let pkRace = null;                   /* 当前这一题的竞速状态 */
 let pkRenderedCount = -1;
+let pkOver = false;                  /* 这一局是不是已经分出胜负（血量打光） */
+function pkNewStats() {
+  return { hp: PK_HP_MAX, correct: 0, wrong: 0, dealt: 0, taken: 0 };
+}
 let pkPlayers = [
-  { name: '玩家1', score: 0, correct: 0, fast: 0 },
-  { name: '玩家2', score: 0, correct: 0, fast: 0 }
+  Object.assign({ name: '玩家1' }, pkNewStats()),
+  Object.assign({ name: '玩家2' }, pkNewStats())
 ];
 function pkNewPlayer() {
-  return { name: '玩家' + (pkPlayers.length + 1), score: 0, correct: 0, fast: 0 };
+  return Object.assign({ name: '玩家' + (pkPlayers.length + 1) }, pkNewStats());
 }
 function pkResetStats() {
-  pkPlayers.forEach(p => { p.score = 0; p.correct = 0; p.fast = 0; });
+  pkPlayers.forEach(p => Object.assign(p, pkNewStats()));
   pkRound = 0;
+  pkOver = false;
 }
+/* 还站着的人 */
+function pkAlive() { return pkPlayers.filter(p => p.hp > 0); }
 /* 本题正在作答中：不许加人减人改限时，否则每人一格的索引会错位 */
 function pkRaceLive() { return !!pkRace && pkRace.live && !pkRace.resolved; }
 /* 本题还没收官（含倒计时）：这种时候也不许改人数 */
@@ -10894,22 +10973,26 @@ function buildPkOptions(problem) {
   const pool = shuffleAll([correct, ...wrongs.slice(0, 3)]);
   return { options: pool, answer: pool.indexOf(correct) };
 }
-/* ---------- 玩家格（每人一格，只放 ABCD 四个键） ---------- */
+/* ---------- 玩家格（每人一格：血条 + ABCD 四个键） ---------- */
 function buildPkPads() {
   const wrap = $('pkPads');
   if (!wrap) return;
   wrap.innerHTML = pkPlayers.map((p, i) => `
-    <div class="pk-pad" id="pkPad${i}" data-idx="${i}" style="--pk:${PK_COLORS[i % PK_COLORS.length]}">
+    <div class="pk-pad${p.hp <= 0 ? ' down' : ''}" id="pkPad${i}" data-idx="${i}"
+         style="--pk:${PK_COLORS[i % PK_COLORS.length]}">
       <div class="pk-pad-head">
         <span class="pk-name" data-rename="${i}" title="点一下可以改名">${p.name}</span>
-        <span class="pk-score" id="pkPadScore${i}">${p.score}<span class="pk-unit">分</span></span>
+        <span class="pk-hp-num" id="pkHpNum${i}">${p.hp}</span>
         ${pkPlayers.length > 2 ? `<button class="pk-del" data-del="${i}" title="移除这位玩家" aria-label="移除这位玩家">✕</button>` : ''}
       </div>
+      <div class="pk-hp-track"><i class="pk-hp-fill" id="pkHpFill${i}"
+        style="width:${Math.max(0, p.hp) / PK_HP_MAX * 100}%"></i></div>
       <div class="pk-keys">
         ${LETTER.split('').map((L, k) =>
           `<button class="pk-key" data-p="${i}" data-k="${k}" aria-label="${p.name} 选 ${L}">${L}</button>`).join('')}
       </div>
       <div class="pk-status" id="pkPadStatus${i}">准备…</div>
+      <span class="pk-dmg" id="pkDmg${i}"></span>
     </div>`).join('');
   pkRenderedCount = pkPlayers.length;
   wrap.querySelectorAll('.pk-key').forEach(b => {
@@ -10927,6 +11010,9 @@ function pkSetKeysEnabled(on) {
   document.querySelectorAll('#pkPads .pk-key').forEach(b => {
     if (!on) { b.disabled = true; return; }
     if (b.classList.contains('chosen-ok') || b.classList.contains('chosen-no')) return;
+    /* 已经倒下的人不能再出手 */
+    const pi = +b.dataset.p;
+    if (pkPlayers[pi] && pkPlayers[pi].hp <= 0) { b.disabled = true; return; }
     b.disabled = false;
   });
 }
@@ -10991,6 +11077,12 @@ function pkStartRound() {
   };
   const box = $('pkResult');
   if (box) { box.classList.remove('on'); box.innerHTML = ''; }
+  /* 上一题的掉血飘字和抖动痕迹清掉 */
+  pkPlayers.forEach((p, i) => {
+    const el = $('pkDmg' + i), pad = $('pkPad' + i);
+    if (el) el.classList.remove('on');
+    if (pad) pad.classList.remove('hit-shake');
+  });
   render();
   pkResetPads();
   pkCountdown();
@@ -11053,37 +11145,82 @@ function pkResolve() {
     .filter(Boolean).sort((a, b) => a.ms - b.ms);
   const fastest = correctOnes.length ? correctOnes[0].i : -1;
   pkRace.fastest = fastest;
+
+  /* ---- 结算：答对的人攻击所有没答对的人 ---- */
+  const hits = pkPlayers.map(() => 0);       /* 这一题每个人挨了多少 */
+  const from = pkPlayers.map(() => []);      /* 谁打的他 */
   pkPlayers.forEach((p, i) => {
     const d = pkRace.done[i];
-    if (!d || !d.ok) return;
-    p.correct += 1;
-    p.score += (i === fastest) ? 3 : 2;             /* 答对 2 分，最快再 +1 */
-    if (i === fastest) p.fast += 1;
+    if (d && d.ok) p.correct += 1;
+    else if (d) p.wrong += 1;
   });
+  correctOnes.forEach(c => {
+    pkPlayers.forEach((p, j) => {
+      if (j === c.i) return;                 /* 不打自己 */
+      const d = pkRace.done[j];
+      if (d && d.ok) return;                 /* 也答对了就不挨打 */
+      hits[j] += PK_HIT;
+      from[j].push(c.i);
+      pkPlayers[c.i].dealt += PK_HIT;
+    });
+  });
+  pkRace.hits = hits;
+  pkRace.from = from;
+  pkPlayers.forEach((p, i) => {
+    if (!hits[i]) return;
+    p.hp = Math.max(0, p.hp - hits[i]);
+    p.taken += hits[i];
+  });
+
   renderPkBar();
   renderPkStatus();
+  renderPkDamage(hits);
   renderPkResult();
+  /* 只剩一个人站着（或全倒下）→ 分出胜负了 */
+  if (pkAlive().length <= 1) pkOver = true;
+  paintPkNext();                 /* 收官后顶部那颗按钮要立刻变成「看结果」 */
   if (correctOnes.length) SFX.levelup(); else SFX.timeout();
+}
+
+/* 掉血飘字 + 挨打的那一格抖一下 */
+function renderPkDamage(hits) {
+  pkPlayers.forEach((p, i) => {
+    const el = $('pkDmg' + i);
+    const pad = $('pkPad' + i);
+    if (hits[i] > 0) {
+      if (el) { el.textContent = '−' + hits[i]; replayAnim(el, 'on'); }
+      if (pad) replayAnim(pad, 'hit-shake');
+      if (p.hp <= 0 && pad) pad.classList.add('down');
+    } else if (el) {
+      el.classList.remove('on');
+    }
+  });
 }
 function renderPkResult() {
   const box = $('pkResult');
   if (!box || !pkRace) return;
   const fastest = pkRace.fastest;
-  const p = pkRace.q.problem, o = pkRace.opts;
+  const p = pkRace.q.problem, o = pkRace.opts, hits = pkRace.hits || [];
   const rows = pkPlayers.map((pl, i) => {
     const d = pkRace.done[i];
-    let t = '未作答', cls = 'miss';
-    if (d && d.ok) { t = (d.ms / 1000).toFixed(1) + ' 秒'; cls = (i === fastest) ? 'fast' : 'hit'; }
-    else if (d) { t = '答错'; }
+    const dmg = hits[i] || 0;
+    let t = '没作答', cls = 'miss';
+    if (d && d.ok) { t = (d.ms / 1000).toFixed(1) + ' 秒 ✓'; cls = (i === fastest) ? 'fast' : 'hit'; }
+    else if (d) { t = '答错 ✗'; }
+    const hurt = dmg ? `　−${dmg} 血` : '';
+    const dead = pl.hp <= 0 ? '　💀 倒下' : '';
     return `<div class="pk-res-row ${cls}">
         <span class="pk-res-name">${pl.name}</span>
-        <span class="pk-res-time">${i === fastest ? '⚡ ' : ''}${t}</span>
+        <span class="pk-res-time">${i === fastest ? '⚡ ' : ''}${t}${hurt}${dead}</span>
+        <span class="pk-res-hp">剩 ${pl.hp}</span>
       </div>`;
   }).join('');
+  const nobody = !pkRace.done.some(d => d && d.ok);
   box.innerHTML = `
     <div class="pk-res-head">
       <span>本题答案：<b>${LETTER[o.answer]}. ${o.options[o.answer]}${p.unit ? ' ' + p.unit : ''}</b></span>
-      <span class="pk-res-tip">${fastest >= 0 ? '⚡ ' + pkPlayers[fastest].name + ' 最快' : '本题没人答对'}</span>
+      <span class="pk-res-tip">${nobody ? '本题没人答对，谁也没打到谁'
+        : '答对的打没答对的，每人 −' + PK_HIT + ' 血'}</span>
     </div>
     <div class="pk-res-rows">${rows}</div>
     <div class="pk-res-note">💡 ${p.wrongTip}</div>
@@ -11097,17 +11234,21 @@ function paintPkNext() {
   const b = $('pkNext'), h = $('pkNextHint');
   if (!b) return;
   const ready = !!pkRace && !!pkRace.resolved;
-  const last = pkRound >= PK_ROUNDS;
+  const last = pkOver || pkRound >= PK_ROUNDS;
   b.disabled = !ready;
   b.textContent = last ? '看结果 🏆' : '下一题 →';
   b.style.opacity = ready ? '1' : '.45';
-  if (h) h.textContent = ready ? (last ? '全部答完，看看谁赢了' : '还剩 ' + (PK_ROUNDS - pkRound) + ' 题')
-                               : '本题结算后就能翻页';
+  if (h) {
+    h.textContent = ready
+      ? (pkOver ? '血量分出来了，看结果吧'
+        : (last ? '题答完了，看看谁血多' : '还剩 ' + (PK_ROUNDS - pkRound) + ' 题'))
+      : '本题结算后就能翻页';
+  }
 }
 
 function pkNextRound() {
   SFX.click();
-  if (pkRound >= PK_ROUNDS) { openPkResult(); return; }
+  if (pkOver || pkRound >= PK_ROUNDS) { openPkResult(); return; }
   pkStartRound();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -11130,6 +11271,7 @@ function renderPkRace() {
 }
 function renderPkBar() {
   if (!pkMode) return;
+  renderPkHpStrip();
   const addBtn = $('pkAddPlayer');
   if (addBtn) {
     const full = pkPlayers.length >= PK_MAX, busy = pkRaceBusy();
@@ -11147,16 +11289,39 @@ function renderPkBar() {
     b.classList.toggle('on', +b.dataset.limit === PK_LIMIT);
   });
 }
+/* 顶部血量板：一行放下所有人（名字 + 迷你血条 + 数字），倒下了就标灰 */
+function renderPkHpStrip() {
+  const el = $('pkHpStrip');
+  if (!el) return;
+  el.innerHTML = pkPlayers.map((p, i) => {
+    const pct = Math.max(0, p.hp) / PK_HP_MAX * 100;
+    const tone = pct <= 25 ? ' low' : pct <= 55 ? ' mid' : '';
+    return `<span class="pk-hp-chip${p.hp <= 0 ? ' down' : ''}" style="--pk:${PK_COLORS[i % PK_COLORS.length]}">
+        <i class="dot"></i><b>${p.name}</b>
+        <span class="track"><i class="fill${tone}" style="width:${pct}%"></i></span>
+        <em>${Math.max(0, p.hp)}</em>
+      </span>`;
+  }).join('');
+}
+
 function renderPkStatus() {
   pkPlayers.forEach((p, i) => {
-    const st = $('pkPadStatus' + i), sc = $('pkPadScore' + i);
-    if (sc) sc.innerHTML = p.score + '<span class="pk-unit">分</span>';
+    const st = $('pkPadStatus' + i), num = $('pkHpNum' + i), fill = $('pkHpFill' + i);
+    const pad = $('pkPad' + i);
+    if (num) num.textContent = Math.max(0, p.hp);
+    if (fill) {
+      const pct = Math.max(0, p.hp) / PK_HP_MAX * 100;
+      fill.style.width = pct + '%';
+      fill.className = 'pk-hp-fill' + (pct <= 25 ? ' low' : pct <= 55 ? ' mid' : '');
+    }
+    if (pad) pad.classList.toggle('down', p.hp <= 0);
     if (!st) return;
+    if (p.hp <= 0) { st.textContent = '💀 倒下了'; st.className = 'pk-status dead'; return; }
     const d = pkRace && pkRace.done[i];
     if (!d) {
       const waiting = pkRace && !pkRace.live && !pkRace.resolved;
       st.textContent = waiting ? '准备…'
-        : (pkRace && pkRace.resolved ? '未作答' : '作答中…');
+        : (pkRace && pkRace.resolved ? '没作答' : '作答中…');
       st.className = 'pk-status';
     } else if (d.ok) {
       st.textContent = (d.ms / 1000).toFixed(1) + ' 秒 ✓';
@@ -11221,17 +11386,18 @@ function setPkMode(on) {
   }
 }
 function openPkResult() {
+  /* 名次按「还剩多少血」，血一样多就看答对几题 */
+  const sorted = pkPlayers.slice().sort((a, b) => b.hp - a.hp || b.correct - a.correct);
+  const tie = sorted.length > 1 && sorted[0].hp === sorted[1].hp && sorted[0].correct === sorted[1].correct;
   const MEDALS = ['🥇', '🥈', '🥉', '4️⃣'];
-  const sorted = pkPlayers.slice().sort((a, b) => b.score - a.score || b.correct - a.correct);
-  const tie = sorted.length > 1 && sorted[0].score === sorted[1].score;
   const rows = sorted.map((p, i) => `<div class="pk-rank-row${(!tie && i === 0) ? ' first' : ''}">
       <span class="pk-medal">${tie && i < 2 ? '🤝' : (MEDALS[i] || (i + 1))}</span>
-      <span>第 ${i + 1} 名 · ${p.name}<span class="pk-rd"> · 答对 ${p.correct} 题 · 最快 ${p.fast} 次</span></span>
-      <span class="pk-rs">${p.score}<span style="font-size:12px;">分</span></span>
+      <span>第 ${i + 1} 名 · ${p.name}<span class="pk-rd"> · 剩 ${Math.max(0, p.hp)} 血 · 答对 ${p.correct} 题 · 打出 ${p.dealt} 点伤害</span></span>
+      <span class="pk-rs">${Math.max(0, p.hp)}<span style="font-size:12px;">血</span></span>
     </div>`).join('');
   $('pkModalCard').innerHTML = `
-    <h2>🏆 对局结束</h2>
-    <div class="pk-win">${tie ? '分数打平，并列第一！' : sorted[0].name + ' 获胜！'}</div>
+    <h2>⚔️ 对战结束</h2>
+    <div class="pk-win">${tie ? '血量打平，并列第一！' : sorted[0].name + ' 获胜！'}</div>
     <div class="pk-rank">${rows}</div>
     <div class="pk-modal-actions">
       <button class="pk-again" id="pkAgain">🔁 再来一局</button>
@@ -11258,14 +11424,15 @@ function askPkConfirm() {
   card.innerHTML = `
     <div class="pk-confirm">
       <div class="pk-confirm-ico">🖥️</div>
-      <h2>PK 是给大屏用的</h2>
+      <h2>大屏对战是给一体机用的</h2>
       <p class="pk-confirm-p">
-        同题竞速要 <b>几个人围着一块大屏抢答</b>：平板、电脑、投影、一体机都可以。<br>
-        手机屏幕太窄，几个人挤着点按钮容易点错，也看不清别人的格子。<br>
-        <b>建议把手机横过来 + 全屏</b>，或者换到电脑/投影上玩。
+        几个人围着一块大屏抢答：平板、电脑、投影、一体机都可以。<br>
+        <b>玩法</b>：每人 ${PK_HP_MAX} 点血。<b>答对的人攻击所有没答对的人</b>，每人扣 ${PK_HIT} 点血；
+        血扣完就倒下，最后站着的人赢，或者题答完看谁血多。<br>
+        手机屏幕太窄，几个人挤着点按钮容易点错，<b>建议横屏 + 全屏</b>，或者换到电脑/投影上玩。
       </p>
       <div class="pk-modal-actions">
-        <button class="pk-again" id="pkConfirmGo">知道了，开始 PK</button>
+        <button class="pk-again" id="pkConfirmGo">知道了，开始对战</button>
         <button class="pk-exit" id="pkConfirmNo">回去单人答题</button>
       </div>
     </div>`;
@@ -11476,7 +11643,6 @@ $('paperBarExit').addEventListener('click', () => { SFX.click(); exitPaper(); })
    消息协议沿用参考实现：hi / sel / pick / p / done / again / bye。
    ========================================================= */
 const P2P_ROUNDS = 10;                 /* 一局最多几题（题目不够就按实际来） */
-const P2P_POINT = 10;
 const P2P_ID_KEY = 'math4a.p2pId';
 
 function p2pMyId() {
@@ -11551,8 +11717,9 @@ function p2pFresh() {
     phase: 'lobby',          /* lobby 配对 → pick 选项目 → play 对战 → result 结果 */
     unit: '', selThem: '',   /* 双方各自选的项目（sel 消息同步） */
     seed: 0, qs: [], idx: 0,
-    score: 0, right: 0, answers: 0,
-    themScore: 0, themAnswers: 0, themDone: false,
+    hp: PK_HP_MAX, themHp: PK_HP_MAX,      /* 血条对战：各自管自己的血 */
+    right: 0, answers: 0,
+    themRight: 0, themAnswers: 0, themDone: false,
     locked: false, done: false, startedAt: 0
   };
 }
@@ -11618,7 +11785,7 @@ function p2pRenderPick() {
   if (go) go.disabled = !p2p.unit;
 }
 
-/* 顶部的双人状态条：我 / 对手 各一条，分数 + 进度 */
+/* 顶部的双人状态条：我 / 对手 各一条血，加上「第几题」 */
 function p2pPaintBar() {
   if (!p2p) return;
   const total = p2p.qs.length || P2P_ROUNDS;
@@ -11626,17 +11793,25 @@ function p2pPaintBar() {
     const el = $(id);
     if (el) el.textContent = Math.min(n, total) + ' / ' + total + (done ? ' ✓' : '');
   };
-  const sMe = $('p2pMeScore'), sThem = $('p2pThemScore');
-  if (sMe) sMe.textContent = p2p.score;
-  if (sThem) sThem.textContent = p2p.themScore;
+  const paintHp = (numId, fillId, hp) => {
+    const num = $(numId), fill = $(fillId);
+    if (num) num.textContent = Math.max(0, hp);
+    if (fill) {
+      const pct = Math.max(0, hp) / PK_HP_MAX * 100;
+      fill.style.width = pct + '%';
+      fill.className = 'p2p-hp-fill' + (pct <= 25 ? ' low' : pct <= 55 ? ' mid' : '');
+    }
+  };
+  paintHp('p2pMeHp', 'p2pMeHpFill', p2p.hp);
+  paintHp('p2pThemHp', 'p2pThemHpFill', p2p.themHp);
   set('p2pMeCnt', p2p.answers, p2p.done);
   set('p2pThemCnt', p2p.themAnswers, p2p.themDone);
-  const fMe = $('p2pMeFill'), fThem = $('p2pThemFill');
-  if (fMe) fMe.style.width = Math.round(p2p.answers / total * 100) + '%';
-  if (fThem) fThem.style.width = Math.round(p2p.themAnswers / total * 100) + '%';
   const nMe = $('p2pMeName2'), nThem = $('p2pThemName2');
   if (nMe) nMe.textContent = p2p.myId;
   if (nThem) nThem.textContent = p2p.themId || '对手';
+  const side = $('p2pMeSide'), tside = $('p2pThemSide');
+  if (side) side.classList.toggle('down', p2p.hp <= 0);
+  if (tside) tside.classList.toggle('down', p2p.themHp <= 0);
 }
 
 function p2pRenderQ() {
@@ -11680,7 +11855,15 @@ function p2pAnswer(i) {
   p2p.locked = true;
   const ok = i === q.answer;
   p2p.answers++;
-  if (ok) { p2p.score += P2P_POINT; p2p.right++; SFX.correct(); } else SFX.wrong();
+  if (ok) {
+    p2p.right++;
+    SFX.correct();
+    /* 答对 = 打到对手：对手掉血，本地立刻扣，并把「我打中了」发过去 */
+    p2p.themHp = Math.max(0, p2p.themHp - PK_HIT);
+    p2pFlash('p2pThemFlash', '命中 −' + PK_HIT, 'ok');
+  } else {
+    SFX.wrong();
+  }
   const box = $('p2pOpts');
   if (box) {
     box.querySelectorAll('.p2p-opt').forEach(b => {
@@ -11690,8 +11873,10 @@ function p2pAnswer(i) {
       else if (bi === i) b.classList.add('wrong');
     });
   }
-  p2pSend({ t: 'p', i: p2p.answers, s: p2p.score, ok: ok });
+  p2pSend({ t: 'p', i: p2p.answers, ok: ok, hp: p2p.hp });
   p2pPaintBar();
+  /* 把对手打倒 → 立刻收官 */
+  if (p2p.themHp <= 0) { p2pFinish(); return; }
   /* 答对停 430ms 就走，答错停 1000ms —— 让孩子看见正确答案错在哪 */
   setTimeout(() => {
     if (!p2p || p2p.done) return;
@@ -11704,7 +11889,7 @@ function p2pFinish() {
   if (!p2p || p2p.done) return;
   p2p.done = true;
   p2p.locked = true;
-  p2pSend({ t: 'done', s: p2p.score, r: p2p.right, ms: Date.now() - p2p.startedAt });
+  p2pSend({ t: 'done', hp: p2p.hp, r: p2p.right, ms: Date.now() - p2p.startedAt });
   p2p.phase = 'result';
   p2pRender();
   SFX.levelup();
@@ -11714,35 +11899,43 @@ function p2pRenderResult() {
   p2pPaintBar();
   const total = p2p.qs.length;
   const me = $('p2pResultMe'), them = $('p2pResultThem'), line = $('p2pResultLine');
-  if (me) me.textContent = p2p.score;
-  if (them) them.textContent = p2p.themScore;
+  if (me) me.textContent = Math.max(0, p2p.hp);
+  if (them) them.textContent = Math.max(0, p2p.themHp);
   const myName = $('p2pResultMeName'), themName = $('p2pResultThemName');
   if (myName) myName.textContent = p2p.myId;
   if (themName) themName.textContent = p2p.themId || '对手';
+  const hp = Math.max(0, p2p.hp), thp = Math.max(0, p2p.themHp);
   let msg;
-  if (!p2p.themDone) {
-    msg = '你答完了 ' + total + ' 题，答对 ' + p2p.right + ' 题。等对手答完…（对手已答 ' +
+  /* 先判「打倒」——有人血空了就已经分出胜负，不该再显示「等对手」 */
+  if (thp <= 0 && hp > 0) {
+    msg = '你赢啦！把对手打倒，你还剩 ' + hp + ' 血（答对 ' + p2p.right + ' 题）';
+  } else if (hp <= 0 && thp > 0) {
+    msg = '你被打倒了，对手还剩 ' + thp + ' 血。再来一局追回来';
+  } else if (hp <= 0 && thp <= 0) {
+    msg = '两人同时倒下，平局！';
+  } else if (!p2p.themDone) {
+    msg = '你已经打了 ' + p2p.right + ' 题，对手还剩 ' + thp + ' 血。等对手答完…（对手已答 ' +
       p2p.themAnswers + ' / ' + total + '）';
-  } else if (p2p.score > p2p.themScore) {
-    msg = '你赢了！' + p2p.score + ' : ' + p2p.themScore;
-  } else if (p2p.score < p2p.themScore) {
-    msg = '这次对手更快：' + p2p.score + ' : ' + p2p.themScore + '，再来一局追回来';
+  } else if (hp > thp) {
+    msg = '你赢了！' + hp + ' 血 对 ' + thp + ' 血';
+  } else if (hp < thp) {
+    msg = '这次对手血多：' + hp + ' 血 对 ' + thp + ' 血，再来一局追回来';
+  } else if (p2p.right !== p2p.themRight) {
+    msg = '血量打平，答对题数 ' + p2p.right + ' : ' + p2p.themRight;
   } else {
-    msg = '打平了：' + p2p.score + ' : ' + p2p.themScore + '，再来一局分高下';
+    msg = '血量、答对题数都一样，平局！';
   }
   if (line) line.textContent = msg;
 }
 
-/* ---------- 对方进度的小提示（挂在对方进度条下面，别放顶部压住断开按钮） ---------- */
-let p2pFlashTimer = null;
-function p2pFlash(ok) {
-  const el = $('p2pThemFlash');
+/* ---------- 打中 / 被打的小提示（挂在各自血条下面，别放顶部压住按钮） ---------- */
+function p2pFlash(id, text, tone) {
+  const el = $(id);
   if (!el) return;
-  el.textContent = ok ? '对手 ✓' : '对手 ✗';
-  el.className = 'p2p-flash on ' + (ok ? 'ok' : 'bad');
-  if (p2pFlashTimer) clearTimeout(p2pFlashTimer);
-  p2pFlashTimer = setTimeout(() => { el.className = 'p2p-flash'; }, 950);
-  if (ok) SFX.click();
+  el.textContent = text;
+  el.className = 'p2p-flash on ' + (tone || 'ok');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => { el.className = 'p2p-flash'; }, 950);
 }
 
 /* ---------- 消息 ---------- */
@@ -11767,17 +11960,36 @@ function onP2pMsg(msg) {
   }
   if (msg.t === 'p') {
     p2p.themAnswers = Math.max(0, +msg.i || 0);
-    p2p.themScore = Math.max(0, +msg.s || 0);
-    if (p2p.phase === 'play') { p2pPaintBar(); p2pFlash(!!msg.ok); }
-    else if (p2p.phase === 'result') p2pRenderResult();
+    /* 对方自己报的血量只用来校正（只取更低的值，防止漏消息把血又涨回去） */
+    if (typeof msg.hp === 'number') p2p.themHp = Math.min(p2p.themHp, Math.max(0, msg.hp));
+    if (msg.ok) {
+      /* 对手答对 → 我挨一下 */
+      p2p.hp = Math.max(0, p2p.hp - PK_HIT);
+      p2pFlash('p2pMeFlash', '被击中 −' + PK_HIT, 'bad');
+      if (p2p.phase === 'play') {
+        SFX.wrong();
+        const pad = $('p2pMeSide');
+        if (pad) replayAnim(pad, 'hit-shake');
+      }
+    } else if (p2p.phase === 'play') {
+      p2pFlash('p2pThemFlash', '对手 ✗', 'bad');
+    }
+    if (p2p.phase === 'play') {
+      p2pPaintBar();
+      /* 我被打倒了 → 立刻收官 */
+      if (p2p.hp <= 0) { p2pFinish(); return; }
+    } else if (p2p.phase === 'result') {
+      p2pRenderResult();
+    }
     return;
   }
   if (msg.t === 'done') {
     p2p.themDone = true;
-    /* done 里也带分数：万一最后一条 p 丢了，这里还能把对方总分补上（只往上补） */
-    if (typeof msg.s === 'number') p2p.themScore = Math.max(p2p.themScore, msg.s);
+    /* done 里也带对方血量：万一最后一条 p 丢了，这里还能校正一次 */
+    if (typeof msg.hp === 'number') p2p.themHp = Math.min(p2p.themHp, Math.max(0, msg.hp));
+    if (typeof msg.r === 'number') p2p.themRight = msg.r;
     if (p2p.phase === 'result') p2pRenderResult();
-    else { p2pPaintBar(); toastMsg('对手已经答完了'); }
+    else { p2pPaintBar(); toastMsg('对手已经打完 ' + p2p.themAnswers + ' 题了'); }
     return;
   }
   if (msg.t === 'again') {
@@ -11804,8 +12016,10 @@ function p2pBegin(unitKey, seed, asStarter) {
     return { tpl: q.tpl, problem: q.problem, opts: prep.opts, answer: prep.answer };
   });
   p2p.idx = 0;
-  p2p.score = 0; p2p.right = 0; p2p.answers = 0;
-  p2p.themScore = 0; p2p.themAnswers = 0; p2p.themDone = false;
+  p2p.hp = PK_HP_MAX;
+  p2p.themHp = PK_HP_MAX;
+  p2p.right = 0; p2p.answers = 0;
+  p2p.themRight = 0; p2p.themAnswers = 0; p2p.themDone = false;
   p2p.done = false; p2p.locked = false;
   p2p.startedAt = Date.now();
   p2p.phase = 'play';
