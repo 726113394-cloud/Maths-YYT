@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -97,18 +97,48 @@ body{
 .vp-rule.win{color:#1FA85A;font-size:13.5px;}
 .vp-left{flex:none;font-size:18px;font-weight:900;color:#E63A3A;
   font-variant-numeric:tabular-nums;min-width:56px;text-align:right;}
+/* 退出按钮必须留在对战条里：PK 模式下 .v-actions 整体隐藏，
+   不进这里的话老师进去就出不来了（原来就是这么被卡住的） */
+.vp-exit{flex:none;min-height:34px;padding:5px 12px;border:2px solid #FFD3B0;
+  border-radius:11px;background:#FFF7F0;font-family:inherit;font-size:12.5px;
+  font-weight:900;color:#B26A00;cursor:pointer;}
+.vp-exit:hover{background:#FFEEDC;}
 
-.v-pk-panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+.v-pk-panels{display:grid;grid-template-columns:repeat(var(--vpk-n,2),minmax(0,1fr));
   gap:12px;margin-bottom:10px;align-items:start;}
+/* 人数切换：2 / 3 / 4 人，点了按新人数重开（血量一起重置） */
+.vpk-cnt{display:flex;gap:4px;flex:none;}
+.vp-cnt{min-height:32px;padding:4px 10px;border:2px solid var(--line);border-radius:10px;
+  background:#F8F6FF;font-family:inherit;font-size:12.5px;font-weight:900;color:#6B5FA8;
+  cursor:pointer;transition:.15s;}
+.vp-cnt:hover{background:#F1ECFF;}
+.vp-cnt.on{background:linear-gradient(135deg,#8B6BFF,#6B4CE6);border-color:transparent;color:#fff;
+  box-shadow:0 2px 0 #4E35C4;}
 .vpp{background:#fff;border-radius:20px;padding:11px 13px 13px;
-  box-shadow:var(--shadow-2);border:3px solid transparent;transition:border-color .2s;}
+  box-shadow:var(--shadow-2);border:3px solid transparent;transition:border-color .2s;
+  position:relative;}
 .vpp.win{border-color:#2ED573;box-shadow:0 4px 0 rgba(46,213,115,.2),0 14px 30px rgba(46,213,115,.22);}
-.vpp-head{display:flex;align-items:center;gap:8px;margin-bottom:2px;}
-.vpp-name{font-size:14px;font-weight:900;color:#4B3A6B;}
+.vpp.down{opacity:.72;background:#FAF9FC;border-style:dashed;border-color:#D9D4E8;}
+.vpp.hurt{animation:vpHurt .42s ease-in-out;}
+@keyframes vpHurt{
+  0%,100%{transform:translateX(0);}
+  20%{transform:translateX(-5px);}
+  45%{transform:translateX(5px);}
+  70%{transform:translateX(-3px);}
+}
+.vpp-head{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
+.vpp-name{font-size:14px;font-weight:900;color:var(--vpk,#4B3A6B);}
 .vpp-done{font-size:11.5px;font-weight:800;color:#8B7FD0;background:#F4F0FF;
   border-radius:99px;padding:2px 8px;}
-.vpp-score{margin-left:auto;font-size:19px;font-weight:900;color:#6B4CE6;}
-.vpp-score i{font-style:normal;font-size:11px;color:#A79FC2;font-weight:800;margin-left:1px;}
+.vpp-hp{margin-left:auto;font-size:11px;font-weight:800;color:#A79FC2;}
+.vpp-hp b{font-size:19px;font-weight:900;color:var(--vpk,#6B4CE6);margin-right:2px;
+  font-variant-numeric:tabular-nums;}
+.vpp-hpbar{height:10px;border-radius:6px;background:#F1ECFF;overflow:hidden;margin-bottom:6px;}
+.vpp-hpbar i{display:block;height:100%;border-radius:6px;
+  background:linear-gradient(90deg,#7CE0A6,#2ED573);
+  transition:width .42s cubic-bezier(.3,.9,.4,1);}
+.vpp-hpbar i.mid{background:linear-gradient(90deg,#FFD37C,#FFA751);}
+.vpp-hpbar i.low{background:linear-gradient(90deg,#FF9C9C,#E63A3A);}
 .vpp-stage{margin:6px auto 8px;overflow-x:auto;}
 .vpp-stage .vs{--vc:26px;--vb:10px;--vr:30px;margin:0 auto;}
 .vpp-stage .vs-cell{font-size:15px;}
@@ -124,13 +154,17 @@ body{
   text-decoration:line-through;}
 .vpp-fin{grid-column:1 / -1;text-align:center;padding:14px 0;font-size:14px;
   font-weight:900;color:#1FA85A;}
+.vpp-fin.down{color:#B23A3A;}
 .vpp-msg{font-size:11.5px;font-weight:800;color:#E8942A;min-height:17px;margin-top:6px;
   line-height:1.5;}
 .vpp-msg.ok{color:#1FA85A;}
 
-/* PK 时单人那套全部让位，页面铺开（一体机上用，不按手机比例收窄） */
+/* PK 时单人那套全部让位，页面铺开（一体机上用，不按手机比例收窄）
+   ⚠️ .v-problem / .v-stat 也要一起藏：它们是大号题目卡和统计条，
+      在 4 人横排时会白占掉两百多像素，把作答按钮顶到屏幕外 */
 body.vpk .v-hero,body.vpk .v-stage,body.vpk .v-coach,
-body.vpk .v-actions,body.vpk .v-foot{display:none !important;}
+body.vpk .v-actions,body.vpk .v-foot,
+body.vpk .v-problem,body.vpk .v-stat{display:none !important;}
 body.vpk .wrap{max-width:min(1400px,97vw) !important;}
 body.vpk .v-levels{margin-bottom:10px;}
 
@@ -335,9 +369,15 @@ html[data-perf="low"] body{background-attachment:scroll;}
 
   <div class="v-pk" id="vPkBar" style="display:none">
     <div class="vp-row">
-      <span class="vp-title">⚔️ 同台竞技</span>
-      <span class="vp-rule" id="vpRule">各自做自己的题</span>
+      <span class="vp-title">⚔️ 竖式对战</span>
+      <span class="vpk-cnt">
+        <button class="vp-cnt" data-n="2" type="button">2 人</button>
+        <button class="vp-cnt" data-n="3" type="button">3 人</button>
+        <button class="vp-cnt" data-n="4" type="button">4 人</button>
+      </span>
+      <span class="vp-rule" id="vpRule">每人 100 点血 · 填完一道竖式就打对手 20 血</span>
       <span class="vp-left" id="vpLeft">150s</span>
+      <button class="vp-exit" id="vpExit" type="button">⏏ 退出对战</button>
     </div>
   </div>
 
@@ -901,18 +941,20 @@ function vertEnter() {
 }
 
 /* =========================================================
-   PK：同台竞技（教室一体机用）
-   每人一份**自己的竖式**，各自一格一格往下填，互不干扰；
-   比谁先做完 PK_TARGET 道，同时也算分。全局倒计时到点即结算。
+   PK：竖式对战（教室一体机用，横向最多 4 人）
+   每人一份**自己的竖式**，各自一格一格往下填，互不干扰。
+   把整道竖式填完 = 一次攻击：打掉其他所有人 VPK_HIT 点血。
+   填错不扣血，只是慢一步。血扣完就倒下；只剩一个人站着、
+   或者时间到，就出结果（时间到比血量，血量相同比填完几道）。
    面板渲染复用 gridHTML(p, st)，和单人页画法完全一致。
    ========================================================= */
-const PK_TARGET = 3;
-const PK_TIME = 150;          /* 秒 */
-const PK_STEP = 5;            /* 每答对一步 */
-const PK_DONE = 20;           /* 做完一道 */
+const VPK_MAX = 4;
+const VPK_HP = 100;           /* 每人初始血量 */
+const VPK_HIT = 20;           /* 填完一道竖式，对每个还站着的人造成多少伤害 */
+const VPK_TIME = 150;         /* 秒，保底用 */
 
 const vPk = {
-  on: false, over: false, endAt: 0, tick: null, winner: -1, rule: '', players: []
+  on: false, over: false, endAt: 0, tick: null, winner: -1, rule: '', players: [], n: 2
 };
 
 function vPkDeal(pl) {
@@ -920,25 +962,31 @@ function vPkDeal(pl) {
   core.slots = vertBuildSlots(core);
   pl.p = core;
   pl.st = { idx: 0, filled: {}, justFilled: -1, tried: {}, wrongCount: 0 };
-  pl.msg = '';
 }
 
 function vPkPlayer(i) {
-  return { name: '玩家' + (i + 1), p: null, st: null, score: 0, done: 0, msg: '', ok: false };
+  return { name: '玩家' + (i + 1), p: null, st: null, hp: VPK_HP, done: 0,
+           msg: '', ok: false, hitAt: 0 };
 }
 
-function vPkStart() {
+function vPkAlive() { return vPk.players.filter(p => p.hp > 0); }
+
+function vPkStart(n) {
+  const cnt = Math.max(2, Math.min(VPK_MAX, n || vPk.n || 2));
+  vPk.n = cnt;
   vPk.on = true;
   vPk.over = false;
   vPk.winner = -1;
-  vPk.rule = '各自做自己的题 · 先做完 ' + PK_TARGET + ' 道者赢';
-  vPk.players = [vPkPlayer(0), vPkPlayer(1)];
+  vPk.rule = '每人 ' + VPK_HP + ' 点血 · 填完一道竖式就打对手 ' + VPK_HIT + ' 血';
+  vPk.players = [];
+  for (let i = 0; i < cnt; i++) vPk.players.push(vPkPlayer(i));
   vPk.players.forEach(vPkDeal);
-  vPk.endAt = Date.now() + PK_TIME * 1000;
+  vPk.endAt = Date.now() + VPK_TIME * 1000;
   document.body.classList.add('vpk');
+  document.body.style.setProperty('--vpk-n', cnt);
   clearInterval(vPk.tick);
   vPk.tick = setInterval(vPkTick, 250);
-  SFX.levelup && SFX.levelup();
+  if (SFX.levelup) SFX.levelup();
   vPkTick();
   vPkPaint();          /* 发完题立刻画一次，否则面板要等下一次作答才出现 */
 }
@@ -949,6 +997,7 @@ function vPkStop() {
   clearInterval(vPk.tick);
   vPk.tick = null;
   document.body.classList.remove('vpk');
+  document.body.style.removeProperty('--vpk-n');
   const bar = $('vPkBar'), box = $('vPkPanels');
   if (bar) bar.style.display = 'none';
   if (box) { box.style.display = 'none'; box.innerHTML = ''; }
@@ -961,7 +1010,7 @@ function vPkLeft() {
 }
 
 function vPkTick() {
-  if (!vPk.on) return;
+  if (!vPk.on || vPk.over) return;
   const el = $('vpLeft');
   if (el) el.textContent = vPkLeft() + 's';
   if (vPkLeft() <= 0) vPkEnd('时间到');
@@ -970,7 +1019,7 @@ function vPkTick() {
 function vPkAnswer(pi, optIdx) {
   if (!vPk.on || vPk.over) return;
   const pl = vPk.players[pi];
-  if (!pl || !pl.p) return;
+  if (!pl || !pl.p || pl.hp <= 0) return;     /* 倒下的人不能再出手 */
   const s0 = pl.p.slots[pl.st.idx];
   if (!s0) return;
   if ((pl.st.tried[pl.st.idx] || []).indexOf(optIdx) >= 0) return;
@@ -979,22 +1028,40 @@ function vPkAnswer(pi, optIdx) {
     pl.st.filled[pl.st.idx] = true;
     pl.st.justFilled = pl.st.idx;
     pl.st.idx++;
-    pl.score += PK_STEP;
-    pl.msg = '✔ ' + s0.ok;
     pl.ok = true;
-    SFX.correct();
     if (pl.st.idx >= pl.p.slots.length) {
+      /* ---- 一整道竖式填完 = 一次攻击 ---- */
       pl.done++;
-      pl.score += PK_DONE;
-      if (pl.done >= PK_TARGET) { vPkPaint(); vPkEnd('', pi); return; }
+      let hits = 0;
+      vPk.players.forEach((other, oi) => {
+        if (oi === pi) return;
+        if (other.hp <= 0) return;
+        other.hp = Math.max(0, other.hp - VPK_HIT);
+        other.hitAt = Date.now();
+        hits++;
+      });
+      if (SFX.perfect) SFX.perfect(); else SFX.correct();
+      const msg = hits
+        ? '⚔️ 填完第 ' + pl.done + ' 道，打掉别人 ' + VPK_HIT + ' 血'
+        : '✅ 填完第 ' + pl.done + ' 道';
+      const alive = vPkAlive();
+      if (alive.length <= 1) {
+        pl.msg = msg;
+        vPkPaint();
+        vPkEnd('血打光了', alive.length ? vPk.players.indexOf(alive[0]) : 0);
+        return;
+      }
       vPkDeal(pl);
-      pl.msg = '✅ 完成第 ' + pl.done + ' 道，下一道来了（+' + PK_DONE + '）';
+      pl.msg = msg + '，下一道来了';
+      pl.st.justFilled = -1;
+    } else {
+      pl.msg = '✔ ' + s0.ok;
+      SFX.correct();
     }
   } else {
     pl.st.tried[pl.st.idx] = pl.st.tried[pl.st.idx] || [];
     pl.st.tried[pl.st.idx].push(optIdx);
     pl.st.wrongCount++;
-    pl.score = Math.max(0, pl.score - 2);
     pl.msg = '✘ ' + s0.hint;
     pl.ok = false;
     SFX.wrong();
@@ -1007,19 +1074,21 @@ function vPkEnd(reason, winIdx) {
   vPk.over = true;
   clearInterval(vPk.tick);
   vPk.tick = null;
+  /* 名次：先看剩多少血，血一样多再看填完几道 */
   let best = 0;
-  if (typeof winIdx === 'number') best = winIdx;
+  if (typeof winIdx === 'number' && vPk.players[winIdx]) best = winIdx;
   else {
     vPk.players.forEach((pl, i) => {
       const b = vPk.players[best];
-      if (pl.done > b.done || (pl.done === b.done && pl.score > b.score)) best = i;
+      if (pl.hp > b.hp || (pl.hp === b.hp && pl.done > b.done)) best = i;
     });
   }
   vPk.winner = best;
   const b = vPk.players[best];
-  vPk.rule = (reason ? reason + '　' : '') + '🏆 ' + b.name + ' 赢（' + b.done + ' 道 / ' + b.score + ' 分）';
+  vPk.rule = (reason ? reason + '　' : '') + '🏆 ' + b.name + ' 赢（剩 ' +
+    Math.max(0, b.hp) + ' 血 / 填完 ' + b.done + ' 道）';
   vPkPaint();
-  SFX.perfect && SFX.perfect();
+  if (SFX.perfect) SFX.perfect();
 }
 
 function vPkPaint() {
@@ -1038,25 +1107,35 @@ function vPkPaint() {
   }
   const left = $('vpLeft');
   if (left) left.textContent = vPkLeft() + 's';
+  document.querySelectorAll('.vp-cnt').forEach(b => {
+    b.classList.toggle('on', +b.dataset.n === vPk.players.length);
+  });
 
+  const now = Date.now();
   box.innerHTML = vPk.players.map((pl, pi) => {
+    const down = pl.hp <= 0;
     const g = pl.p ? gridHTML(pl.p, pl.st) : { cols: 'repeat(1,var(--vc))', html: '' };
     const s0 = pl.p ? pl.p.slots[pl.st.idx] : null;
     const tried = (s0 && pl.st.tried[pl.st.idx]) || [];
-    const opts = s0 ? s0.opts.map((t, i) =>
+    const opts = (s0 && !down) ? s0.opts.map((t, i) =>
       '<button class="vpp-opt' + (tried.indexOf(i) >= 0 ? ' wrong' : '') +
       '" data-pk="' + pi + '" data-opt="' + i + '"' +
       (tried.indexOf(i) >= 0 ? ' disabled' : '') + '>' + t + '</button>').join('')
-      : '<div class="vpp-fin">全部做完 🎉</div>';
+      : (down ? '<div class="vpp-fin down">💀 倒下了</div>' : '<div class="vpp-fin">全部做完 🎉</div>');
     const isWin = vPk.over && vPk.winner === pi;
-    return '<div class="vpp' + (isWin ? ' win' : '') + '">' +
+    const pct = Math.max(0, pl.hp) / VPK_HP * 100;
+    const tone = pct <= 25 ? ' low' : pct <= 55 ? ' mid' : '';
+    const hit = !down && pl.hitAt && (now - pl.hitAt) < 900;
+    return '<div class="vpp' + (isWin ? ' win' : '') + (down ? ' down' : '') +
+      (hit ? ' hurt' : '') + '" style="--vpk:' + ['#6B4CE6', '#E64A7C', '#2EB872', '#E8942A'][pi % 4] + '">' +
       '<div class="vpp-head">' +
       '<span class="vpp-name">' + pl.name + '</span>' +
-      '<span class="vpp-done">' + pl.done + '/' + PK_TARGET + ' 道</span>' +
-      '<span class="vpp-score">' + pl.score + '<i>分</i></span></div>' +
+      '<span class="vpp-done">' + pl.done + ' 道</span>' +
+      '<span class="vpp-hp"><b>' + Math.max(0, pl.hp) + '</b>血</span></div>' +
+      '<div class="vpp-hpbar"><i class="' + tone.trim() + '" style="width:' + pct + '%"></i></div>' +
       '<div class="vpp-stage"><div class="vs" style="grid-template-columns:' + g.cols + '">' +
       g.html + '</div></div>' +
-      '<div class="vpp-q">' + (s0 ? s0.ask : '') + '</div>' +
+      '<div class="vpp-q">' + (down ? '' : (s0 ? s0.ask : '')) + '</div>' +
       '<div class="vpp-opts">' + opts + '</div>' +
       '<div class="vpp-msg' + (pl.ok ? ' ok' : '') + '">' + (pl.msg || '') + '</div>' +
       '</div>';
@@ -1070,11 +1149,30 @@ document.addEventListener('click', function (e) {
   vPkAnswer(+b.dataset.pk, +b.dataset.opt);
 });
 
+/* 人数按钮：2 / 3 / 4 人，点了就按新人数重开一局（血量一起重置） */
+document.addEventListener('click', function (e) {
+  const b = e.target.closest ? e.target.closest('.vp-cnt') : null;
+  if (!b || !vPk.on) return;
+  const n = +b.dataset.n;
+  if (n === vPk.players.length && !vPk.over) return;
+  SFX.click();
+  vPkStart(n);
+  vPk.rule = '已改成 ' + n + ' 人对战 · 每人 ' + VPK_HP + ' 点血';
+  vPkPaint();
+});
+
 function vPkToggle() {
   SFX.click();
   if (vPk.on) { vPkStop(); vertNewQuestion(); }
-  else vPkStart();
+  else vPkStart(vPk.n || 2);
 }
+
+/* 对战条里的「退出对战」：PK 模式下 .v-actions 整块被隐藏，
+   所以出口必须挂在这里 */
+(function bindVpExit() {
+  const b = $('vpExit');
+  if (b) b.addEventListener('click', vPkToggle);
+})();
 
 /* ---------- 事件 ---------- */
 (function bindVertical() {
