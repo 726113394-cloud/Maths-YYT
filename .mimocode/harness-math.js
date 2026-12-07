@@ -41,6 +41,10 @@ try {
     if (pr.steps.length < 2 || pr.noAnswer) return false;
     /* 标了 reveals 的题型走另一套解锁逻辑，灯泡角标不跟着步数走 */
     if (pr.steps.some(function (s) { return s.reveals && s.reveals.length; })) return false;
+    /* 第一步必须是「点选项」那种：方格纸 / 条形图那两步是格子、柱子和加减按钮，
+       没有 .opt 可选，抽到它们断言就会假红 */
+    var s0 = pr.steps[0];
+    if (!s0 || s0.grid || s0.bars || !s0.options || !s0.options.length) return false;
     return true;
   };
   while (questions[current] && !pickOk() && guardPick++ < 40) {

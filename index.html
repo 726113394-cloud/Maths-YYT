@@ -730,14 +730,6 @@ body{
 }
 .wrap{max-width:760px;margin:0 auto;padding:24px 16px 64px;}
 
-.hero{text-align:center;margin-bottom:14px;}
-/* 吊猪动图自带动作，不要再叠 CSS 动画 */
-.hero .mascot{display:block;margin:0 auto 4px;width:88px;height:auto;max-width:32vw;}
-@media(max-width:520px){ .hero .mascot{width:76px;} }
-.hero h1{font-size:27px;margin:0 0 7px;font-weight:900;letter-spacing:.8px;
-  background:linear-gradient(120deg,#FF9F43 0%,#FF6B9D 45%,#7C5CFF 100%);
-  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
-.hero p{margin:0;font-size:13px;font-weight:700;color:var(--muted);letter-spacing:.5px;}
 
 /* ============ 顶部标签 ============ */
 .tab-nav{display:flex;gap:8px;margin-bottom:14px;padding:6px;
@@ -829,25 +821,72 @@ body{
   100%{opacity:0;transform:translate(-50%,-80px) scale(1);}
 }
 
-/* ============ 进度条（本轮目标） ============ */
-.goal-bar{padding:12px 16px;margin-bottom:14px;background:#fff;border-radius:18px;
-  box-shadow:0 3px 0 rgba(124,92,255,.06),0 8px 18px rgba(124,92,255,.08);
-  border:2px solid #EFE9FF;}
-.goal-line{display:flex;align-items:center;gap:8px;font-size:14px;
-  font-weight:800;color:var(--ink-2);margin-bottom:8px;}
-.goal-line .goal-num{margin-left:auto;color:var(--purple);font-weight:900;font-size:15px;}
-.goal-track{height:14px;background:#F1ECFF;border-radius:8px;overflow:hidden;}
-.goal-fill{height:100%;width:0%;border-radius:8px;
-  background:linear-gradient(90deg,#7DE7A8,#2ED573);
-  transition:width .45s cubic-bezier(.34,1.2,.64,1);}
-.goal-bar.reached{border-color:#B6EFCB;background:linear-gradient(140deg,#FBFFFD,#F3FFF8);}
-.goal-bar.reached .goal-fill{background:linear-gradient(90deg,var(--gold-2),var(--gold));}
-.goal-bar.reached .goal-num{color:#17914F;}
+/* ============ 网页顶栏：标题 + 页签 + 单元选择 + 功能入口 ============
+   原来标题、页签、工具条、目标条四行占掉 260px，压成一条顶栏。
+   滚动时钉在顶部，随时能换单元、调功能。 */
+.top-bar{
+  position:sticky;top:0;z-index:70;
+  display:flex;align-items:center;gap:10px;
+  padding:8px max(16px,calc((100vw - 1320px) / 2));
+  background:rgba(255,252,244,.92);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+  border-bottom:2px solid #F3E7C8;
+  box-shadow:0 6px 18px rgba(124,92,255,.07);
+}
+.tb-brand{display:flex;align-items:center;gap:7px;flex:none;min-width:0;}
+.tb-logo{font-size:19px;line-height:1;}
+.tb-name{font-size:17px;font-weight:900;letter-spacing:.4px;white-space:nowrap;
+  background:linear-gradient(120deg,#FF9F43 0%,#FF6B9D 45%,#7C5CFF 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;}
+.tb-sub{font-size:11.5px;font-weight:800;color:var(--muted);white-space:nowrap;}
+.top-bar .tab-nav{flex:none;margin:0;padding:4px;gap:4px;
+  border-radius:14px;background:#F4F0FF;box-shadow:none;border-color:#E9E1FF;}
+.top-bar .tab-btn{display:flex;align-items:center;justify-content:center;gap:5px;
+  min-height:36px;padding:6px 12px;font-size:13px;border-radius:10px;white-space:nowrap;}
+.tb-actions{margin-left:auto;display:flex;align-items:center;gap:6px;flex:none;}
+.top-bar .unit-btn{min-height:38px;padding:6px 11px;font-size:13px;
+  border-radius:11px;border-width:2px;max-width:250px;}
+.fn-btn{display:flex;align-items:center;gap:5px;min-height:38px;padding:6px 12px;
+  border:none;border-radius:11px;font-family:inherit;font-size:13px;font-weight:900;
+  cursor:pointer;background:linear-gradient(135deg,var(--purple-2),var(--purple));
+  color:#fff;box-shadow:0 3px 0 var(--purple-deep);transition:transform .15s;}
+.fn-btn:active{transform:scale(.97);}
+.fn-btn.on{background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#8a5a00;
+  box-shadow:0 3px 0 var(--gold-deep);}
+.fn-ico{font-size:15px;line-height:1;}
 
-/* ============ 单元选择 ============ */
-.tool-bar{display:flex;align-items:center;gap:8px;padding:10px 12px;
-  margin-bottom:14px;background:#fff;border-radius:18px;
-  box-shadow:0 4px 0 rgba(124,92,255,.06),0 10px 22px rgba(124,92,255,.08);}
+/* 二级界面：从顶栏下沿展开，5 个功能各带文字标签 */
+.fn-panel{display:none;position:absolute;top:calc(100% + 8px);
+  right:max(16px,calc((100vw - 1320px) / 2));
+  width:min(380px,calc(100vw - 32px));padding:12px;border-radius:18px;
+  background:#fff;border:2.5px solid #E9E1FF;
+  box-shadow:0 12px 32px rgba(90,60,150,.2);}
+.fn-panel.on{display:block;animation:fadeUp .18s ease;}
+.fn-head{display:flex;align-items:center;gap:8px;font-size:13.5px;
+  color:var(--ink-2);margin-bottom:10px;}
+.fn-head b{font-weight:900;}
+.fn-close{width:30px;height:30px;border:none;border-radius:9px;background:#F4F0FF;
+  color:#8B7FD0;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;}
+.fn-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;}
+.fn-grid > button{width:100%;min-height:66px;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:5px;padding:8px 4px;
+  border:none;border-radius:13px;background:#F8F6FF;color:#6B4CE6;
+  font-family:inherit;font-size:21px;font-weight:900;cursor:pointer;
+  box-shadow:0 3px 0 var(--line-2);transition:transform .14s;}
+.fn-grid > button::after{content:attr(data-label);font-size:11.5px;font-weight:800;
+  color:var(--ink-3);letter-spacing:0;}
+.fn-grid > button:active{transform:scale(.97);}
+.fn-grid > button.on{background:linear-gradient(135deg,var(--pink),#E64A7C);color:#fff;
+  box-shadow:0 3px 0 var(--pink-deep);}
+.fn-grid > button.muted{opacity:.5;}
+@media (max-width:880px){
+  .tb-sub{display:none;}
+  .top-bar{flex-wrap:wrap;row-gap:7px;padding:8px 12px;}
+  .top-bar .tab-nav{order:3;width:100%;}
+  .top-bar .tab-btn{flex:1;justify-content:center;}
+  .top-bar .unit-btn{max-width:150px;}
+}
+
 .unit-btn{display:flex;align-items:center;gap:8px;min-height:46px;
   padding:9px 14px;border:2.5px solid var(--line);background:#F8F6FF;
   border-radius:14px;font-family:inherit;font-size:14.5px;font-weight:800;
@@ -862,7 +901,6 @@ body{
 .unit-btn .unit-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .unit-btn .unit-caret{font-size:12px;flex:none;}
 .unit-btn.open .unit-caret{transform:rotate(180deg);}
-.tool-actions{margin-left:auto;display:flex;gap:6px;flex:none;}
 .timer-btn,.sound-btn{min-height:46px;padding:8px 13px;border:none;border-radius:14px;
   background:#F8F6FF;color:#8B7FD0;font-family:inherit;
   font-size:14.5px;font-weight:800;cursor:pointer;transition:.18s;
@@ -872,6 +910,9 @@ body{
   color:#fff;box-shadow:0 3px 0 var(--pink-deep);}
 .sound-btn.muted{opacity:.5;}
 
+/* 顶栏钉在顶部，面板打开后被 scrollIntoView 滚上来时别藏在顶栏底下 */
+.unit-panel{scroll-margin-top:78px;}
+body[data-pk="1"] .unit-panel{display:none !important;}
 .unit-panel{display:none;padding:16px;margin-bottom:14px;background:#fff;
   border-radius:20px;border:2.5px dashed #D8CEFF;
   box-shadow:0 5px 0 rgba(124,92,255,.06),0 12px 26px rgba(124,92,255,.09);}
@@ -1273,11 +1314,6 @@ html[data-perf="low"] .bcol .bfill{background:#7C5CFF;}
 /* ============ 手机端：把竖着占地方的横条压扁，让题目和当前步骤同屏 ============ */
 @media(max-width:600px){
   .wrap{padding:12px 12px 96px;}
-  .hero{margin-bottom:8px;}
-  .hero .mascot{width:46px;margin-bottom:0;}
-  .hero h1{font-size:20px;margin-bottom:2px;letter-spacing:.4px;}
-  .hero p{font-size:11.5px;letter-spacing:.2px;}
-
   .tab-nav{padding:4px;margin-bottom:10px;border-radius:16px;}
   .tab-btn{min-height:42px;padding:7px 3px;font-size:12px;letter-spacing:0;border-radius:10px;}
   .tab-btn .badge{min-width:17px;height:17px;padding:0 4px;font-size:10px;line-height:17px;margin-left:1px;}
@@ -1289,14 +1325,8 @@ html[data-perf="low"] .bcol .bfill{background:#7C5CFF;}
   .score-label{font-size:10.5px;}
   .score-toggle{font-size:12px;min-height:38px;padding:4px 8px;}
 
-  .tool-bar{padding:7px 9px;margin-bottom:10px;border-radius:15px;}
   .unit-btn{min-height:40px;padding:7px 11px;font-size:13px;}
   .timer-btn,.sound-btn{min-height:40px;padding:6px 10px;font-size:13px;}
-
-  .goal-bar{padding:8px 12px;margin-bottom:10px;border-radius:15px;}
-  .goal-line{font-size:12.5px;margin-bottom:6px;}
-  .goal-line .goal-num{font-size:13px;}
-  .goal-track{height:9px;}
 
   .problem{padding:13px 14px 14px 18px;margin-bottom:10px;border-radius:20px;}
   .problem::before{width:6px;}
@@ -1396,15 +1426,6 @@ html[data-perf="low"] .bcol .bfill{background:#7C5CFF;}
 .pk-btn:hover{background:#F1ECFF;color:var(--purple);}
 .pk-btn.on{background:linear-gradient(135deg,var(--gold-2),var(--gold));
   color:#8a5a00;box-shadow:0 3px 0 var(--gold-deep);}
-/* 工具栏挤的时候（比如 390 宽的手机上放了 5 个按钮）：
-   按钮留够 44px 触控尺寸，只把间距和左右内边距收一收，别把单元名压成一个「全部…」 */
-@media (max-width: 430px){
-  .tool-bar{gap:6px;padding:10px 10px;}
-  .tool-actions{gap:4px;}
-  .pk-btn,.sound-btn,.timer-btn{padding:8px 9px;}
-  .unit-btn{padding:9px 10px;gap:6px;}
-}
-
 .pk-bar{display:none;padding:12px 14px;margin-bottom:14px;
   background:#fff;border-radius:20px;border:2.5px solid #FFE3A8;
   box-shadow:0 4px 0 #FFE3A8,0 12px 26px rgba(255,200,100,.18);}
@@ -1412,10 +1433,9 @@ html[data-perf="low"] .bcol .bfill{background:#7C5CFF;}
 
 /* ===== PK 是给教室一体机大屏用的：整页按「一屏」排，竖着不许滚 =====
    上面那几块给手机用的横条（tab/分数/工具栏/底部翻页）在 PK 里全部让位。 */
+body[data-pk="1"] .top-bar,
 body[data-pk="1"] .tab-nav,
 body[data-pk="1"] .score-bar,
-body[data-pk="1"] .tool-bar,
-body[data-pk="1"] .hero,
 body[data-pk="1"] .nav{display:none !important;}
 body[data-pk="1"]{overflow:hidden;}
 body[data-pk="1"] .wrap{
@@ -1450,7 +1470,6 @@ body[data-pk="1"] #page-practice{
   grid-template-rows:auto minmax(0,1fr) auto auto;
   gap:8px 12px;align-items:stretch;
 }
-body[data-pk="1"] #goalBar{display:none !important;}
 body[data-pk="1"] #practiceBody{display:contents;}
 body[data-pk="1"] .pk-race.pk-show{display:contents;}
 body[data-pk="1"] .pk-bar{grid-column:1 / -1;grid-row:1;}
@@ -1865,7 +1884,6 @@ html[data-motion="off"] *::after{
 }
 
 /* —— high：选项依次滑入、当前步骤卡轻微浮入 —— */
-.goal-fill{position:relative;overflow:hidden;}
 @media (prefers-reduced-motion: no-preference){
   html[data-perf="high"]:not([data-motion="off"]) .step.active{animation:stepIn .34s cubic-bezier(.22,1,.36,1) both;}
   html[data-perf="high"]:not([data-motion="off"]) .opt{
@@ -1878,12 +1896,7 @@ html[data-motion="off"] *::after{
   }
   html[data-perf="high"]:not([data-motion="off"]) .facts-fab.show{animation:fabBob 3.4s ease-in-out infinite;}
   html[data-perf="high"]:not([data-motion="off"]) .facts:not(.open) .fact{animation:none;}
-  html[data-perf="high"]:not([data-motion="off"]) .goal-bar.reached .goal-fill::after{
-    content:'';position:absolute;inset:0;border-radius:8px;
-    background:linear-gradient(100deg,transparent 0%,rgba(255,255,255,.75) 50%,transparent 100%);
-    animation:goalShine 1.5s ease-in-out .2s 2;
   }
-}
 /* —— mid：只留一次短入场，不排队、不缩放 —— */
 @media (prefers-reduced-motion: no-preference){
   html[data-perf="mid"]:not([data-motion="off"]) .opt{animation:optIn .2s ease both;}
@@ -2202,12 +2215,12 @@ html[data-motion="off"] .pkv-fx{display:none;}
     </style>
 </head>
 <body data-perf="high">
-<div class="wrap">
-
-  <div class="hero">
-    <!-- 吊猪已经搬到目录页（站台首页），练习页不再展示 -->
-    <h1>数学思维闯关</h1>
-    <p>四年级上册 · 冀教版 · 一步一步想清楚</p>
+<!-- 网页顶栏：标题 + 三个页签 + 单元选择 + 功能面板入口，一条搞定 -->
+<div class="top-bar" id="topBar">
+  <div class="tb-brand">
+    <span class="tb-logo">🧮</span>
+    <span class="tb-name">数学思维闯关</span>
+    <span class="tb-sub">四年级上册 · 冀教版</span>
   </div>
 
   <div class="tab-nav">
@@ -2216,7 +2229,52 @@ html[data-motion="off"] .pkv-fx{display:none;}
     <button class="tab-btn" data-tab="history">📊 历史</button>
   </div>
 
+  <div class="tb-actions">
+    <button class="unit-btn" id="unitToggle" aria-expanded="false" aria-controls="unitPanel">
+      <span class="unit-ico">📌</span>
+      <span class="unit-label" id="unitLabel">选择单元</span>
+      <span class="unit-caret">▾</span>
+    </button>
+    <button class="fn-btn" id="fnToggle" aria-expanded="false" aria-controls="fnPanel" title="更多功能">
+      <span class="fn-ico">☰</span><span class="fn-txt">功能</span>
+    </button>
+  </div>
+
+  <!-- 二级界面：整卷 / 对战 / 音效 / 计时（站台还会往里面塞一个「设置」） -->
+  <div class="fn-panel" id="fnPanel">
+    <div class="fn-head">
+      <b>更多功能</b>
+      <span class="spacer"></span>
+      <button class="fn-close" id="fnClose" aria-label="关闭功能面板">✕</button>
+    </div>
+    <div class="fn-grid" id="toolActions">
+      <button class="pk-btn" id="paperBtn" title="整卷练习" data-label="整卷">📄</button>
+      <button class="pk-btn" id="pkToggle" title="大屏对战" data-label="大屏对战">🎮</button>
+      <button class="pk-btn" id="p2pBtn" title="局域网对战（两台设备连口令）" data-label="局域网">⚔️</button>
+      <button class="sound-btn" id="soundToggle" title="音效开关" data-label="音效">🔊</button>
+      <button class="timer-btn" id="timerToggle" title="计时开关" data-label="计时">⏱</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+
   <div id="page-practice">
+    <div class="unit-panel" id="unitPanel">
+      <div class="unit-panel-head">
+        <span>要练哪几个单元？可以多选</span>
+        <span class="spacer"></span>
+        <button class="mini-btn" id="unitAll">全选</button>
+        <button class="mini-btn" id="unitNone">全部取消</button>
+      </div>
+      <div class="form-row">
+        <span class="form-row-label">大题</span>
+        <div class="form-chips" id="formChips"></div>
+      </div>
+      <div class="ugrp" id="ugrp"></div>
+      <div class="unit-chips" id="unitChips"></div>
+      <div class="unit-summary" id="unitSummary"></div>
+    </div>
     <div class="score-bar" id="scoreBar">
       <div class="score-item">
         <span class="score-icon">⭐</span>
@@ -2238,36 +2296,7 @@ html[data-motion="off"] .pkv-fx{display:none;}
       </div>
     </div>
 
-    <div class="tool-bar">
-      <button class="unit-btn" id="unitToggle" aria-expanded="false" aria-controls="unitPanel">
-        <span>📌</span>
-        <span class="unit-label" id="unitLabel">选择单元</span>
-        <span class="unit-caret">▾</span>
-      </button>
-      <div class="tool-actions">
-        <button class="pk-btn" id="paperBtn" title="整卷练习">📄</button>
-        <button class="pk-btn" id="pkToggle" title="双人PK">🎮</button>
-        <button class="pk-btn" id="p2pBtn" title="局域网对战（两台设备连口令）">⚔️</button>
-        <button class="sound-btn" id="soundToggle" title="音效开关">🔊</button>
-        <button class="timer-btn" id="timerToggle" title="计时开关">⏱</button>
-      </div>
-    </div>
 
-    <div class="unit-panel" id="unitPanel">
-      <div class="unit-panel-head">
-        <span>要练哪几个单元？可以多选</span>
-        <span class="spacer"></span>
-        <button class="mini-btn" id="unitAll">全选</button>
-        <button class="mini-btn" id="unitNone">全部取消</button>
-      </div>
-      <div class="form-row">
-        <span class="form-row-label">大题</span>
-        <div class="form-chips" id="formChips"></div>
-      </div>
-      <div class="ugrp" id="ugrp"></div>
-      <div class="unit-chips" id="unitChips"></div>
-      <div class="unit-summary" id="unitSummary"></div>
-    </div>
 
     <!-- 整卷：选一套卷，做完再给分 -->
     <div class="paper-mask" id="paperMask">
@@ -2409,14 +2438,6 @@ html[data-motion="off"] .pkv-fx{display:none;}
         <button class="pk-end-btn" id="pkEnd">🏆 结算</button>
         <button class="pk-exit-btn" id="pkExit">⏏ 退出 PK</button>
       </div>
-    </div>
-
-    <div class="goal-bar" id="goalBar">
-      <div class="goal-line">
-        <span id="goalLabel">🎯 本轮目标</span>
-        <span class="goal-num" id="goalNum">0 / 10 题</span>
-      </div>
-      <div class="goal-track"><div class="goal-fill" id="goalFill"></div></div>
     </div>
 
     <div class="timer-bar" id="timerBar" style="display:none">
@@ -9183,7 +9204,6 @@ let timerRemaining = 0, timerInterval = null;
 
 let SESSION_GOAL = 10;                /* 整卷模式下会改成这一套卷的题量 */
 let doneCount = 0;
-let goalCelebrated = false;
 let paperMode = null;                 /* 整卷模式：{name, specs:[{unit,n}], total} */
 let paperWrong = 0;                   /* 整卷里答错的题数 */
 let paperDone = false;                /* 整卷是否已经交卷结算 */
@@ -9542,7 +9562,6 @@ function syncUnitUI() {
   $('practiceEmpty').style.display = show ? 'none' : 'block';
   /* PK 一屏布局要把练习区拆平成网格项，所以这里不能写死 block */
   $('practiceBody').style.display = !show ? 'none' : (pkMode ? 'contents' : 'block');
-  $('goalBar').style.display = (show && !pkMode) ? 'block' : 'none';
 }
 
 /* =========================================================
@@ -9584,29 +9603,12 @@ function floatScore(text, bonus) {
   setTimeout(() => el.remove(), 1500);
 }
 
+/* 顶部那条「本轮目标」进度条已经删掉（老师嫌占地方），
+   但「整卷做完自动交卷出成绩」这件事必须留着 */
 function renderGoal() {
-  if (pkMode) return;                   /* PK 时用比分条代替本轮目标 */
-  const gl = $('goalLabel');
-  if (gl) gl.textContent = paperMode ? '📄 整卷进度' : '🎯 本轮目标';
-  /* 整卷做完 → 交卷结算（只结算一次） */
   if (paperMode && doneCount >= paperMode.total && !paperDone) {
     paperDone = true;
     showPaperResult();
-  }
-  const pct = Math.min(100, Math.round(doneCount / SESSION_GOAL * 100));
-  $('goalFill').style.width = pct + '%';
-  $('goalNum').textContent = doneCount >= SESSION_GOAL ? `已完成 ${doneCount} 题 🎉` : `${doneCount} / ${SESSION_GOAL} 题`;
-  const bar = $('goalBar');
-  if (doneCount >= SESSION_GOAL) {
-    bar.classList.add('reached');
-    if (!goalCelebrated) {
-      goalCelebrated = true;
-      SFX.levelup();
-      floatScore('🎉 目标达成', true);
-    }
-  } else {
-    bar.classList.remove('reached');
-    goalCelebrated = false;
   }
 }
 
@@ -10824,6 +10826,48 @@ $('timerToggle').addEventListener('click', () => {
   else { stopTimer(); $('timerBar').style.display = 'none'; }
 });
 
+/* ---- 功能面板：整卷 / 大屏对战 / 局域网 / 音效 / 计时 全收进顶栏一个按钮里 ---- */
+const fnPanel = $('fnPanel'), fnToggleBtn = $('fnToggle');
+function fnIsOpen() { return !!(fnPanel && fnPanel.classList.contains('on')); }
+/* 面板里的按钮只画图标，文字标签放 data-label；站台后加进来的按钮从 title 里补 */
+function labelFnButtons() {
+  document.querySelectorAll('#toolActions > button').forEach(b => {
+    if (b.dataset.label) return;
+    const t = (b.title || '').replace(/（[^）]*）/g, '').replace(/\([^)]*\)/g, '').trim();
+    b.dataset.label = (t || '').slice(0, 6) || '功能';
+  });
+}
+function setFnPanel(open) {
+  if (!fnPanel) return;
+  if (open) labelFnButtons();
+  fnPanel.classList.toggle('on', open);
+  fnToggleBtn.classList.toggle('on', open);
+  fnToggleBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+function closeFnPanel() { setFnPanel(false); }
+fnToggleBtn.addEventListener('click', () => {
+  SFX.click();
+  const open = !fnIsOpen();
+  if (open) { closeAllOverlays('fn'); toggleUnitPanel(false); }
+  setFnPanel(open);
+});
+$('fnClose').addEventListener('click', () => { SFX.click(); closeFnPanel(); });
+/* 会弹全屏浮层的那几项，点完就把面板收起来；音效/计时是开关，留着别收 */
+$('toolActions').addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.id === 'paperBtn' || b.id === 'pkToggle' || b.id === 'p2pBtn') closeFnPanel();
+});
+document.addEventListener('click', e => {
+  if (!fnIsOpen()) return;
+  const bar = $('topBar');
+  if (bar && bar.contains(e.target)) return;
+  closeFnPanel();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && fnIsOpen()) closeFnPanel();
+});
+
 /* ---- 单元面板 ---- */
 const unitPanel = $('unitPanel');
 function setUnitPanel(open) {
@@ -10833,8 +10877,10 @@ function setUnitPanel(open) {
 }
 function toggleUnitPanel(force) {
   const open = typeof force === 'boolean' ? force : !unitPanel.classList.contains('open');
-  if (open) closeAllOverlays('unit');
+  if (open) { closeAllOverlays('unit'); closeFnPanel(); }
   setUnitPanel(open);
+  /* 顶栏是钉住的：面板打开后滚到它上面去，别藏在顶栏底下 */
+  if (open) unitPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 $('unitToggle').addEventListener('click', () => { SFX.click(); toggleUnitPanel(); });
 $('unitAll').addEventListener('click', () => {
@@ -11862,7 +11908,6 @@ function setPkMode(on) {
     _end.dataset.bound = '1';
     _end.addEventListener('click', () => { SFX.click(); pkAutoStop(); openPkResult(); });
   }
-  $('goalBar').style.display = on ? 'none' : (selectedUnits.length ? 'block' : 'none');
   closePkResult();
   /* 清掉上一局的残留 */
   if (pkRace && pkRace.tick) clearInterval(pkRace.tick);
@@ -12078,7 +12123,7 @@ function startPaper(spec) {
   paperDone = false;
   SESSION_GOAL = spec.total;
   doneCount = 0;
-  goalCelebrated = false;
+  
   score = 0; combo = 0; perfectCount = 0;
   ['scoreValue', 'comboValue', 'perfectValue'].forEach(id => { const el = $(id); if (el) el.textContent = '0'; });
   closePaperPicker();
@@ -12094,7 +12139,7 @@ function startPaper(spec) {
 function exitPaper() {
   paperMode = null; paperLastSpec = null;
   paperWrong = 0; paperDone = false;
-  SESSION_GOAL = 10; doneCount = 0; goalCelebrated = false;
+  SESSION_GOAL = 10; doneCount = 0;
   score = 0; combo = 0; perfectCount = 0;
   ['scoreValue', 'comboValue', 'perfectValue'].forEach(id => { const el = $(id); if (el) el.textContent = '0'; });
   $('paperResultMask').classList.remove('on');
