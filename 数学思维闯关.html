@@ -753,13 +753,14 @@ body[data-pk="1"] .pk-bar{margin:0 0 8px;padding:8px 12px;}
 .pk-end-btn:active{transform:scale(.96);}
 
 /* ===== PK 主体：一屏三段 =====
-   左上题干、左中四个选项、右栏血量榜 + 本题结算 + 下一题，底下一整排玩家格。
-   玩家格永远贴屏幕下沿：学生站在一体机前，手自然落在下面，比让他们去够上半屏好得多。
-   #practiceBody / #pkRace 用 display:contents 拆平，三段才能落在同一个网格里。 */
+   上：题干（独占剩余高度）+ 一行选项；右栏血量榜 / 本题结算 / 下一题；
+   底下一整排玩家格（贴着屏幕下沿，学生站着就能够到）。
+   竖向空间优先给题干：题目必须一眼看全，不许在里面滚。
+   #practiceBody / #pkRace 用 display:contents 拆平，几段才能落在同一个网格里。 */
 body[data-pk="1"] #page-practice{
   flex:1;min-height:0;display:grid;
   grid-template-columns:minmax(0,1fr) clamp(250px,19vw,360px);
-  grid-template-rows:auto auto auto minmax(140px,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto auto;
   gap:8px 12px;align-items:stretch;
 }
 body[data-pk="1"] #goalBar{display:none !important;}
@@ -767,9 +768,32 @@ body[data-pk="1"] #practiceBody{display:contents;}
 body[data-pk="1"] .pk-race.pk-show{display:contents;}
 body[data-pk="1"] .pk-bar{grid-column:1 / -1;grid-row:1;}
 body[data-pk="1"] .card.problem{
-  grid-column:1;grid-row:2;margin:0;max-height:min(32vh,300px);overflow:auto;}
+  grid-column:1;grid-row:2;margin:0;padding:12px 16px;
+  /* 题干区把这一行整个占满，题目在框里上下居中 —— 空出来的空间由字号自动放大去吃，
+     看上去就是一张「大屏题目卡」，而不是上面一张小卡、下面一片空白 */
+  display:flex;flex-direction:column;
+  justify-content:flex-start;   /* 老浏览器兜底：不支持 safe 时不居中也别裁掉开头 */
+  justify-content:safe center;
+  max-height:100%;overflow:auto;min-height:0;}
+body[data-pk="1"] .card.problem > *{flex:none;}
 /* PK 自己报「第几题」，题干角上那个单机模式的 N / M 留着只会让人误会 */
 body[data-pk="1"] .card.problem .counter{display:none;}
+body[data-pk="1"] .card.problem .meta{margin-bottom:6px;}
+body[data-pk="1"] .qtext{font-size:18px;line-height:1.65;}
+/* 题干字号由 pkFitQuestion() 按可用高度自己挑：能放大就放大（后排也看得清），
+   放不下就降档，几档都装不下才轮到滚动条 */
+body[data-pk="1"] .card.problem.q-md .qtext{font-size:21px;line-height:1.7;}
+body[data-pk="1"] .card.problem.q-lg .qtext{font-size:24px;line-height:1.7;}
+body[data-pk="1"] .card.problem.q-xl .qtext{font-size:28px;line-height:1.75;}
+body[data-pk="1"] .card.problem.q-xxl .qtext{font-size:34px;line-height:1.75;}
+body[data-pk="1"] .card.problem.q-md .qfig{max-width:300px;}
+body[data-pk="1"] .card.problem.q-lg .qfig{max-width:330px;}
+body[data-pk="1"] .card.problem.q-xl .qfig{max-width:360px;}
+body[data-pk="1"] .card.problem.q-xxl .qfig{max-width:400px;}
+body[data-pk="1"] .card.problem.q-dense .qtext{font-size:16.5px;line-height:1.5;}
+body[data-pk="1"] .card.problem.q-dense .qfig{max-width:min(200px,22vh);}
+body[data-pk="1"] .card.problem.q-denser .qtext{font-size:15px;line-height:1.45;}
+body[data-pk="1"] .card.problem.q-denser .qfig{max-width:min(168px,18vh);}
 body[data-pk="1"] #pkOpts{grid-column:1;grid-row:3;margin:0;}
 body[data-pk="1"] #pkPads{grid-column:1;grid-row:4;min-height:0;}
 body[data-pk="1"] .pk-side-next{
@@ -782,21 +806,19 @@ body[data-pk="1"] .pk-race-timer{
 }
 body[data-pk="1"] .pk-race-track{height:10px;}
 body[data-pk="1"] .pk-race-text{font-size:14px;min-width:40px;}
-/* 玩家格：横向最多 4 人，一人一格，按键撑满格子 */
+/* 玩家格：横向最多 4 人，一人一格；按键只要够手指按就行，别占掉题干的地方 */
 body[data-pk="1"] .pk-pads{
   grid-template-columns:repeat(var(--pk-n,2),minmax(0,1fr));
   grid-auto-rows:minmax(0,1fr);gap:10px;
 }
-body[data-pk="1"] .pk-pad{display:flex;flex-direction:column;min-height:0;padding:10px 12px 8px 16px;}
-body[data-pk="1"] .pk-pad-head{margin-bottom:6px;}
-/* 按键块吃掉格子里的剩余高度，但不超过 190px 一行：
-   一体机 1080p 上底下那一排能有 600px，任它撑高会变成两块大砖头 */
+body[data-pk="1"] .pk-pad{display:flex;flex-direction:column;min-height:0;padding:8px 11px 6px 14px;}
+body[data-pk="1"] .pk-pad-head{margin-bottom:4px;}
 body[data-pk="1"] .pk-keys{
   flex:1;min-height:0;align-content:center;
-  grid-template-rows:repeat(2,minmax(52px,250px));
+  grid-template-rows:repeat(2,minmax(44px,clamp(50px,8.5vh,78px)));
 }
-body[data-pk="1"] .pk-key{height:100%;min-height:52px;font-size:clamp(20px,1.7vw,32px);}
-body[data-pk="1"] .pk-status{margin-top:5px;}
+body[data-pk="1"] .pk-key{height:100%;min-height:44px;font-size:clamp(17px,1.4vw,26px);}
+body[data-pk="1"] .pk-status{margin-top:3px;font-size:12px;}
 /* 右栏：血量榜竖排，本题结算占剩下的高度，下一题压在底下 */
 body[data-pk="1"] .pk-hp-strip{flex:none;flex-direction:column;gap:6px;margin:0;}
 body[data-pk="1"] .pk-hp-chip{width:100%;flex:none;}
@@ -821,6 +843,28 @@ body[data-pk="1"] .pk-next-box .next-hint{margin:0;font-size:12px;}
   cursor:pointer;box-shadow:0 3px 0 var(--line-2);transition:transform .14s;
 }
 .pk-auto-btn:active{transform:scale(.97);}
+
+/* 矮屏（投影 / 笔记本 1366×768 这一档）：把省下来的高度全给题干。
+   实测 1366×700 时题干框只有 321px，带图的题还要在里面滚一下才算看全。 */
+@media (min-height:1px) and (max-height:820px) and (min-width:900px){
+  body[data-pk="1"] .wrap{padding:8px 12px;}
+  body[data-pk="1"] #page-practice{gap:6px 10px;}
+  body[data-pk="1"] .pk-bar{margin-bottom:0;padding:6px 10px;}
+  body[data-pk="1"] .pk-add,
+  body[data-pk="1"] .pk-end-btn,
+  body[data-pk="1"] .pk-exit-btn{min-height:38px;padding:6px 12px;font-size:13px;}
+  body[data-pk="1"] .card.problem{padding:10px 14px;}
+  body[data-pk="1"] .qtext{font-size:17px;line-height:1.55;}
+  body[data-pk="1"] .qfig{max-width:min(224px,24vh);}
+  body[data-pk="1"] .pk-opt{padding:5px 10px;font-size:15.5px;}
+  body[data-pk="1"] .pk-opt-key{width:23px;height:23px;font-size:12px;}
+  body[data-pk="1"] .pk-keys{grid-template-rows:repeat(2,minmax(42px,58px));}
+  body[data-pk="1"] .pk-key{min-height:42px;font-size:clamp(16px,1.3vw,22px);}
+  body[data-pk="1"] .pk-pad{padding:6px 10px 5px 12px;}
+  body[data-pk="1"] .pk-pad .pk-name{font-size:15px;}
+  body[data-pk="1"] .pk-hp-track{margin-bottom:6px;}
+  body[data-pk="1"] .pk-status{margin-top:2px;font-size:11.5px;}
+}
 
 /* 窄屏（手机 / 竖屏平板）退回竖排：一屏排不下就老实滚动，
    反正进 PK 前的提示里已经写了建议横屏 + 全屏 */
@@ -868,11 +912,15 @@ body[data-pk="1"] .pk-next-box .next-hint{margin:0;font-size:12px;}
 .pk-add:hover:not(:disabled){transform:translateY(-1px);}
 .pk-add:disabled{opacity:.4;cursor:default;box-shadow:none;}
 
-/* 所有人共用的选项（只读展示，按键在自己的格子里） */
+/* 所有人共用的选项（只读展示，按键在自己的格子里）。
+   PK 里收成紧凑一条：竖向空间优先给题干，选项只要看得清就行 */
 .pk-opts{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px;}
 .pk-opt{display:flex;align-items:center;gap:9px;padding:14px 16px;border-radius:16px;
   background:#fff;border:2.5px solid var(--line);box-shadow:0 3px 0 var(--line-2);
   font-size:17px;font-weight:800;color:var(--ink-2);}
+body[data-pk="1"] .pk-opt{padding:7px 12px;font-size:16.5px;border-width:2px;
+  border-radius:12px;gap:8px;box-shadow:0 2px 0 var(--line-2);}
+body[data-pk="1"] .pk-opt-key{width:26px;height:26px;font-size:13px;border-radius:8px;flex:none;}
 /* 收官后把正确的那一项标出来，远看也知道答案在哪一格 */
 .pk-opt.correct{background:#E4FBEE;border-color:var(--green);color:#17914F;
   box-shadow:0 3px 0 var(--green);}
@@ -1044,10 +1092,10 @@ body[data-pk="1"] .pk-res-note{font-size:12px;line-height:1.65;padding:8px 10px;
 @media (min-width:900px){
   body[data-pk="1"] .wrap{max-width:none;}
   body[data-pk="1"] .qtext{font-size:19px;}
-  body[data-pk="1"] .pk-opt{font-size:19px;padding:14px 16px;}
-  body[data-pk="1"] .pk-pad .pk-name{font-size:18px;}
-  body[data-pk="1"] .pk-pad .pk-score{font-size:20px;}
-  body[data-pk="1"] .pk-toast{font-size:26px;padding:18px 40px;}
+  body[data-pk="1"] .pk-opt{font-size:17px;}
+  body[data-pk="1"] .pk-pad .pk-name{font-size:17px;}
+  body[data-pk="1"] .pk-pad .pk-score{font-size:18px;}
+  body[data-pk="1"] .pk-toast{font-size:24px;padding:14px 34px;}
 }
 
 .pk-toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-24px);
@@ -11000,6 +11048,30 @@ function renderPkRace() {
   ).join('');
   renderPkStatus();
   paintPkNext();
+  pkFitQuestion();
+}
+/* 题干一定要一眼看全，不许让学生在里面滑来滑去：
+   按可用高度从大到小试字号，第一个装得下的就用 ——
+   题目短就把字放大（坐在后排也看得清），题目长就自动降到能装下为止。 */
+const PK_Q_STEPS = ['q-xxl', 'q-xl', 'q-lg', 'q-md', '', 'q-dense', 'q-denser'];
+function pkFitQuestion() {
+  const card = document.querySelector('.card.problem'), qt = $('qtext');
+  if (!pkMode || !card || !qt) return;
+  const all = ['q-xxl', 'q-xl', 'q-lg', 'q-md', 'q-dense', 'q-denser'];
+  for (let i = 0; i < PK_Q_STEPS.length; i++) {
+    all.forEach(c => card.classList.remove(c));
+    if (PK_Q_STEPS[i]) card.classList.add(PK_Q_STEPS[i]);
+    /* 按子元素实际占高算「需要多少」，比 scrollHeight 稳：
+       居中布局里内容一旦溢出，scrollHeight 不一定算得全 */
+    const cs = getComputedStyle(card);
+    let need = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    for (let k = 0; k < card.children.length; k++) {
+      const ch = card.children[k];
+      const ccs = getComputedStyle(ch);
+      need += ch.offsetHeight + (parseFloat(ccs.marginTop) || 0) + (parseFloat(ccs.marginBottom) || 0);
+    }
+    if (need <= card.clientHeight + 1) return;
+  }
 }
 function renderPkBar() {
   if (!pkMode) return;

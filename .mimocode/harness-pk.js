@@ -205,6 +205,32 @@ try {
   ok('暂停后进度条收起', !q('#pkAutoTrack').classList.contains('on'));
   pkAutoToggle();
   ok('再按一次恢复自动', pkAutoOn === true);
+
+  /* ---------- 11. 题干必须看全：超长题自动降档，不让学生在题干里滚动 ---------- */
+  pkStartRound();
+  pkAutoStop();
+  var qCard = q('.card.problem'), qText = q('#qtext');
+  ok('正常题目不需要内部滚动', qCard.scrollHeight <= qCard.clientHeight + 1,
+    qCard.scrollHeight + ' vs ' + qCard.clientHeight);
+  var keep = qText.innerHTML;
+  qText.innerHTML = new Array(14).join('这是一句很长的题干，用来把题干框彻底撑爆。<br>');
+  qCard.classList.remove('q-dense', 'q-denser');
+  ok('塞满长文后确实装不下', qCard.scrollHeight > qCard.clientHeight + 1);
+  pkFitQuestion();
+  ok('自动降档（挂上 q-dense 或 q-denser）',
+    qCard.classList.contains('q-dense') || qCard.classList.contains('q-denser'),
+    qCard.className);
+  ok('降档后不再需要滚动', qCard.scrollHeight <= qCard.clientHeight + 1,
+    qCard.scrollHeight + ' vs ' + qCard.clientHeight);
+  qText.innerHTML = keep;
+  pkFitQuestion();
+  ok('换回正常题目后降档会撤销', !qCard.classList.contains('q-dense') &&
+    !qCard.classList.contains('q-denser'), qCard.className);
+  /* 一屏放不下玩家格的兜底：题干框至少要有 300px 高（投影机 1366×768 那档） */
+  ok('题干框高度够用（≥300px 或装得下整题）',
+    qCard.clientHeight >= 300 || qCard.scrollHeight <= qCard.clientHeight + 1,
+    qCard.clientHeight);
+
   pkAutoStop();
   ok('手动下一题前会自动停掉计时', pkAutoOn === false);
 
