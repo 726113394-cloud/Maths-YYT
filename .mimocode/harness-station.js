@@ -160,6 +160,15 @@ setTimeout(function () {
          d2.documentElement.dataset.perf);
 
       d2.querySelector('#unitAll').click();
+      /* 抽到的第一题不一定带「已知信息」——概念题、选择题就没有灯泡。
+         这里按 DOM 反馈换题，换到灯泡亮起来为止（不读模块内部的 questions，它是 let） */
+      var fabEl = d2.querySelector('#factsFab');
+      var guardFab = 0;
+      while (guardFab++ < 40 && fabEl && !fabEl.classList.contains('show')) {
+        var cb2 = d2.querySelector('#changeBtn');
+        if (!cb2) break;
+        cb2.click();
+      }
       ok('闯关页灯泡出现', d2.querySelector('#factsFab').classList.contains('show'));
       ok('选项带 --i 序号',
          !!d2.querySelector('#steps .step.active .opt') &&

@@ -62,6 +62,8 @@ try {
   var wrongIdx = (s0.opts.indexOf(s0.ans) + 1) % s0.opts.length;
   vPkAnswer(0, wrongIdx);
   ok('填错不扣对手血', vPk.players[1].hp === wrongBefore, vPk.players[1].hp);
+  /* 2026-12-08 加的新规则：填错自己掉 VPK_MISS 血（对手不掉） */
+  ok('填错自己掉 ' + VPK_MISS + ' 血', vPk.players[0].hp === VPK_HP - VPK_MISS, vPk.players[0].hp);
   ok('填错有提示', (vPk.players[0].msg || '').indexOf('✘') === 0, vPk.players[0].msg);
 
   /* ---------- 3. 填完一整道 = 攻击 ---------- */
@@ -70,7 +72,7 @@ try {
   ok('能把一道竖式填完', okFill === true);
   ok('填完一道：对手掉 ' + VPK_HIT + ' 血', vPk.players[1].hp === hp1Before - VPK_HIT,
     vPk.players[1].hp);
-  ok('填完一道：自己不掉血', vPk.players[0].hp === VPK_HP, vPk.players[0].hp);
+  ok('填完一道：自己不再额外掉血', vPk.players[0].hp === VPK_HP - VPK_MISS, vPk.players[0].hp);
   ok('填完后自动发下一道', vPk.players[0].st.idx === 0, vPk.players[0].st.idx);
   ok('提示里写了打掉多少血', (vPk.players[0].msg || '').indexOf(String(VPK_HIT)) >= 0,
     vPk.players[0].msg);
@@ -139,4 +141,18 @@ try {
 }
 
 if (errs.length) out.push.apply(out, errs);
+/* ---------- PKFX 引擎接入（攻击特效 / 血条抖闪 / 倒地震颤 / 回血） ---------- */
+/* 前面测完已经把 PK 停下了，这里重新开一局再看面板 */
+if (!vPk.on) vPkStart(2);
+ok('竖式：重新开局成功', vPk.on === true && vPk.players.length === 2, vPk.players.length);
+var apiNeeded = ['strike', 'bar', 'heal', 'death', 'charge', 'setNote', 'mute'];
+ok('竖式：装了 PKFX 引擎', !!window.PKFX);
+ok('竖式：引擎 API 齐（含 mute）',
+  !!window.PKFX && apiNeeded.every(function (k) { return typeof window.PKFX[k] === 'function'; }),
+  window.PKFX ? apiNeeded.filter(function (k) { return typeof window.PKFX[k] !== 'function'; }).join(',') : '无引擎');
+ok('竖式：血条外壳带 pkfx-bar',
+  document.querySelectorAll('#vPkPanels .vpp-hpbar.pkfx-bar').length === vPk.players.length,
+  document.querySelectorAll('#vPkPanels .vpp-hpbar.pkfx-bar').length);
+ok('竖式：血条里是 <i> 填充', !!document.querySelector('#vPkPanels .vpp-hpbar > i'));
+
 document.getElementById('__out').textContent = out.join('\n');

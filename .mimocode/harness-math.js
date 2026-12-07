@@ -15,6 +15,31 @@ try {
 
   q('#unitAll').click();     /* 全选单元，生成题目 */
 
+  /* 后面几条断言（未解锁步骤 / 答题区解锁 / 填最终答案）要求这道题既有 ≥2 个步骤、
+     又有一个最终答案框。判断题、比大小、选条件、画图这类「做完即答完」的题型
+     （problem.noAnswer）本来就没有答案框 —— 先把当前题换成合适的一道，
+     别让断言跟着出题随机飘 */
+  var guardPick = 0;
+  var pickOk = function () {
+    var pr = questions[current] && questions[current].problem;
+    if (!pr) return false;
+    if (pr.steps.length < 2 || pr.noAnswer) return false;
+    /* 标了 reveals 的题型走另一套解锁逻辑，灯泡角标不跟着步数走 */
+    if (pr.steps.some(function (s) { return s.reveals && s.reveals.length; })) return false;
+    /* 第一步必须是「点选项」那种：方格纸 / 条形图那两步是格子、柱子和加减按钮，
+       没有 .opt 可选，抽到它们断言就会假红 */
+    var s0 = pr.steps[0];
+    /* multi 那种是「勾选后点检验」，点一下就选中、不会立刻判对，抽到也会假红 */
+    if (!s0 || s0.grid || s0.bars || s0.multi || !s0.options || !s0.options.length) return false;
+    /* 还要有「已知信息」：灯泡按钮只在有 facts 的题上出现，
+       概念题 / 选择题这类没有 facts，抽到它们下面几条会假红 */
+    if (!pr.facts || !pr.facts.length) return false;
+    return true;
+  };
+  while (questions[current] && !pickOk() && guardPick++ < 40) {
+    q('#changeBtn').click();
+  }
+
   var fab = q('#factsFab');
   ok('灯泡悬浮按钮出现', fab.classList.contains('show'));
   ok('灯泡角标 0/N', /^0\/\d+$/.test(q('#factsFabBadge').textContent), q('#factsFabBadge').textContent);
@@ -30,26 +55,6 @@ try {
   q('#factsClose').click();
   ok('点关闭收起', !q('#factsBox').classList.contains('open'));
 
-  /* 后面几条断言（未解锁步骤 / 答题区解锁 / 填最终答案）要求这道题既有 ≥2 个步骤、
-     又有一个最终答案框。判断题、比大小、选条件、画图这类「做完即答完」的题型
-     （problem.noAnswer）本来就没有答案框 —— 先把当前题换成合适的一道，
-     别让断言跟着出题随机飘 */
-  var guardPick = 0;
-  var pickOk = function () {
-    var pr = questions[current] && questions[current].problem;
-    if (!pr) return false;
-    if (pr.steps.length < 2 || pr.noAnswer) return false;
-    /* 标了 reveals 的题型走另一套解锁逻辑，灯泡角标不跟着步数走 */
-    if (pr.steps.some(function (s) { return s.reveals && s.reveals.length; })) return false;
-    /* 第一步必须是「点选项」那种：方格纸 / 条形图那两步是格子、柱子和加减按钮，
-       没有 .opt 可选，抽到它们断言就会假红 */
-    var s0 = pr.steps[0];
-    if (!s0 || s0.grid || s0.bars || !s0.options || !s0.options.length) return false;
-    return true;
-  };
-  while (questions[current] && !pickOk() && guardPick++ < 40) {
-    q('#changeBtn').click();
-  }
 
   var st = questions[current];
   ok('初始没有已完成胶囊', document.querySelectorAll('#steps .done-strip').length === 0);

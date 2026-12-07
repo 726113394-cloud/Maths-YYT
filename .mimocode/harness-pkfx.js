@@ -37,6 +37,13 @@ function makeBox(id, left, top) {
   return d;
 }
 
+/* 2026-12-08：模块里又装了一个 PKFX 特效引擎，pkStrike 会优先交给它。
+   本文件测的是「没装 PKFX 时」自带的 pkv 兜底实现，所以先把它摘掉；
+   末尾再原样装回去，另外验一条「有 PKFX 时确实交出去」。 */
+var _PKFX_SAVED = window.PKFX;
+/* var 声明的全局删不掉（delete 返回 false），直接置空即可 —— pkStrike 判的是 window.PKFX */
+window.PKFX = undefined;
+
 (async function () {
   try {
     document.documentElement.dataset.motion = 'on';
@@ -158,6 +165,18 @@ function makeBox(id, left, top) {
     var c6 = await waitClear();
     ok('局域网：特效清干净（雷）', c6, cnt('.pkv-item'));
     q('#p2pExitBtn').click();
+
+    /* ---------- 6. 装了 PKFX 时，pkStrike 交给它 ---------- */
+    window.PKFX = _PKFX_SAVED;
+    if (window.PKFX && window.PKFX.strike) {
+      pkStrike(A, B, 'sword', 20);
+      await sleep(500);
+      ok('装了 PKFX 时 pkStrike 交给它（走 pkfxFx，不再自己画 pkv）',
+        !!document.getElementById('pkfxFx') && cnt('.pkv-item') === 0,
+        'pkfxFx=' + !!document.getElementById('pkfxFx') + ' pkv=' + cnt('.pkv-item'));
+    } else {
+      info('这一版没有 PKFX，跳过「交给它」那条');
+    }
 
     info('低配机（data-perf=low）会省掉闪光，只留主体攻击动作');
   } catch (e) {

@@ -116,8 +116,10 @@ try {
   ok('吸血后没超过满血', pkPlayers[1].hp <= PK_HP_MAX, hpAll());
   ok('吸血记进了统计', pkPlayers[1].drained === PK_DRAIN, pkPlayers[1].drained);
   ok('出手的人掉别人 20 血', pkPlayers[0].hp === PK_HP_MAX - PK_HIT, hpAll());
-  ok('吸血飘字出现过', (q('#pkHeal1') || {}).textContent === '+' + PK_DRAIN,
-    (q('#pkHeal1') || {}).textContent);
+  ok('吸血飘字出现过（自己画或特效引擎画都算）',
+    (q('#pkHeal1') || {}).textContent === '+' + PK_DRAIN ||
+    ((q('#pkfxFx') || {}).textContent || '').indexOf('+' + PK_DRAIN) >= 0,
+    ((q('#pkHeal1') || {}).textContent || '') + ' / ' + ((q('#pkfxFx') || {}).textContent || '').slice(0, 20));
 
   /* ---------- 4. 都答错：谁都不掉血，也不吸血 ---------- */
   pkNextRound();
