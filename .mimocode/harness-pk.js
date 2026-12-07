@@ -1,7 +1,8 @@
-/* 大屏对战（血条版）自测：
-   规则是「答对的人攻击所有没答对的人，各扣 PK_HIT 点血；血扣完就倒下；
-   只剩一个人站着、或题答完就出结果」。
-   这里直接把倒计时/限时跳过，逐条验证扣血、倒地、提前收官、最终排名。 */
+/* 大屏对战（一体机同屏版）自测：
+   新规则 ——「谁先答对，本题立刻结束，其他人没机会再答」；
+   答对的人打所有没答对的人，每人 −PK_HIT，自己吸血 +PK_DRAIN（不超过满血）；
+   题数不限，只剩一个人站着（或老师按结算）才出结果。
+   同时验证「一屏放下、四人一排、不出现竖向滚动」。 */
 var out = [];
 var ok = function (name, cond, extra) {
   out.push((cond ? 'PASS ' : 'FAIL ') + name + (extra !== undefined ? ' :: ' + extra : ''));
@@ -22,115 +23,207 @@ function forceLive() {
   pkSetKeysEnabled(true);
   return true;
 }
-/* 让第 i 位玩家按一个键 */
-function press(i, right) {
-  const keyIdx = right ? pkRace.opts.answer : (pkRace.opts.answer + 1) % pkRace.opts.options.length;
-  pkAnswer(i, keyIdx);
-}
+function rightKey() { return pkRace.opts.answer; }
+function wrongKey() { return (pkRace.opts.answer + 1) % pkRace.opts.options.length; }
+function press(i, right) { pkAnswer(i, right ? rightKey() : wrongKey()); }
+function hpAll() { return pkPlayers.map(function (p) { return p.hp; }).join('/'); }
 
 try {
   selectedUnits = ['除法'];
   formSel = ['base', 'choice', 'judge'];
   syncUnitUI();
   setPkMode(true);
+  while (pkPlayers.length < 4) pkPlayers.push(pkNewPlayer());
+  buildPkPads();
+  pkResetStats();
+  pkStartRound();
+
   ok('进入大屏对战模式', pkMode === true && !!pkRace);
-  ok('标题改成「答题对战」', (q('.pk-title').textContent || '').indexOf('答题对战') >= 0,
+  ok('标题写成「答题对战」', (q('.pk-title').textContent || '').indexOf('答题对战') >= 0,
     q('.pk-title').textContent);
-  ok('每人开局满血', pkPlayers.every(p => p.hp === PK_HP_MAX),
-    pkPlayers.map(p => p.hp).join('/'));
+  ok('每人开局满血', pkPlayers.every(function (p) { return p.hp === PK_HP_MAX; }), hpAll());
   ok('血条渲染出来了', document.querySelectorAll('#pkPads .pk-hp-fill').length === pkPlayers.length);
   ok('血量数字显示出来了', (q('#pkHpNum0') || {}).textContent === String(PK_HP_MAX),
     (q('#pkHpNum0') || {}).textContent);
+  ok('题号只报「第几题」，没有总题数上限', (q('.pk-meta').textContent || '').indexOf('/') < 0,
+    (q('.pk-meta').textContent || '').trim());
+  ok('顶栏有「结算」按钮，随时能收官', !!q('#pkEnd'));
 
-  /* ---------- 1. 一人答对、一人答错 ---------- */
-  forceLive();
-  press(0, true);      /* 玩家1 答对 */
-  press(1, false);     /* 玩家2 答错 */
-  ok('两人都按下后本题立刻收官', pkRace.resolved === true);
-  ok('答错的玩家2 掉 ' + PK_HIT + ' 血', pkPlayers[1].hp === PK_HP_MAX - PK_HIT, pkPlayers[1].hp);
-  ok('答对的玩家1 不掉血', pkPlayers[0].hp === PK_HP_MAX, pkPlayers[0].hp);
-  ok('血条宽度跟着变', (q('#pkHpFill1').style.width || '').indexOf((PK_HP_MAX - PK_HIT) / PK_HP_MAX * 100) === 0,
-    q('#pkHpFill1').style.width);
-  ok('掉血飘字出现过', (q('#pkDmg1').textContent || '').indexOf('−' + PK_HIT) === 0,
-    q('#pkDmg1').textContent);
-  ok('结算面板写了「答对的打没答对的」',
-    (q('#pkResult').textContent || '').indexOf('答对的打没答对的') >= 0);
+  /* ---------- 1. 一屏放下、四人一排 ---------- */
+  var outEl = document.getElementById('__out');
+  if (outEl) outEl.style.display = 'none';
+  var vh = window.innerHeight, vw = window.innerWidth;
+  var pads = [].slice.call(document.querySelectorAll('.pk-pad'));
+  var side = q('.pk-side-next');
+  var bar = q('.pk-bar');
+  var optBox = q('#pkOpts');
+  var qCard = q('.card.problem');
+  var padsBox = q('#pkPads');
+  var rBar = bar.getBoundingClientRect(), rOpt = optBox.getBoundingClientRect();
+  var rPads = padsBox.getBoundingClientRect(), rSide = side.getBoundingClientRect();
+  var rQcard = qCard.getBoundingClientRect();
+  ok('整页没有竖向滚动（一屏放得下）',
+    document.documentElement.scrollHeight <= vh + 2,
+    document.documentElement.scrollHeight + ' vs ' + vh);
+  ok('玩家格四人一排（同一行、左边界递增）',
+    pads.length === 4 &&
+    pads.every(function (p) { return Math.abs(p.getBoundingClientRect().top - rPads.top) < 2; }) &&
+    pads[0].getBoundingClientRect().left < pads[3].getBoundingClientRect().left,
+    pads.map(function (p) { return Math.round(p.getBoundingClientRect().left); }).join(','));
+  ok('最右边那位玩家没被挤出屏幕',
+    pads[3].getBoundingClientRect().right <= vw - 4,
+    Math.round(pads[3].getBoundingClientRect().right) + ' vs ' + vw);
+  ok('玩家格贴屏幕下沿且在屏内',
+    rPads.bottom <= vh - 2 && rPads.bottom >= vh - 40, Math.round(rPads.bottom) + ' vs ' + vh);
+  ok('按键整块都在屏内', pads[3].querySelector('.pk-keys').getBoundingClientRect().bottom <= vh);
+  ok('顺序自上而下：顶栏 → 题干 → 选项 → 玩家格',
+    rBar.top < rQcard.top && rQcard.top < rOpt.top && rOpt.bottom <= rPads.top + 2,
+    [rBar.top, rQcard.top, rOpt.top, rPads.top].map(Math.round).join(' → '));
+  ok('血量榜和结算在右边一栏（与题干并排）',
+    rSide.left >= rQcard.right - 2 && Math.abs(rSide.top - rQcard.top) < 4,
+    Math.round(rSide.left) + ' / 题干右 ' + Math.round(rQcard.right));
+  ok('右栏里有血量榜、本题结算、下一题',
+    !!side.querySelector('#pkHpStrip') && !!side.querySelector('#pkResult') && !!side.querySelector('#pkNext'));
+  if (outEl) outEl.style.display = '';
 
-  /* ---------- 2. 两人都答对：谁都不掉血 ---------- */
-  const hp0 = pkPlayers[0].hp, hp1 = pkPlayers[1].hp;
-  pkNextRound();
+  /* ---------- 2. 谁先答对，本题立刻结束 ---------- */
   forceLive();
   press(0, true);
-  press(1, true);
-  ok('两人都答对 → 都不挨打', pkPlayers[0].hp === hp0 && pkPlayers[1].hp === hp1,
-    pkPlayers[0].hp + '/' + pkPlayers[1].hp);
+  ok('一人答对 → 本题立刻收官', pkRace.resolved === true);
+  ok('其他人没机会再作答（按键已锁）',
+    [].slice.call(document.querySelectorAll('#pkPads .pk-key[data-p="1"]')).every(function (b) { return b.disabled; }));
+  ok('后面的人没留下作答记录', pkRace.done[1] === null && pkRace.done[2] === null && pkRace.done[3] === null,
+    JSON.stringify(pkRace.done.map(function (d) { return d ? d.ok : null; })));
+  var before1 = pkRace.done[1];
+  pkAnswer(1, rightKey());                     /* 想抢答也进不去 */
+  ok('收官后再按无效', pkRace.done[1] === before1);
+  ok('没答对的三人都挨 20 血',
+    pkPlayers[1].hp === PK_HP_MAX - PK_HIT && pkPlayers[3].hp === PK_HP_MAX - PK_HIT, hpAll());
+  ok('满血时吸血不回血（封顶）', pkPlayers[0].hp === PK_HP_MAX, hpAll());
+  ok('本题结算写了答案和吸血说明',
+    (q('#pkResult').textContent || '').indexOf('本题答案') >= 0 &&
+    (q('#pkResult').textContent || '').indexOf('+' + PK_DRAIN) >= 0);
+  ok('没抢到的人状态写成「没抢到」',
+    (q('#pkPadStatus1').textContent || '').indexOf('没抢到') >= 0, q('#pkPadStatus1').textContent);
+  ok('倒下判定没被误触发', pkOver === false);
 
-  /* ---------- 3. 两人都答错 / 没答：谁都不掉血 ---------- */
+  /* ---------- 3. 受伤的人答对 → 真的会回血（吸血） ---------- */
   pkNextRound();
   forceLive();
-  press(0, false);
-  press(1, false);
-  ok('两人都答错 → 都不挨打', pkPlayers[0].hp === hp0 && pkPlayers[1].hp === hp1,
-    pkPlayers[0].hp + '/' + pkPlayers[1].hp);
-  ok('没人答对时结算面板明说', (q('#pkResult').textContent || '').indexOf('没人答对') >= 0);
+  var hp2Before = pkPlayers[1].hp;             /* 80 */
+  press(1, true);
+  ok('受伤的人答对能吸血 +' + PK_DRAIN, pkPlayers[1].hp === hp2Before + PK_DRAIN, hpAll());
+  ok('吸血后没超过满血', pkPlayers[1].hp <= PK_HP_MAX, hpAll());
+  ok('吸血记进了统计', pkPlayers[1].drained === PK_DRAIN, pkPlayers[1].drained);
+  ok('出手的人掉别人 20 血', pkPlayers[0].hp === PK_HP_MAX - PK_HIT, hpAll());
+  ok('吸血飘字出现过', (q('#pkHeal1') || {}).textContent === '+' + PK_DRAIN,
+    (q('#pkHeal1') || {}).textContent);
 
-  /* ---------- 4. 一直答错的人会被打倒 ---------- */
-  /* 先把局数和血量重置：前面已经用掉了几题，不重置会撞上「题答完了」提前结束 */
+  /* ---------- 4. 都答错：谁都不掉血，也不吸血 ---------- */
+  pkNextRound();
+  forceLive();
+  var snap = hpAll();
+  press(0, false); press(1, false); press(2, false); press(3, false);
+  ok('四人全答错 → 立刻收官', pkRace.resolved === true);
+  ok('全答错谁都不掉血', hpAll() === snap, hpAll() + ' vs ' + snap);
+  ok('没人答对时结算面板明说',
+    (q('#pkResult').textContent || '').indexOf('没人答对') >= 0,
+    (q('#pkResult').textContent || '').slice(0, 30));
+
+  /* ---------- 5. 一个人都不按（超时）也不掉血 ---------- */
+  pkNextRound();
+  forceLive();
+  snap = hpAll();
+  pkResolve();
+  ok('超时无人作答 → 谁都不掉血', hpAll() === snap, hpAll() + ' vs ' + snap);
+
+  /* ---------- 6. 打到最后：只剩一个人站着就收官 ---------- */
   pkResetStats();
   buildPkPads();
   pkStartRound();
-  ok('重置后又是满血', pkPlayers.every(p => p.hp === PK_HP_MAX));
-  let guard = 0;
-  while (pkPlayers[1].hp > 0 && guard++ < 8) {
+  var guard = 0;
+  while (pkPlayers.filter(function (p) { return p.hp > 0; }).length > 1 && guard++ < 30) {
     forceLive();
-    press(0, true);
-    press(1, false);
-    if (pkPlayers[1].hp > 0) pkNextRound();
+    press(0, true);                            /* 玩家1 每题都先抢到 */
+    if (pkPlayers.filter(function (p) { return p.hp > 0; }).length > 1) pkNextRound();
   }
-  ok('血扣完就倒下', pkPlayers[1].hp === 0, pkPlayers[1].hp);
-  ok('倒下的格子加了 down 标记', q('#pkPad1').classList.contains('down'));
+  ok('一直被打的人血会扣完', pkPlayers[1].hp === 0 && pkPlayers[2].hp === 0 && pkPlayers[3].hp === 0,
+    hpAll());
+  ok('只剩一个人站着 → 自动分胜负', pkOver === true);
+  ok('倒下的人格子加 down 标记', q('#pkPad1').classList.contains('down'));
   ok('倒下的人状态显示「倒下了」', (q('#pkPadStatus1').textContent || '').indexOf('倒下') >= 0,
     q('#pkPadStatus1').textContent);
-  ok('只剩一个人站着就提前收官', pkOver === true);
   ok('翻页按钮变成「看结果」', (q('#pkNext').textContent || '').indexOf('看结果') >= 0,
     q('#pkNext').textContent);
+  ok('一直打到分出胜负（5 轮打光三个人是正常的）', pkRound >= 5, '已打 ' + pkRound + ' 题');
+  /* 题数不限：第 8 题也照样是「下一题」，不会自己跳到结算 */
+  var keepOver = pkOver, keepRound = pkRound;
+  pkOver = false; pkRound = 8; paintPkNext();
+  ok('第 8 题也能继续下去（题数不限）',
+    (q('#pkNext').textContent || '').indexOf('下一题') >= 0, q('#pkNext').textContent);
+  pkOver = keepOver; pkRound = keepRound;
 
-  /* ---------- 5. 最终排名按剩余血量 ---------- */
+  /* ---------- 7. 最终结算 ---------- */
   openPkResult();
-  const modal = q('#pkModalCard').textContent || '';
-  ok('结果弹窗出来且写明获胜者', modal.indexOf('获胜') >= 0, modal.slice(0, 40));
-  ok('结果里带剩余血量', modal.indexOf('剩 0 血') >= 0 && modal.indexOf('剩 ' + PK_HP_MAX + ' 血') >= 0,
-    modal.slice(0, 80));
+  var modal = q('#pkModalCard').textContent || '';
+  ok('结果弹窗出来且写明获胜者', modal.indexOf('获胜') >= 0, modal.slice(0, 30));
+  ok('结果里带剩余血量和吸血统计',
+    modal.indexOf('剩 ' + PK_HP_MAX + ' 血') >= 0 && modal.indexOf('吸血') >= 0, modal.slice(0, 90));
   q('#pkExit').click();
+  ok('退出后回到单人练习', pkMode === false);
 
-  /* ---------- 6. 三人局：一人答对，另外两人各掉 20 ---------- */
-  pkPlayers.push(pkNewPlayer());
+  /* ---------- 8. 倒下的人不能再出手 ---------- */
+  setPkMode(true);
+  while (pkPlayers.length > 2) pkPlayers.pop();
   buildPkPads();
   pkResetStats();
   pkStartRound();
-  ok('三人局：每人都是满血', pkPlayers.every(p => p.hp === PK_HP_MAX));
   forceLive();
-  press(0, true);      /* 只有玩家1 答对 */
-  press(1, false);
-  press(2, false);
-  ok('三人局：答对的人掉别人 20 血', pkPlayers[0].hp === PK_HP_MAX, pkPlayers[0].hp);
-  ok('三人局：两个没答对的人都掉 20', pkPlayers[1].hp === PK_HP_MAX - PK_HIT &&
-    pkPlayers[2].hp === PK_HP_MAX - PK_HIT,
-    pkPlayers.map(p => p.hp).join('/'));
-
-  /* ---------- 7. 倒地的人不能再出手 ---------- */
-  pkPlayers[2].hp = 0;
+  pkPlayers[1].hp = 0;
   renderPkStatus();
-  pkRace.resolved = false;
-  pkRace.live = true;
-  pkRace.done = pkPlayers.map(() => null);
-  pkResetPads();                 /* 真实流程里新一题会先清按键痕迹 */
-  renderPkStatus();
+  pkResetPads();
   pkSetKeysEnabled(true);
-  const keyDown = document.querySelector('#pkPads .pk-key[data-p="2"]');
-  ok('倒下的人按键是禁用的', !!keyDown && keyDown.disabled === true, keyDown ? keyDown.disabled : 'null');
-  const keyLive = document.querySelector('#pkPads .pk-key[data-p="0"]');
-  ok('站着的人还能按', !!keyLive && keyLive.disabled === false, keyLive ? keyLive.disabled : 'null');
+  var keyDead = document.querySelector('#pkPads .pk-key[data-p="1"]');
+  var keyLive = document.querySelector('#pkPads .pk-key[data-p="0"]');
+  ok('倒下的人按键是禁用的', !!keyDead && keyDead.disabled === true);
+  ok('站着的人还能按', !!keyLive && keyLive.disabled === false);
+  var ghost = pkRace.done[1];
+  pkAnswer(1, pkRace.opts.answer);
+  ok('倒下的人硬按也不作答', pkRace.done[1] === ghost);
+
+  /* ---------- 9. 自动推进 + 暂停 ---------- */
+  forceLive();
+  press(0, true);
+  ok('结算后自动推进已启动', pkAutoOn === true, pkAutoOn);
+  ok('倒计时进度条显示出来', q('#pkAutoTrack').classList.contains('on'));
+  ok('「先停一下」按钮出现', q('#pkAutoBtn').style.display !== 'none');
+  ok('下一题按钮此刻可点', q('#pkNext').disabled === false);
+  var txtAuto = q('#pkNext').textContent || '';
+  ok('按钮上带剩余秒数', /·\s*\d+s/.test(txtAuto), txtAuto);
+  pkAutoToggle();
+  ok('按「先停一下」能暂停自动', pkAutoOn === false);
+  ok('暂停后进度条收起', !q('#pkAutoTrack').classList.contains('on'));
+  pkAutoToggle();
+  ok('再按一次恢复自动', pkAutoOn === true);
+  pkAutoStop();
+  ok('手动下一题前会自动停掉计时', pkAutoOn === false);
+
+  /* ---------- 10. 本题进行中也能加人（开局 2 人，要能马上凑到 4 人） ---------- */
+  while (pkPlayers.length > 2) pkPlayers.pop();
+  buildPkPads();
+  pkResetStats();
+  pkStartRound();
+  forceLive();
+  var addBtn = q('#pkAddPlayer');
+  ok('本题作答中「添加玩家」仍是可点的', !!addBtn && addBtn.disabled === false,
+    addBtn ? addBtn.disabled : 'null');
+  if (addBtn) addBtn.click();
+  ok('加人后立刻多出一格', document.querySelectorAll('#pkPads .pk-pad').length === 3);
+  var newKeys = [].slice.call(document.querySelectorAll('#pkPads .pk-key[data-p="2"]'));
+  ok('新加的人的按键跟着本题一起亮', newKeys.length === 4 && newKeys.every(function (b) { return !b.disabled; }),
+    newKeys.filter(function (b) { return !b.disabled; }).length);
+  ok('新加的人也是满血', pkPlayers[2].hp === PK_HP_MAX, pkPlayers[2].hp);
+  pkAutoStop();
 } catch (e) {
   out.push('FAIL 脚本异常 :: ' + (e && e.message) + ' @ ' + (e && e.stack ? e.stack.split('\n')[1] : ''));
 }

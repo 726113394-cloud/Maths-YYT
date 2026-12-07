@@ -1410,13 +1410,18 @@ html[data-perf="low"] .bcol .bfill{background:#7C5CFF;}
   box-shadow:0 4px 0 #FFE3A8,0 12px 26px rgba(255,200,100,.18);}
 .pk-bar.on{display:block;}
 
-/* ===== PK 是给大屏用的：手机上的几块横条全部让位 ===== */
+/* ===== PK 是给教室一体机大屏用的：整页按「一屏」排，竖着不许滚 =====
+   上面那几块给手机用的横条（tab/分数/工具栏/底部翻页）在 PK 里全部让位。 */
 body[data-pk="1"] .tab-nav,
 body[data-pk="1"] .score-bar,
 body[data-pk="1"] .tool-bar,
-body[data-pk="1"] .hero{display:none !important;}
-body[data-pk="1"] .wrap{padding-top:14px;}
-body[data-pk="1"] .pk-bar{margin-bottom:12px;}
+body[data-pk="1"] .hero,
+body[data-pk="1"] .nav{display:none !important;}
+body[data-pk="1"]{overflow:hidden;}
+body[data-pk="1"] .wrap{
+  max-width:none;height:100vh;padding:10px 14px;
+  display:flex;flex-direction:column;}
+body[data-pk="1"] .pk-bar{margin:0 0 8px;padding:8px 12px;}
 
 .pk-exit-btn{
   min-height:44px;padding:9px 16px;border:none;border-radius:12px;
@@ -1425,31 +1430,104 @@ body[data-pk="1"] .pk-bar{margin-bottom:12px;}
   transition:transform .15s;
 }
 .pk-exit-btn:active{transform:scale(.96);}
-
-/* ===== PK 主体：左题右统计，下一题放在右侧 ===== */
-@media (min-width:760px){
-  /* ⚠️ renderPkRace 用的是内联 display:block，不加 !important 压不住。
-     玩家格放在**最下面一整行**：学生站在一体机前，手自然落在屏幕下沿，
-     比让他们去够右上角好点得多。右上只留「下一题」。 */
-  body[data-pk="1"] #pkRace{
-    display:grid !important;
-    grid-template-columns:minmax(0,1fr) 240px;
-    grid-template-areas:"opts side" "timer side" "pads pads";
-    gap:12px 14px;align-items:start;
-  }
-  body[data-pk="1"] #pkOpts{grid-area:opts;}
-  body[data-pk="1"] .pk-race-timer{grid-area:timer;}
-  body[data-pk="1"] .pk-side-next{grid-area:side;position:sticky;top:10px;}
-  body[data-pk="1"] #pkPads{grid-area:pads;}
-  body[data-pk="1"] #pkResult{grid-column:1 / -1;}
-  body[data-pk="1"] .pk-side-next .next-big{min-height:64px;font-size:18px;}
-  /* 底下一排玩家格：横着摆，一人一格 */
-  body[data-pk="1"] .pk-pads{grid-template-columns:repeat(auto-fit,minmax(230px,1fr));}
+/* 题数不限，所以得有个随时能收官的口子 */
+.pk-end-btn{
+  min-height:44px;padding:9px 16px;border:none;border-radius:12px;
+  font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;
+  background:linear-gradient(135deg,var(--gold-2),var(--gold));color:#8a5a00;
+  box-shadow:0 3px 0 var(--gold-deep);transition:transform .15s;
 }
+.pk-end-btn:active{transform:scale(.96);}
+
+/* ===== PK 主体：一屏三段 =====
+   左上题干、左中四个选项、右栏血量榜 + 本题结算 + 下一题，底下一整排玩家格。
+   玩家格永远贴屏幕下沿：学生站在一体机前，手自然落在下面，比让他们去够上半屏好得多。
+   #practiceBody / #pkRace 用 display:contents 拆平，三段才能落在同一个网格里。 */
+body[data-pk="1"] #page-practice{
+  flex:1;min-height:0;display:grid;
+  grid-template-columns:minmax(0,1fr) clamp(250px,19vw,360px);
+  grid-template-rows:auto auto auto minmax(140px,1fr);
+  gap:8px 12px;align-items:stretch;
+}
+body[data-pk="1"] #goalBar{display:none !important;}
+body[data-pk="1"] #practiceBody{display:contents;}
+body[data-pk="1"] .pk-race.pk-show{display:contents;}
+body[data-pk="1"] .pk-bar{grid-column:1 / -1;grid-row:1;}
+body[data-pk="1"] .card.problem{
+  grid-column:1;grid-row:2;margin:0;max-height:min(32vh,300px);overflow:auto;}
+/* PK 自己报「第几题」，题干角上那个单机模式的 N / M 留着只会让人误会 */
+body[data-pk="1"] .card.problem .counter{display:none;}
+body[data-pk="1"] #pkOpts{grid-column:1;grid-row:3;margin:0;}
+body[data-pk="1"] #pkPads{grid-column:1;grid-row:4;min-height:0;}
+body[data-pk="1"] .pk-side-next{
+  grid-column:2;grid-row:2 / span 3;
+  display:flex;flex-direction:column;gap:8px;min-height:0;
+}
+/* 计时条塞进顶栏，省一整行 */
+body[data-pk="1"] .pk-race-timer{
+  flex:0 1 420px;min-width:170px;margin:0;padding:5px 10px;border-radius:12px;gap:8px;
+}
+body[data-pk="1"] .pk-race-track{height:10px;}
+body[data-pk="1"] .pk-race-text{font-size:14px;min-width:40px;}
+/* 玩家格：横向最多 4 人，一人一格，按键撑满格子 */
+body[data-pk="1"] .pk-pads{
+  grid-template-columns:repeat(var(--pk-n,2),minmax(0,1fr));
+  grid-auto-rows:minmax(0,1fr);gap:10px;
+}
+body[data-pk="1"] .pk-pad{display:flex;flex-direction:column;min-height:0;padding:10px 12px 8px 16px;}
+body[data-pk="1"] .pk-pad-head{margin-bottom:6px;}
+/* 按键块吃掉格子里的剩余高度，但不超过 190px 一行：
+   一体机 1080p 上底下那一排能有 600px，任它撑高会变成两块大砖头 */
+body[data-pk="1"] .pk-keys{
+  flex:1;min-height:0;align-content:center;
+  grid-template-rows:repeat(2,minmax(52px,250px));
+}
+body[data-pk="1"] .pk-key{height:100%;min-height:52px;font-size:clamp(20px,1.7vw,32px);}
+body[data-pk="1"] .pk-status{margin-top:5px;}
+/* 右栏：血量榜竖排，本题结算占剩下的高度，下一题压在底下 */
+body[data-pk="1"] .pk-hp-strip{flex:none;flex-direction:column;gap:6px;margin:0;}
+body[data-pk="1"] .pk-hp-chip{width:100%;flex:none;}
+body[data-pk="1"] #pkResult{flex:1;min-height:0;overflow:auto;margin:0;padding:10px 12px;border-radius:16px;}
+body[data-pk="1"] .pk-result.on{display:block;}
+body[data-pk="1"] .pk-next-box{flex:none;margin-top:auto;display:flex;flex-direction:column;gap:6px;}
+body[data-pk="1"] .pk-next-box .next-big{min-height:58px;font-size:17px;margin:0;}
+body[data-pk="1"] .pk-next-box .next-hint{margin:0;font-size:12px;}
+
+.pk-race{display:none;}
+.pk-race.pk-show{display:block;}
 .pk-side-next{display:none;}
-body[data-pk="1"] .pk-side-next{display:block;}
-body[data-pk="1"] .pk-side-next .next-big{margin-top:2px;}
-.pk-side-next .next-hint{text-align:center;}
+
+/* 下一题自动倒计时的那条细进度 */
+.pk-auto-track{display:none;height:6px;border-radius:4px;background:#EFE9FF;overflow:hidden;}
+.pk-auto-track.on{display:block;}
+.pk-auto-fill{display:block;height:100%;width:100%;border-radius:4px;
+  background:linear-gradient(90deg,#8B6BFF,#6B4CE6);}
+.pk-auto-btn{
+  min-height:40px;border:2.5px solid var(--line);border-radius:12px;background:#fff;
+  color:var(--ink-3);font-family:inherit;font-size:13.5px;font-weight:900;
+  cursor:pointer;box-shadow:0 3px 0 var(--line-2);transition:transform .14s;
+}
+.pk-auto-btn:active{transform:scale(.97);}
+
+/* 窄屏（手机 / 竖屏平板）退回竖排：一屏排不下就老实滚动，
+   反正进 PK 前的提示里已经写了建议横屏 + 全屏 */
+@media (max-width:899px){
+  body[data-pk="1"]{overflow:auto;}
+  body[data-pk="1"] .wrap{height:auto;padding:10px;}
+  body[data-pk="1"] #page-practice{display:block;}
+  body[data-pk="1"] .pk-race.pk-show{display:block;}
+  body[data-pk="1"] .card.problem{max-height:none;margin-bottom:12px;}
+  body[data-pk="1"] #pkOpts{margin-bottom:12px;}
+  /* 窄屏放不下四人一排，改成两列；按键回到自然高度，别被拉成细长条 */
+  body[data-pk="1"] .pk-pads{grid-template-columns:repeat(2,minmax(0,1fr));}
+  body[data-pk="1"] .pk-pad{min-height:0;}
+  body[data-pk="1"] .pk-keys{flex:none;align-content:start;
+    grid-template-rows:repeat(2,minmax(56px,auto));}
+  body[data-pk="1"] .pk-key{height:auto;min-height:56px;font-size:20px;}
+  body[data-pk="1"] .pk-side-next{margin-top:12px;}
+  body[data-pk="1"] .pk-race-timer{flex:1 1 100%;}
+  body[data-pk="1"] #pkResult{max-height:none;}
+}
 
 /* ===== PK 确认弹窗 ===== */
 .pk-confirm{padding:6px 2px 2px;text-align:center;}
@@ -1482,6 +1560,10 @@ body[data-pk="1"] .pk-side-next .next-big{margin-top:2px;}
 .pk-opt{display:flex;align-items:center;gap:9px;padding:14px 16px;border-radius:16px;
   background:#fff;border:2.5px solid var(--line);box-shadow:0 3px 0 var(--line-2);
   font-size:17px;font-weight:800;color:var(--ink-2);}
+/* 收官后把正确的那一项标出来，远看也知道答案在哪一格 */
+.pk-opt.correct{background:#E4FBEE;border-color:var(--green);color:#17914F;
+  box-shadow:0 3px 0 var(--green);}
+.pk-opt.correct .pk-opt-key{background:linear-gradient(135deg,#4ADE80,#22C55E);}
 .pk-opt-key{flex:none;width:30px;height:30px;border-radius:10px;
   background:linear-gradient(135deg,#8B6BFF,#6B4CE6);color:#fff;
   display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:900;}
@@ -1552,6 +1634,16 @@ body[data-pk="1"] .pk-side-next .next-big{margin-top:2px;}
   font-size:26px;font-weight:900;color:#E63A3A;opacity:0;pointer-events:none;
   text-shadow:0 2px 0 #fff,0 0 12px rgba(230,58,58,.35);z-index:3;}
 .pk-dmg.on{animation:pkDmgFloat .95s ease-out forwards;}
+/* 吸血飘字：和掉血错开高度，一个人同时出现时不会叠字 */
+.pk-heal{position:absolute;left:50%;top:26%;transform:translate(-50%,0) scale(.7);
+  font-size:22px;font-weight:900;color:#17914F;opacity:0;pointer-events:none;
+  text-shadow:0 2px 0 #fff,0 0 8px rgba(255,255,255,.9);letter-spacing:-.5px;}
+.pk-heal.on{animation:pkHealFloat .95s ease-out forwards;}
+@keyframes pkHealFloat{
+  0%{opacity:0;transform:translate(-50%,10px) scale(.7);}
+  25%{opacity:1;transform:translate(-50%,0) scale(1.15);}
+  100%{opacity:0;transform:translate(-50%,-34px) scale(1);}
+}
 @keyframes pkDmgFloat{
   0%{opacity:0;transform:translate(-50%,6px) scale(.7);}
   18%{opacity:1;transform:translate(-50%,-6px) scale(1.15);}
@@ -1623,17 +1715,26 @@ body[data-pk="1"] .pk-side-next .next-big{margin-top:2px;}
 @media (max-width:700px){ .pk-res-rows{grid-template-columns:repeat(2,1fr);} }
 @media (max-width:899px){ .pk-pads{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;} }
 
+/* 右栏里的本题结算：一行一人竖着排，塞进 320px 的窄栏也不出滚动条 */
+body[data-pk="1"] .pk-res-head{display:block;font-size:13px;margin-bottom:8px;font-weight:800;}
+body[data-pk="1"] .pk-res-head b{display:block;margin-top:2px;font-size:17px;}
+body[data-pk="1"] .pk-res-tip{display:block;margin:5px 0 0;font-size:11.5px;font-weight:800;}
+body[data-pk="1"] .pk-res-rows{grid-template-columns:1fr;gap:5px;margin-bottom:8px;}
+body[data-pk="1"] .pk-res-row{flex-direction:row;align-items:center;gap:7px;
+  padding:5px 9px;border-radius:9px;border-width:1.5px;}
+body[data-pk="1"] .pk-res-name{flex:1;min-width:0;font-size:12.5px;}
+body[data-pk="1"] .pk-res-time{font-size:12.5px;white-space:nowrap;}
+body[data-pk="1"] .pk-res-hp{font-size:12px;white-space:nowrap;}
+body[data-pk="1"] .pk-res-note{font-size:12px;line-height:1.65;padding:8px 10px;border-radius:10px;}
+
 /* 桌面 / 教室一体机：放大字号、玩家格横排一行 */
 @media (min-width:900px){
-  body[data-pk="1"] .wrap{max-width:min(1200px,96vw);}
+  body[data-pk="1"] .wrap{max-width:none;}
   body[data-pk="1"] .qtext{font-size:19px;}
-  body[data-pk="1"] .pk-opt{font-size:18px;padding:16px 18px;}
-  body[data-pk="1"] .pk-key{min-height:66px;font-size:24px;}
-  body[data-pk="1"] .pk-pad .pk-name{font-size:17px;}
+  body[data-pk="1"] .pk-opt{font-size:19px;padding:14px 16px;}
+  body[data-pk="1"] .pk-pad .pk-name{font-size:18px;}
   body[data-pk="1"] .pk-pad .pk-score{font-size:20px;}
-  body[data-pk="1"] .pk-race-text{font-size:18px;min-width:54px;}
   body[data-pk="1"] .pk-toast{font-size:26px;padding:18px 40px;}
-  body[data-pk="1"] .next-big{font-size:22px;min-height:70px;}
 }
 
 .pk-toast{position:fixed;left:50%;top:18px;transform:translate(-50%,-24px);
@@ -1643,6 +1744,8 @@ body[data-pk="1"] .pk-side-next .next-big{margin-top:2px;}
   box-shadow:0 10px 26px rgba(107,76,230,.4);
   opacity:0;transition:opacity .25s,transform .25s cubic-bezier(.34,1.3,.64,1);}
 .pk-toast.on{opacity:1;transform:translate(-50%,0);}
+/* 顶栏中间那块是空的，倒计时提示就停在顶栏里，别去盖题干 */
+body[data-pk="1"] .pk-toast{top:12px;font-size:21px;padding:10px 24px;}
 
 .pk-modal{position:fixed;inset:0;z-index:960;display:none;
   align-items:center;justify-content:center;padding:20px;
@@ -2242,7 +2345,12 @@ html[data-motion="off"] .pkv-fx{display:none;}
     <div class="pk-bar" id="pkBar">
       <div class="pk-bar-head">
         <span class="pk-title">⚔️ 答题对战</span>
-        <span class="pk-meta">第 <b id="pkQNo">1</b> / <b id="pkQTotal">5</b> 题</span>
+        <span class="pk-meta">第 <b id="pkQNo">1</b> 题</span>
+        <div class="pk-race-timer" id="pkRaceTimer">
+          <span class="pk-race-ico">⏱</span>
+          <div class="pk-race-track"><div class="pk-race-fill" id="pkRaceFill"></div></div>
+          <span class="pk-race-text" id="pkRaceText">--</span>
+        </div>
         <span class="pk-limit">限时
           <button class="pk-limit-btn" data-limit="30">30s</button>
           <button class="pk-limit-btn on" data-limit="60">60s</button>
@@ -2250,11 +2358,9 @@ html[data-motion="off"] .pkv-fx{display:none;}
         </span>
         <span class="spacer"></span>
         <button class="pk-add" id="pkAddPlayer">➕ 添加玩家</button>
+        <button class="pk-end-btn" id="pkEnd">🏆 结算</button>
         <button class="pk-exit-btn" id="pkExit">⏏ 退出 PK</button>
       </div>
-      <!-- 血量板：4 人局时下面的玩家格会被题目挤到屏幕外，
-           血量是这局的胜负核心，必须始终在视野里 -->
-      <div class="pk-hp-strip" id="pkHpStrip"></div>
     </div>
 
     <div class="goal-bar" id="goalBar">
@@ -2310,20 +2416,22 @@ html[data-motion="off"] .pkv-fx{display:none;}
         <div class="facts-list" id="factsList"></div>
       </div>
 
-      <!-- PK：同题竞速。一道题给所有人，各人在自己格子里抢答，比谁快 -->
-      <div id="pkRace" style="display:none">
+      <!-- PK：同题竞速。一道题给所有人，各人在自己格子里抢答，比谁快。
+           一屏布局（大屏）：上面题干 + 选项，右边血量榜和本题结算，底下一排玩家格 -->
+      <div id="pkRace" class="pk-race">
         <div class="pk-opts" id="pkOpts"></div>
-        <div class="pk-race-timer" id="pkRaceTimer">
-          <span class="pk-race-ico">⏱</span>
-          <div class="pk-race-track"><div class="pk-race-fill" id="pkRaceFill"></div></div>
-          <span class="pk-race-text" id="pkRaceText">--</span>
-        </div>
         <div class="pk-pads" id="pkPads"></div>
         <div class="pk-side-next">
-          <button class="next-big" id="pkNext">下一题 →</button>
-          <div class="next-hint" id="pkNextHint">本题结算后就能翻页</div>
+          <!-- 血量是这局的胜负核心，始终摆在右栏，不用滚动 -->
+          <div class="pk-hp-strip" id="pkHpStrip"></div>
+          <div class="pk-result" id="pkResult"></div>
+          <div class="pk-next-box">
+            <button class="next-big" id="pkNext">下一题 →</button>
+            <div class="pk-auto-track" id="pkAutoTrack"><i class="pk-auto-fill" id="pkAutoFill"></i></div>
+            <div class="next-hint" id="pkNextHint">本题结算后自动进入下一题</div>
+            <button class="pk-auto-btn" id="pkAutoBtn" style="display:none">⏸ 先停一下</button>
+          </div>
         </div>
-        <div class="pk-result" id="pkResult"></div>
       </div>
 
       <!-- 单人：一步一步想清楚 -->
@@ -9384,7 +9492,8 @@ function syncUnitUI() {
   const noUnit = total === 0;
   const show = !noUnit || redoActive() || !!paperMode;   /* 错题重做 / 整卷：没选单元也要显示练习区 */
   $('practiceEmpty').style.display = show ? 'none' : 'block';
-  $('practiceBody').style.display = show ? 'block' : 'none';
+  /* PK 一屏布局要把练习区拆平成网格项，所以这里不能写死 block */
+  $('practiceBody').style.display = !show ? 'none' : (pkMode ? 'contents' : 'block');
   $('goalBar').style.display = (show && !pkMode) ? 'block' : 'none';
 }
 
@@ -9946,7 +10055,7 @@ function renderSteps() {
 /* 底部导航：题目可以一直往下出，所以用「第 N 题 + 已完成」代替固定圆点 */
 function renderNav() {
   if (pkMode) {
-    $('navInfo').innerHTML = `第 <b>${Math.min(pkRound + 1, PK_ROUNDS)}</b> / ${PK_ROUNDS} 题 · 一起抢答，比谁快`;
+    $('navInfo').innerHTML = `第 <b>${pkRound + 1}</b> 题 · 一起抢答，比谁快`;
     $('prevBtn').disabled = true;
     $('nextBtn').disabled = true;      /* PK 用下面的大按钮推进 */
     return;
@@ -9965,10 +10074,6 @@ function nextBtnHtml() {
   if (redoActive()) {
     label = '继续练习 →';
     hint = redoState.done ? '这道错题已经移出错题本' : '答对这道题，它就会从错题本里消失';
-  } else if (pkMode) {
-    const last = pkRound >= PK_ROUNDS;
-    label = last ? '看结果 🏆' : '下一题 →';
-    hint = last ? `${PK_ROUNDS} 题都答完啦，看看谁赢了` : `还剩 ${PK_ROUNDS - pkRound} 题`;
   } else if (isLast) {
     hint = '这是本批最后一题，点一下会自动出新题';
   } else {
@@ -11147,9 +11252,10 @@ function pkStrike(fromEl, toEl, w, dmg) {
    PK 里不再一步步引导——那是单人模式的活；这里条件一次全给。
    ========================================================= */
 const PK_MAX = 4;
-const PK_ROUNDS = 5;                 /* 一局最多几题 */
 const PK_HP_MAX = 100;               /* 每人初始血量 */
 const PK_HIT = 20;                   /* 答对一次，对每个没答对的人造成多少伤害 */
+const PK_DRAIN = 8;                  /* 吸血：出手的人自己回多少血（比伤害小得多，
+                                        不然赢一把就把血打满了） */
 const PK_COLORS = ['#6B4CE6', '#FF6B9D', '#2ED573', '#FFA751'];
 let PK_LIMIT = 60;                   /* 每题限时（秒） */
 let pkMode = false;
@@ -11158,7 +11264,7 @@ let pkRace = null;                   /* 当前这一题的竞速状态 */
 let pkRenderedCount = -1;
 let pkOver = false;                  /* 这一局是不是已经分出胜负（血量打光） */
 function pkNewStats() {
-  return { hp: PK_HP_MAX, correct: 0, wrong: 0, dealt: 0, taken: 0 };
+  return { hp: PK_HP_MAX, correct: 0, wrong: 0, dealt: 0, taken: 0, drained: 0 };
 }
 let pkPlayers = [
   Object.assign({ name: '玩家1', w: 0 }, pkNewStats()),
@@ -11204,6 +11310,8 @@ function buildPkOptions(problem) {
 function buildPkPads() {
   const wrap = $('pkPads');
   if (!wrap) return;
+  /* 横向一人一格：2 人两格、4 人四格，靠这个变量决定列数 */
+  wrap.style.setProperty('--pk-n', pkPlayers.length);
   wrap.innerHTML = pkPlayers.map((p, i) => `
     <div class="pk-pad${p.hp <= 0 ? ' down' : ''}" id="pkPad${i}" data-idx="${i}"
          style="--pk:${PK_COLORS[i % PK_COLORS.length]}">
@@ -11220,6 +11328,7 @@ function buildPkPads() {
       </div>
       <div class="pk-status" id="pkPadStatus${i}">准备…</div>
       <span class="pk-dmg" id="pkDmg${i}"></span>
+      <span class="pk-heal" id="pkHeal${i}"></span>
     </div>`).join('');
   pkRenderedCount = pkPlayers.length;
   wrap.querySelectorAll('.pk-key').forEach(b => {
@@ -11231,7 +11340,8 @@ function buildPkPads() {
   wrap.querySelectorAll('[data-rename]').forEach(el => {
     el.addEventListener('click', () => renamePkPlayer(+el.dataset.rename));
   });
-  pkSetKeysEnabled(false);
+  /* 中途加人时本题可能正在作答，新格子的按键要跟着亮起来 */
+  pkSetKeysEnabled(!!pkRace && !!pkRace.live && !pkRace.resolved);
 }
 function pkSetKeysEnabled(on) {
   document.querySelectorAll('#pkPads .pk-key').forEach(b => {
@@ -11269,7 +11379,7 @@ function renamePkPlayer(i) {
   SFX.click();
 }
 function addPkPlayer() {
-  if (pkPlayers.length >= PK_MAX || pkRaceBusy()) return;
+  if (pkPlayers.length >= PK_MAX) return;
   pkPlayers.push(pkNewPlayer());
   if (pkRace) pkRace.done.push(null);          /* 新玩家的作答位跟着补一个 */
   buildPkPads();
@@ -11279,7 +11389,7 @@ function addPkPlayer() {
   SFX.click();
 }
 function removePkPlayer(i) {
-  if (pkPlayers.length <= 2 || pkRaceBusy()) return;
+  if (pkPlayers.length <= 2) return;
   pkPlayers.splice(i, 1);
   pkPlayers.forEach((p, k) => { if (/^玩家\d+$/.test(p.name)) p.name = '玩家' + (k + 1); });
   if (pkRace) pkRace.done.splice(i, 1);        /* 对位删掉，别把别人的成绩错位 */
@@ -11294,6 +11404,7 @@ function removePkPlayer(i) {
 function pkStartRound() {
   const pool = poolTemplates();
   if (pool.length === 0) return;
+  pkAutoStop();
   const q = newQuestion(nextTemplate(pool));
   questions.push(q);
   current = questions.length - 1;
@@ -11354,6 +11465,7 @@ function updatePkTimer(leftMs) {
 function pkAnswer(pi, keyIdx) {
   if (!pkRace || !pkRace.live || pkRace.resolved) return;
   if (pkRace.done[pi]) return;                     /* 每人每题只有一次机会，按下就定 */
+  if (pkPlayers[pi] && pkPlayers[pi].hp <= 0) return;   /* 倒下的人不能再出手 */
   const ok = keyIdx === pkRace.opts.answer;
   pkRace.done[pi] = { ok, ms: Date.now() - pkRace.startedAt, key: keyIdx };
   /* 反馈必须先落在这一帧上，再谈别的 */
@@ -11367,20 +11479,23 @@ function pkAnswer(pi, keyIdx) {
   document.querySelectorAll(`.pk-key[data-p="${pi}"]`).forEach(b => { b.disabled = true; });
   if (ok) SFX.correct(); else SFX.wrong();
   renderPkStatus();
-  if (pkRace.done.every(d => d)) pkResolve();      /* 都按完了，立刻收官，不用等满 */
+  /* 有人答对 = 本题结束，其余人没机会了（比谁快，慢一步就是慢一步） */
+  if (ok) { toastMsg('⚡ ' + pkPlayers[pi].name + ' 抢到！'); pkResolve(); return; }
+  if (pkRace.done.every(d => d)) pkResolve();      /* 都按完了（都答错），立刻收官，不用等满 */
 }
 function pkResolve() {
   if (!pkRace || pkRace.resolved) return;
   pkRace.resolved = true;
   if (pkRace.tick) { clearInterval(pkRace.tick); pkRace.tick = null; }
   pkRound++;
+  /* 谁先答对本题就结束，所以这里最多只有一个人答对 */
   const correctOnes = pkRace.done
     .map((d, i) => (d && d.ok ? { i, ms: d.ms } : null))
     .filter(Boolean).sort((a, b) => a.ms - b.ms);
-  const fastest = correctOnes.length ? correctOnes[0].i : -1;
-  pkRace.fastest = fastest;
+  const win = correctOnes.length ? correctOnes[0] : null;
+  pkRace.fastest = win ? win.i : -1;
 
-  /* ---- 结算：答对的人攻击所有没答对的人 ---- */
+  /* ---- 结算：答对的人攻击所有没答对的人，并吸血回来 ---- */
   const hits = pkPlayers.map(() => 0);       /* 这一题每个人挨了多少 */
   const from = pkPlayers.map(() => []);      /* 谁打的他 */
   pkPlayers.forEach((p, i) => {
@@ -11388,50 +11503,56 @@ function pkResolve() {
     if (d && d.ok) p.correct += 1;
     else if (d) p.wrong += 1;
   });
-  correctOnes.forEach(c => {
+  let heal = 0;
+  if (win) {
     pkPlayers.forEach((p, j) => {
-      if (j === c.i) return;                 /* 不打自己 */
-      const d = pkRace.done[j];
-      if (d && d.ok) return;                 /* 也答对了就不挨打 */
+      if (j === win.i) return;               /* 不打自己 */
       hits[j] += PK_HIT;
-      from[j].push(c.i);
-      pkPlayers[c.i].dealt += PK_HIT;
+      from[j].push(win.i);
+      pkPlayers[win.i].dealt += PK_HIT;
     });
-  });
+    /* 吸血：回 PK_DRAIN 点，但不超过满血。伤血 20 vs 回血 8 —— 赢得快也补不满，
+       被压制的人还有翻回来的机会 */
+    const atk = pkPlayers[win.i];
+    heal = Math.max(0, Math.min(PK_DRAIN, PK_HP_MAX - atk.hp));
+    atk.hp += heal;
+    atk.drained += heal;
+  }
   pkRace.hits = hits;
   pkRace.from = from;
+  pkRace.heal = heal;
   pkPlayers.forEach((p, i) => {
     if (!hits[i]) return;
     p.hp = Math.max(0, p.hp - hits[i]);
     p.taken += hits[i];
   });
+  /* 有人答对之后，本题对其他人就关门了：按键全部锁掉 */
+  pkSetKeysEnabled(false);
 
   renderPkBar();
   renderPkStatus();
-  renderPkDamage(hits);
-  /* 攻击特效：被打的人各挨一下，出手的是「最快答对的那位」——
-     一题里可能好几个人都答对，全都播会糊成一团 */
-  if (correctOnes.length && !pkvLowEnd()) {
-    const atk = correctOnes[0].i;
-    const fromEl = $('pkPad' + atk);
+  renderPkDamage(hits, win ? win.i : -1, heal);
+  /* 攻击特效：出手的是抢到的那位，挨打的一人一下，错开播免得叠成一团 */
+  if (win && !pkvLowEnd()) {
+    const fromEl = $('pkPad' + win.i);
     pkPlayers.forEach((p, j) => {
       if (!hits[j]) return;
       const toEl = $('pkPad' + j);
-      /* 错开一点，4 人同时挨打时不至于叠在一起 */
-      setTimeout(() => pkStrike(fromEl, toEl, pkPlayers[atk].w, hits[j]), 90 * j);
+      setTimeout(() => pkStrike(fromEl, toEl, pkPlayers[win.i].w, hits[j]), 90 * j);
     });
   }
   renderPkResult();
   /* 只剩一个人站着（或全倒下）→ 分出胜负了 */
   if (pkAlive().length <= 1) pkOver = true;
-  paintPkNext();                 /* 收官后顶部那颗按钮要立刻变成「看结果」 */
-  if (correctOnes.length) SFX.levelup(); else SFX.timeout();
+  if (win) SFX.levelup(); else SFX.timeout();
+  pkAutoStart();                 /* 结算完自己往下走，不用老师点「下一题」 */
 }
 
-/* 掉血飘字 + 挨打的那一格抖一下 */
-function renderPkDamage(hits) {
+/* 掉血飘字（挨打的抖一下）+ 吸血飘字（出手的回绿字） */
+function renderPkDamage(hits, winIdx, heal) {
   pkPlayers.forEach((p, i) => {
     const el = $('pkDmg' + i);
+    const hl = $('pkHeal' + i);
     const pad = $('pkPad' + i);
     if (hits[i] > 0) {
       if (el) { el.textContent = '−' + hits[i]; replayAnim(el, 'on'); }
@@ -11439,6 +11560,10 @@ function renderPkDamage(hits) {
       if (p.hp <= 0 && pad) pad.classList.add('down');
     } else if (el) {
       el.classList.remove('on');
+    }
+    if (hl) {
+      if (i === winIdx && heal > 0) { hl.textContent = '+' + heal; replayAnim(hl, 'on'); }
+      else hl.classList.remove('on');
     }
   });
 }
@@ -11450,60 +11575,108 @@ function renderPkResult() {
   const rows = pkPlayers.map((pl, i) => {
     const d = pkRace.done[i];
     const dmg = hits[i] || 0;
-    let t = '没作答', cls = 'miss';
+    let t = '没抢到', cls = 'miss';
     if (d && d.ok) { t = (d.ms / 1000).toFixed(1) + ' 秒 ✓'; cls = (i === fastest) ? 'fast' : 'hit'; }
     else if (d) { t = '答错 ✗'; }
-    const hurt = dmg ? `　−${dmg} 血` : '';
-    const dead = pl.hp <= 0 ? '　💀 倒下' : '';
+    const hurt = dmg ? ` −${dmg}` : '';
+    const healed = (i === fastest && pkRace.heal > 0) ? ` +${pkRace.heal}` : '';
+    const dead = pl.hp <= 0 ? ' 💀' : '';
     return `<div class="pk-res-row ${cls}">
         <span class="pk-res-name">${pl.name}</span>
-        <span class="pk-res-time">${i === fastest ? '⚡ ' : ''}${t}${hurt}${dead}</span>
+        <span class="pk-res-time">${i === fastest ? '⚡ ' : ''}${t}${hurt}${healed}${dead}</span>
         <span class="pk-res-hp">剩 ${pl.hp}</span>
       </div>`;
   }).join('');
   const nobody = !pkRace.done.some(d => d && d.ok);
+  /* 右栏只有 300 来像素宽，所以答案单列一行、每人一行成绩，竖着排 */
   box.innerHTML = `
-    <div class="pk-res-head">
-      <span>本题答案：<b>${LETTER[o.answer]}. ${o.options[o.answer]}${p.unit ? ' ' + p.unit : ''}</b></span>
+    <div class="pk-res-head">本题答案：
+      <b>${LETTER[o.answer]}. ${o.options[o.answer]}${p.unit ? ' ' + p.unit : ''}</b>
       <span class="pk-res-tip">${nobody ? '本题没人答对，谁也没打到谁'
-        : '答对的打没答对的，每人 −' + PK_HIT + ' 血'}</span>
+        : '答对的打没答对的，每人 −' + PK_HIT + ' 血；自己吸回 +' + PK_DRAIN + ' 血'}</span>
     </div>
     <div class="pk-res-rows">${rows}</div>
-    <div class="pk-res-note">💡 ${p.wrongTip}</div>
-    <div class="next-wrap">${nextBtnHtml().html}</div>`;
+    <div class="pk-res-note">💡 ${p.wrongTip}</div>`;
   box.classList.add('on');
-  const b = $('nextBig');
-  if (b) b.addEventListener('click', pkNextRound);
+  /* 选项行里把正确的那一项标绿 */
+  document.querySelectorAll('#pkOpts .pk-opt').forEach((el, i) => {
+    el.classList.toggle('correct', i === o.answer);
+  });
 }
-/* 本题结算完才允许翻页：没结算就翻页会跳过抢答 */
+/* 本题结算完才允许翻页：没结算就翻页会跳过抢答。
+   结算之后不用手动点 —— 倒计时到点自己走下一题，老师要讲可以按暂停。 */
 function paintPkNext() {
-  const b = $('pkNext'), h = $('pkNextHint');
+  const b = $('pkNext'), h = $('pkNextHint'), ab = $('pkAutoBtn');
   if (!b) return;
   const ready = !!pkRace && !!pkRace.resolved;
-  const last = pkOver || pkRound >= PK_ROUNDS;
+  const last = pkOver;               /* 题数不限，只有「只剩一个人站着」才是最后一轮 */
+  const secs = pkAutoOn ? Math.max(1, Math.ceil(pkAutoLeft / 1000)) : 0;
   b.disabled = !ready;
-  b.textContent = last ? '看结果 🏆' : '下一题 →';
+  b.textContent = (last ? '看结果 🏆' : '下一题 →') + (secs ? ' · ' + secs + 's' : '');
   b.style.opacity = ready ? '1' : '.45';
-  if (h) {
-    h.textContent = ready
-      ? (pkOver ? '血量分出来了，看结果吧'
-        : (last ? '题答完了，看看谁血多' : '还剩 ' + (PK_ROUNDS - pkRound) + ' 题'))
-      : '本题结算后就能翻页';
-  }
+  if (ab) ab.textContent = pkAutoOn ? '⏸ 先停一下（想讲讲）' : '▶ 继续自动';
+  if (!h) return;
+  if (!ready) h.textContent = '本题结算后自动进入下一题';
+  else if (pkAutoOn) h.textContent = secs + ' 秒后自动' + (last ? '看结果' : '进入下一题');
+  else h.textContent = last ? '按「看结果」结算这一局' : '已暂停，按「下一题」继续';
+}
+
+/* ---------- 自动推进：整局不用点任何「下一题」 ---------- */
+const PK_AUTO_MS = 8000;      /* 结算后停多久看成绩，到点自动走 */
+let pkAutoOn = false;
+let pkAutoLeft = 0;
+let pkAutoTimer = null;
+function pkAutoStop() {
+  pkAutoOn = false;
+  pkAutoLeft = 0;
+  if (pkAutoTimer) { clearInterval(pkAutoTimer); pkAutoTimer = null; }
+  const tr = $('pkAutoTrack'), ab = $('pkAutoBtn'), fill = $('pkAutoFill');
+  if (tr) tr.classList.remove('on');
+  if (ab) ab.style.display = 'none';
+  if (fill) fill.style.width = '100%';
+  paintPkNext();
+}
+function pkAutoStart() {
+  pkAutoStop();
+  if (!pkMode || !pkRace || !pkRace.resolved) return;
+  pkAutoOn = true;
+  pkAutoLeft = PK_AUTO_MS;
+  const ab = $('pkAutoBtn'), tr = $('pkAutoTrack');
+  if (ab) ab.style.display = '';
+  if (tr) tr.classList.add('on');
+  pkAutoPaint();
+  pkAutoTimer = setInterval(() => {
+    if (!pkAutoOn) return;
+    pkAutoLeft -= 200;
+    if (pkAutoLeft <= 0) { pkAutoStop(); pkNextRound(); return; }
+    pkAutoPaint();
+  }, 200);
+}
+function pkAutoPaint() {
+  const fill = $('pkAutoFill');
+  if (fill) fill.style.width = Math.max(0, Math.min(100, pkAutoLeft / PK_AUTO_MS * 100)) + '%';
+  paintPkNext();
+}
+function pkAutoToggle() {
+  SFX.click();
+  if (pkAutoOn) { pkAutoStop(); return; }
+  if (!pkRace || !pkRace.resolved) return;
+  pkAutoStart();
 }
 
 function pkNextRound() {
   SFX.click();
-  if (pkOver || pkRound >= PK_ROUNDS) { openPkResult(); return; }
+  pkAutoStop();
+  if (pkOver) { openPkResult(); return; }
   pkStartRound();
-  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function renderPkRace() {
   const race = $('pkRace'), solo = $('soloFlow');
   if (!race || !solo) return;
-  if (!pkMode) { race.style.display = 'none'; solo.style.display = ''; return; }
+  if (!pkMode) { race.classList.remove('pk-show'); solo.style.display = ''; return; }
   solo.style.display = 'none';
-  race.style.display = 'block';
+  /* 用 class 而不是内联 display：一屏布局要靠 #pkRace 的 display:contents 拆平 */
+  race.classList.add('pk-show');
   if (pkRenderedCount !== pkPlayers.length) buildPkPads();
   if (!pkRace) return;
   const o = pkRace.opts, p = pkRace.q.problem;
@@ -11520,16 +11693,14 @@ function renderPkBar() {
   renderPkHpStrip();
   const addBtn = $('pkAddPlayer');
   if (addBtn) {
-    const full = pkPlayers.length >= PK_MAX, busy = pkRaceBusy();
-    addBtn.disabled = full || busy;
-    /* 文案固定，只用禁用态表示"现在不能加" —— 之前抢答中就变成
-       「本题进行中…」，老师以为按钮不见了 */
+    const full = pkPlayers.length >= PK_MAX;
+    /* 随时能加人：开局默认只有 2 人，还要凑到 4 人，不能让他们等一整题 */
+    addBtn.disabled = full;
     addBtn.textContent = '➕ 添加玩家';
-    addBtn.title = full ? '已经 4 个人了' : (busy ? '这一题抢答中，下一题再加' : '再加一位玩家');
+    addBtn.title = full ? '已经 4 个人了' : '再加一位玩家';
   }
-  const qn = $('pkQNo'), qt = $('pkQTotal');
-  if (qn) qn.textContent = Math.min(pkRound + 1, PK_ROUNDS);
-  if (qt) qt.textContent = PK_ROUNDS;
+  const qn = $('pkQNo');
+  if (qn) qn.textContent = pkRound + 1;    /* 题数不限，只报现在是第几题 */
   document.querySelectorAll('.pk-limit-btn').forEach(b => {
     b.disabled = pkRaceBusy();
     b.classList.toggle('on', +b.dataset.limit === PK_LIMIT);
@@ -11567,7 +11738,7 @@ function renderPkStatus() {
     if (!d) {
       const waiting = pkRace && !pkRace.live && !pkRace.resolved;
       st.textContent = waiting ? '准备…'
-        : (pkRace && pkRace.resolved ? '没作答' : '作答中…');
+        : (pkRace && pkRace.resolved ? '没抢到' : '作答中…');
       st.className = 'pk-status';
     } else if (d.ok) {
       st.textContent = (d.ms / 1000).toFixed(1) + ' 秒 ✓';
@@ -11609,10 +11780,21 @@ function setPkMode(on) {
     _nx.dataset.bound = '1';
     _nx.addEventListener('click', () => { if (!_nx.disabled) pkNextRound(); });
   }
+  const _ab = $('pkAutoBtn');
+  if (_ab && !_ab.dataset.bound) {
+    _ab.dataset.bound = '1';
+    _ab.addEventListener('click', pkAutoToggle);
+  }
+  const _end = $('pkEnd');
+  if (_end && !_end.dataset.bound) {
+    _end.dataset.bound = '1';
+    _end.addEventListener('click', () => { SFX.click(); pkAutoStop(); openPkResult(); });
+  }
   $('goalBar').style.display = on ? 'none' : (selectedUnits.length ? 'block' : 'none');
   closePkResult();
   /* 清掉上一局的残留 */
   if (pkRace && pkRace.tick) clearInterval(pkRace.tick);
+  pkAutoStop();
   pkRace = null;
   questions = []; tplQueue = []; current = 0;
   const box = $('pkResult');
@@ -11638,7 +11820,7 @@ function openPkResult() {
   const MEDALS = ['🥇', '🥈', '🥉', '4️⃣'];
   const rows = sorted.map((p, i) => `<div class="pk-rank-row${(!tie && i === 0) ? ' first' : ''}">
       <span class="pk-medal">${tie && i < 2 ? '🤝' : (MEDALS[i] || (i + 1))}</span>
-      <span>第 ${i + 1} 名 · ${p.name}<span class="pk-rd"> · 剩 ${Math.max(0, p.hp)} 血 · 答对 ${p.correct} 题 · 打出 ${p.dealt} 点伤害</span></span>
+      <span>第 ${i + 1} 名 · ${p.name}<span class="pk-rd"> · 剩 ${Math.max(0, p.hp)} 血 · 答对 ${p.correct} 题 · 打出 ${p.dealt} 点伤害 · 吸血 ${p.drained} 点</span></span>
       <span class="pk-rs">${Math.max(0, p.hp)}<span style="font-size:12px;">血</span></span>
     </div>`).join('');
   $('pkModalCard').innerHTML = `
@@ -11673,8 +11855,9 @@ function askPkConfirm() {
       <h2>大屏对战是给一体机用的</h2>
       <p class="pk-confirm-p">
         几个人围着一块大屏抢答：平板、电脑、投影、一体机都可以。<br>
-        <b>玩法</b>：每人 ${PK_HP_MAX} 点血。<b>答对的人攻击所有没答对的人</b>，每人扣 ${PK_HIT} 点血；
-        血扣完就倒下，最后站着的人赢，或者题答完看谁血多。<br>
+        <b>玩法</b>：每人 ${PK_HP_MAX} 点血。<b>谁先答对，本题立刻结束</b>，慢的人就没机会答了；
+        答对的人打所有没答对的人，每人扣 ${PK_HIT} 点血，<b>自己吸血 +${PK_DRAIN} 点</b>（不超过满血）。<br>
+        题数不限，一直出到只剩一个人站着；中途想收官，按右上角「🏆 结算」。<br>
         手机屏幕太窄，几个人挤着点按钮容易点错，<b>建议横屏 + 全屏</b>，或者换到电脑/投影上玩。
       </p>
       <div class="pk-modal-actions">

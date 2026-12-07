@@ -45,7 +45,12 @@ safe('初始', function () {
   ok('三段按钮高度 ≥ 44px', minSeg >= 44, Math.round(minSeg));
   var sbs = document.querySelectorAll('.sbtn');
   var minSb = 999;
-  sbs.forEach(function (b) { minSb = Math.min(minSb, b.getBoundingClientRect().height); });
+  /* 宽屏上「横屏」按钮是有意隐藏的（min-width:901px 里 display:none），
+     只量真正露出来的按钮，别拿隐藏元素的 0 高度当成尺寸不够 */
+  sbs.forEach(function (b) {
+    if (!b.offsetParent) return;
+    minSb = Math.min(minSb, b.getBoundingClientRect().height);
+  });
   ok('全屏/横屏按钮高度 ≥ 52px', minSb >= 52, Math.round(minSb));
   ok('全屏按钮存在', !!q('#fsBtn'));
   ok('横屏按钮存在', !!q('#landBtn'));
