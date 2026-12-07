@@ -1117,6 +1117,82 @@ html[data-perf="low"] .fact{animation:none;}
 /* 礼花画布：铺满视口但不吃点击，层级在卡片之上、弹窗之下 */
 .fw{position:fixed;inset:0;z-index:945;pointer-events:none;}
 html[data-motion="off"] .fw{display:none;}
+
+/* ===== 对战特效：小剑砍 / 弓箭射 / 法杖雷击 =====
+   层级 935：压在局域网对战浮层(920)之上、结算弹窗(960)之下。
+   全部是 transform/opacity 动画，不动布局。 */
+.pkv-fx{position:fixed;inset:0;z-index:935;pointer-events:none;overflow:hidden;}
+html[data-motion="off"] .pkv-fx{display:none;}
+.pkv-item{position:absolute;left:0;top:0;will-change:transform,opacity;}
+/* ---- 小剑：飞过去砍一刀 ---- */
+.pkv-sword{font-size:58px;line-height:1;
+  filter:drop-shadow(0 6px 14px rgba(40,20,80,.5)) drop-shadow(0 0 10px rgba(255,255,255,.75));
+  animation:pkvSwordFly .26s cubic-bezier(.2,.85,.3,1) forwards;}
+@keyframes pkvSwordFly{
+  0%{transform:translate(var(--x0),var(--y0)) rotate(-50deg) scale(.7);opacity:0;}
+  45%{opacity:1;}
+  100%{transform:translate(var(--x1),var(--y1)) rotate(30deg) scale(1.3);opacity:1;}
+}
+/* 剑气：三道白光刃 */
+.pkv-slash{width:132px;height:7px;border-radius:99px;margin:-3.5px 0 0 -66px;
+  background:linear-gradient(90deg,transparent,#fff 45%,rgba(255,255,255,.15));
+  box-shadow:0 0 18px rgba(255,255,255,.95);
+  animation:pkvSlash .36s ease-out forwards;}
+@keyframes pkvSlash{
+  0%{opacity:0;transform:rotate(var(--r)) scaleX(.15);}
+  30%{opacity:1;transform:rotate(var(--r)) scaleX(1.05);}
+  100%{opacity:0;transform:rotate(var(--r)) scaleX(1.3);}
+}
+/* ---- 弓箭：射一支过去，插在上面 ---- */
+.pkv-arrow{margin:-6px 0 0 -37px;animation:pkvArrowFly .34s cubic-bezier(.3,.7,.5,1) forwards;}
+@keyframes pkvArrowFly{
+  0%{transform:translate(var(--x0),var(--y0)) rotate(var(--ang)) scale(.9);opacity:0;}
+  20%{opacity:1;}
+  100%{transform:translate(var(--x1),var(--y1)) rotate(var(--ang)) scale(1);opacity:1;}
+}
+.pkv-stuck{animation:pkvStuck .55s ease-out forwards;}
+@keyframes pkvStuck{
+  0%{opacity:1;transform:translate(var(--x1),var(--y1)) rotate(var(--ang)) scale(1);}
+  70%{opacity:1;}
+  100%{opacity:0;transform:translate(var(--x1),var(--y1)) rotate(var(--ang)) scale(.92);}
+}
+/* ---- 法杖：天上劈一道雷 ---- */
+.pkv-bolt{overflow:visible;}
+.pkv-bolt path{fill:none;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:2400;stroke-dashoffset:2400;
+  animation:pkvBolt .3s linear forwards;}
+@keyframes pkvBolt{to{stroke-dashoffset:0;}}
+.pkv-bolt .core{animation-delay:.02s;}
+/* 命中闪光 */
+.pkv-flash{width:var(--fw2,220px);height:var(--fw2,220px);margin:calc(var(--fw2,220px) / -2) 0 0 calc(var(--fw2,220px) / -2);
+  border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.95),rgba(160,140,255,.5) 45%,transparent 70%);
+  animation:pkvFlash .34s ease-out forwards;}
+@keyframes pkvFlash{
+  0%{opacity:.95;transform:scale(.35);}
+  100%{opacity:0;transform:scale(1.15);}
+}
+/* 掉血数字 */
+.pkv-dmg{margin:-16px 0 0 -30px;width:60px;text-align:center;
+  font-size:30px;font-weight:900;color:#fff;
+  text-shadow:0 0 12px #E63A3A,0 0 4px #B23A3A,0 2px 0 #8C1F1F;
+  animation:pkvDmg .95s cubic-bezier(.2,.9,.3,1) forwards;}
+@keyframes pkvDmg{
+  0%{opacity:0;transform:translateY(6px) scale(.6);}
+  22%{opacity:1;transform:translateY(-10px) scale(1.22);}
+  60%{opacity:1;transform:translateY(-26px) scale(1);}
+  100%{opacity:0;transform:translateY(-48px) scale(.95);}
+}
+/* 被打的那一格抖一下 */
+.pk-hit-shake{animation:pkvHitShake .4s ease-in-out;}
+@keyframes pkvHitShake{
+  0%,100%{transform:translate(0,0);}
+  20%{transform:translate(-5px,2px);}
+  45%{transform:translate(5px,-2px);}
+  70%{transform:translate(-3px,1px);}
+}
+/* 名字旁边的武器标记 */
+.pk-weapon{font-size:15px;font-style:normal;margin-right:4px;filter:saturate(1.2);
+  display:inline-block;transform:translateY(1px);}
 </style>
 <style>
     /* ===== 整卷模式 ===== */
@@ -10227,6 +10303,156 @@ $('clearHistory').addEventListener('click', () => {
 });
 
 /* =========================================================
+   对战特效：小剑砍 / 弓箭射 / 法杖雷击
+   大屏同屏对战和局域网对战共用这一套；只动 transform/opacity，不碰布局。
+   关掉动效（data-motion=off）或低配机（data-perf=low）就自动降级。
+   ========================================================= */
+const PKV_WEAPONS = ['sword', 'bow', 'staff'];
+const PKV_GLYPH = { sword: '🗡️', bow: '🏹', staff: '🪄' };
+const PKV_LABEL = { sword: '小剑', bow: '弓箭', staff: '法杖' };
+
+function pkvMotionOn() { return document.documentElement.dataset.motion !== 'off'; }
+function pkvLowEnd() { return document.documentElement.dataset.perf === 'low'; }
+function pkvWeaponOf(i) { return PKV_WEAPONS[((i | 0) % 3 + 3) % 3]; }
+function pkvGlyph(w) {
+  return '<i class="pk-weapon">' + (PKV_GLYPH[typeof w === 'string' ? w : pkvWeaponOf(w)] || '🗡️') + '</i>';
+}
+
+function pkvLayer() {
+  let el = document.getElementById('pkvFx');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'pkvFx';
+    el.className = 'pkv-fx';
+    document.body.appendChild(el);
+  }
+  return el;
+}
+function pkvAdd(layer, html, cls, dur) {
+  const el = document.createElement('div');
+  el.className = 'pkv-item' + (cls ? ' ' + cls : '');
+  el.innerHTML = html;
+  layer.appendChild(el);
+  setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, dur || 600);
+  return el;
+}
+
+function pkvSound(w) {
+  if (w === 'sword') {
+    playNote(1500, 0.05, 'square', 0.07, 0);
+    playNote(720, 0.13, 'sawtooth', 0.06, 0.04);
+  } else if (w === 'bow') {
+    playNote(1050, 0.05, 'triangle', 0.07, 0);
+    playNote(400, 0.17, 'sine', 0.06, 0.06);
+  } else {
+    playNote(150, 0.26, 'sawtooth', 0.10, 0);
+    playNote(1800, 0.05, 'square', 0.06, 0.02);
+    playNote(90, 0.44, 'square', 0.06, 0.05);
+  }
+}
+
+/* 命中：白光 + 掉血数字 + 被打的那一格抖一下 */
+function pkvImpact(layer, x, y, dmgText, targetEl) {
+  if (!pkvLowEnd()) {
+    const fl = pkvAdd(layer, '', 'pkv-flash', 380);
+    fl.style.left = x + 'px';
+    fl.style.top = y + 'px';
+  }
+  if (dmgText) {
+    const d = pkvAdd(layer, dmgText, 'pkv-dmg', 1000);
+    d.style.left = x + 'px';
+    d.style.top = y + 'px';
+  }
+  if (targetEl) {
+    targetEl.classList.remove('pk-hit-shake');
+    void targetEl.offsetWidth;
+    targetEl.classList.add('pk-hit-shake');
+    setTimeout(() => targetEl.classList.remove('pk-hit-shake'), 460);
+  }
+}
+
+/* 从 fromEl 打到 toEl。w 传 0/1/2 或 'sword'/'bow'/'staff'，dmg 传数字或文字 */
+function pkStrike(fromEl, toEl, w, dmg) {
+  if (!fromEl || !toEl || !pkvMotionOn()) return;
+  const weapon = typeof w === 'string' ? w : pkvWeaponOf(w);
+  const a = fromEl.getBoundingClientRect();
+  const b = toEl.getBoundingClientRect();
+  if (!a.width || !b.width) return;
+  const x0 = a.left + a.width / 2, y0 = a.top + a.height / 2;
+  const x1 = b.left + b.width / 2, y1 = b.top + b.height / 2;
+  const layer = pkvLayer();
+  const dmgText = (typeof dmg === 'number') ? '−' + dmg : (dmg || '');
+  pkvSound(weapon);
+
+  if (weapon === 'sword') {
+    /* 剑：从身后抡过去，落点炸出三道白光刃 */
+    const s = pkvAdd(layer, PKV_GLYPH.sword, 'pkv-sword', 300);
+    s.style.setProperty('--x0', (x0 - 54) + 'px');
+    s.style.setProperty('--y0', (y0 - 34) + 'px');
+    s.style.setProperty('--x1', (x1 - 26) + 'px');
+    s.style.setProperty('--y1', (y1 - 26) + 'px');
+    setTimeout(() => {
+      const angles = [-20, 10, 38];
+      angles.forEach((r, i) => {
+        const sl = pkvAdd(layer, '', 'pkv-slash', 420);
+        sl.style.left = x1 + 'px';
+        sl.style.top = (y1 + (i - 1) * 15) + 'px';
+        sl.style.setProperty('--r', r + 'deg');
+      });
+      pkvImpact(layer, x1, y1, dmgText, toEl);
+    }, 220);
+    return;
+  }
+
+  if (weapon === 'bow') {
+    /* 弓：一支箭沿直线飞过去，扎在目标上再淡出 */
+    const ang = Math.atan2(y1 - y0, x1 - x0) * 180 / Math.PI;
+    const svg = '<svg width="74" height="12" viewBox="0 0 74 12" fill="none">' +
+      '<path d="M4 6H58" stroke="#8B6BFF" stroke-width="3" stroke-linecap="round"/>' +
+      '<path d="M56 1L72 6L56 11Z" fill="#FFD166"/>' +
+      '<path d="M2 1L13 6L2 11" stroke="#FF6B9D" stroke-width="3" ' +
+      'stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const ar = pkvAdd(layer, svg, 'pkv-arrow', 380);
+    ar.style.setProperty('--x0', x0 + 'px');
+    ar.style.setProperty('--y0', y0 + 'px');
+    ar.style.setProperty('--x1', x1 + 'px');
+    ar.style.setProperty('--y1', y1 + 'px');
+    ar.style.setProperty('--ang', ang.toFixed(1) + 'deg');
+    setTimeout(() => {
+      const stuck = pkvAdd(layer, svg, 'pkv-arrow pkv-stuck', 600);
+      stuck.style.setProperty('--x1', x1 + 'px');
+      stuck.style.setProperty('--y1', y1 + 'px');
+      stuck.style.setProperty('--ang', ang.toFixed(1) + 'deg');
+      pkvImpact(layer, x1, y1, dmgText, toEl);
+    }, 300);
+    return;
+  }
+
+  /* 法杖：从屏幕上方劈一道雷下来 */
+  const W = 150;
+  /* 只从目标上方一小段劈下来：从整个屏幕顶劈会长长地横穿题干和按钮，
+     看着像画错了线，反而不好看 */
+  const topY = Math.max(0, b.top - 150);
+  const H = Math.max(60, y1 - topY);
+  const segs = 7;
+  let pts = [];
+  for (let i = 0; i <= segs; i++) {
+    const t = i / segs;
+    const px = W / 2 + (i === 0 || i === segs ? 0 : (Math.random() * 48 - 24));
+    pts.push(px.toFixed(0) + ',' + (t * H).toFixed(0));
+  }
+  const d = 'M' + pts.join(' L');
+  const svg = '<svg class="pkv-bolt" width="' + W + '" height="' + H + '" ' +
+    'viewBox="0 0 ' + W + ' ' + H + '">' +
+    '<path d="' + d + '" stroke="#8B6BFF" stroke-width="10" opacity=".55"/>' +
+    '<path class="core" d="' + d + '" stroke="#FFFFFF" stroke-width="3.6"/></svg>';
+  const bo = pkvAdd(layer, svg, '', 560);
+  bo.style.left = (x1 - W / 2) + 'px';
+  bo.style.top = topY + 'px';
+  setTimeout(() => { pkvImpact(layer, x1, y1, dmgText, toEl); }, 150);
+}
+
+/* =========================================================
    PK：答题对战（大屏同屏版）
    一道题同时发给所有人，各人在自己的格子里点 ABCD。
    答对的人攻击所有没答对的人，每人扣 PK_HIT 点血；血先扣完就倒地，
@@ -10248,11 +10474,12 @@ function pkNewStats() {
   return { hp: PK_HP_MAX, correct: 0, wrong: 0, dealt: 0, taken: 0 };
 }
 let pkPlayers = [
-  Object.assign({ name: '玩家1' }, pkNewStats()),
-  Object.assign({ name: '玩家2' }, pkNewStats())
+  Object.assign({ name: '玩家1', w: 0 }, pkNewStats()),
+  Object.assign({ name: '玩家2', w: 1 }, pkNewStats())
 ];
 function pkNewPlayer() {
-  return Object.assign({ name: '玩家' + (pkPlayers.length + 1) }, pkNewStats());
+  const i = pkPlayers.length;
+  return Object.assign({ name: '玩家' + (i + 1), w: i % PKV_WEAPONS.length }, pkNewStats());
 }
 function pkResetStats() {
   pkPlayers.forEach(p => Object.assign(p, pkNewStats()));
@@ -10294,7 +10521,7 @@ function buildPkPads() {
     <div class="pk-pad${p.hp <= 0 ? ' down' : ''}" id="pkPad${i}" data-idx="${i}"
          style="--pk:${PK_COLORS[i % PK_COLORS.length]}">
       <div class="pk-pad-head">
-        <span class="pk-name" data-rename="${i}" title="点一下可以改名">${p.name}</span>
+        <span class="pk-name" data-rename="${i}" title="点一下可以改名">${pkvGlyph(p.w)}${p.name}</span>
         <span class="pk-hp-num" id="pkHpNum${i}">${p.hp}</span>
         ${pkPlayers.length > 2 ? `<button class="pk-del" data-del="${i}" title="移除这位玩家" aria-label="移除这位玩家">✕</button>` : ''}
       </div>
@@ -10344,7 +10571,14 @@ function renamePkPlayer(i) {
   if (!s) return;
   pkPlayers[i].name = s;
   const pad = $('pkPad' + i);
-  if (pad) { const el = pad.querySelector('.pk-name'); if (el) el.textContent = s; }
+  if (pad) {
+    const el = pad.querySelector('.pk-name');
+    /* 用 innerHTML 重写会把武器图标一起冲掉，所以图标和名字分开塞 */
+    if (el) {
+      el.innerHTML = pkvGlyph(pkPlayers[i].w);
+      el.appendChild(document.createTextNode(s));
+    }
+  }
   SFX.click();
 }
 function addPkPlayer() {
@@ -10488,6 +10722,18 @@ function pkResolve() {
   renderPkBar();
   renderPkStatus();
   renderPkDamage(hits);
+  /* 攻击特效：被打的人各挨一下，出手的是「最快答对的那位」——
+     一题里可能好几个人都答对，全都播会糊成一团 */
+  if (correctOnes.length && !pkvLowEnd()) {
+    const atk = correctOnes[0].i;
+    const fromEl = $('pkPad' + atk);
+    pkPlayers.forEach((p, j) => {
+      if (!hits[j]) return;
+      const toEl = $('pkPad' + j);
+      /* 错开一点，4 人同时挨打时不至于叠在一起 */
+      setTimeout(() => pkStrike(fromEl, toEl, pkPlayers[atk].w, hits[j]), 90 * j);
+    });
+  }
   renderPkResult();
   /* 只剩一个人站着（或全倒下）→ 分出胜负了 */
   if (pkAlive().length <= 1) pkOver = true;
@@ -11031,6 +11277,7 @@ function p2pFresh() {
     unit: '', selThem: '',   /* 双方各自选的项目（sel 消息同步） */
     seed: 0, qs: [], idx: 0,
     hp: PK_HP_MAX, themHp: PK_HP_MAX,      /* 血条对战：各自管自己的血 */
+    myW: 0, themW: 1,                      /* 各自的武器（0 剑 / 1 弓 / 2 法杖） */
     right: 0, answers: 0,
     themRight: 0, themAnswers: 0, themDone: false,
     locked: false, done: false, startedAt: 0
@@ -11120,8 +11367,9 @@ function p2pPaintBar() {
   set('p2pMeCnt', p2p.answers, p2p.done);
   set('p2pThemCnt', p2p.themAnswers, p2p.themDone);
   const nMe = $('p2pMeName2'), nThem = $('p2pThemName2');
-  if (nMe) nMe.textContent = p2p.myId;
-  if (nThem) nThem.textContent = p2p.themId || '对手';
+  /* 名字前面挂上各自武器：孩子一眼知道自己和对手拿的是什么 */
+  if (nMe) nMe.innerHTML = pkvGlyph(p2p.myW) + p2p.myId;
+  if (nThem) nThem.innerHTML = pkvGlyph(p2p.themW) + (p2p.themId || '对手');
   const side = $('p2pMeSide'), tside = $('p2pThemSide');
   if (side) side.classList.toggle('down', p2p.hp <= 0);
   if (tside) tside.classList.toggle('down', p2p.themHp <= 0);
@@ -11174,6 +11422,8 @@ function p2pAnswer(i) {
     /* 答对 = 打到对手：对手掉血，本地立刻扣，并把「我打中了」发过去 */
     p2p.themHp = Math.max(0, p2p.themHp - PK_HIT);
     p2pFlash('p2pThemFlash', '命中 −' + PK_HIT, 'ok');
+    /* 我打出去的这一下：从我这条血条飞到对手那条 */
+    pkStrike($('p2pMeSide'), $('p2pThemSide'), p2p.myW, PK_HIT);
   } else {
     SFX.wrong();
   }
@@ -11186,7 +11436,7 @@ function p2pAnswer(i) {
       else if (bi === i) b.classList.add('wrong');
     });
   }
-  p2pSend({ t: 'p', i: p2p.answers, ok: ok, hp: p2p.hp });
+  p2pSend({ t: 'p', i: p2p.answers, ok: ok, hp: p2p.hp, w: p2p.myW });
   p2pPaintBar();
   /* 把对手打倒 → 立刻收官 */
   if (p2p.themHp <= 0) { p2pFinish(); return; }
@@ -11277,12 +11527,13 @@ function onP2pMsg(msg) {
     if (typeof msg.hp === 'number') p2p.themHp = Math.min(p2p.themHp, Math.max(0, msg.hp));
     if (msg.ok) {
       /* 对手答对 → 我挨一下 */
+      if (typeof msg.w === 'number') p2p.themW = ((msg.w % 3) + 3) % 3;
       p2p.hp = Math.max(0, p2p.hp - PK_HIT);
       p2pFlash('p2pMeFlash', '被击中 −' + PK_HIT, 'bad');
       if (p2p.phase === 'play') {
         SFX.wrong();
-        const pad = $('p2pMeSide');
-        if (pad) replayAnim(pad, 'hit-shake');
+        /* 对手打过来的这一下：从他的血条飞到我这边的血条 */
+        pkStrike($('p2pThemSide'), $('p2pMeSide'), p2p.themW, PK_HIT);
       }
     } else if (p2p.phase === 'play') {
       p2pFlash('p2pThemFlash', '对手 ✗', 'bad');
@@ -11331,6 +11582,9 @@ function p2pBegin(unitKey, seed, asStarter) {
   p2p.idx = 0;
   p2p.hp = PK_HP_MAX;
   p2p.themHp = PK_HP_MAX;
+  /* 每局随机给一把武器（剑/弓/法杖），随消息告诉对手，两边播同一个 */
+  p2p.myW = randInt(0, PKV_WEAPONS.length - 1);
+  p2p.themW = 1;
   p2p.right = 0; p2p.answers = 0;
   p2p.themRight = 0; p2p.themAnswers = 0; p2p.themDone = false;
   p2p.done = false; p2p.locked = false;

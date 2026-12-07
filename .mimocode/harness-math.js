@@ -35,9 +35,15 @@ try {
      （problem.noAnswer）本来就没有答案框 —— 先把当前题换成合适的一道，
      别让断言跟着出题随机飘 */
   var guardPick = 0;
-  while (questions[current] &&
-         (questions[current].problem.steps.length < 2 || questions[current].problem.noAnswer) &&
-         guardPick++ < 40) {
+  var pickOk = function () {
+    var pr = questions[current] && questions[current].problem;
+    if (!pr) return false;
+    if (pr.steps.length < 2 || pr.noAnswer) return false;
+    /* 标了 reveals 的题型走另一套解锁逻辑，灯泡角标不跟着步数走 */
+    if (pr.steps.some(function (s) { return s.reveals && s.reveals.length; })) return false;
+    return true;
+  };
+  while (questions[current] && !pickOk() && guardPick++ < 40) {
     q('#changeBtn').click();
   }
 
