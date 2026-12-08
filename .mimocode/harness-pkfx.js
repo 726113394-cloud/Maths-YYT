@@ -124,19 +124,21 @@ window.PKFX = undefined;
     ok('大屏对战：玩家格上有武器图标',
       document.querySelectorAll('#pkPads .pk-weapon').length === pkPlayers.length,
       document.querySelectorAll('#pkPads .pk-weapon').length);
-    var ai = pkRace.opts.answer;
-    var wi = (ai + 1) % pkRace.opts.options.length;
+    /* 每人一卡：各答各的题，都答完才收官 */
     pkRace.live = true;
     pkRace.startedAt = Date.now();
-    pkRace.endsAt = Date.now() + 60000;
+    pkRace.endsAt = Date.now() + 86400000;
+    pkRace.padEnds = pkPlayers.map(function () { return Date.now() + 10000; });
     pkSetKeysEnabled(true);
-    pkAnswer(0, ai);      /* 玩家1 答对 */
-    pkAnswer(1, wi);      /* 玩家2 答错 */
+    pkAnswer(0, pkRace.optsArr[0].answer);      /* 玩家1 答对 → 由他出手 */
+    pkAnswer(1, (pkRace.optsArr[1].answer + 1) % pkRace.optsArr[1].options.length);  /* 玩家2 答错 */
     /* 特效是 setTimeout(90 * j) 排的队，等一小会儿再看 */
     await sleep(200);
     ok('大屏对战：结算后播了攻击特效', cnt('.pkv-item') > 0, cnt('.pkv-item'));
-    ok('大屏对战：用的是攻击者自己的武器（玩家1 = 小剑）',
-      cnt('.pkv-sword') === 1 || cnt('.pkv-slash') > 0, cnt('.pkv-sword') + '/' + cnt('.pkv-slash'));
+    /* 武器现在是每局随机（老师 2026-12-07：每次都随机），能看出是哪一件就行 */
+    ok('大屏对战：播的是某一件武器的动作',
+      cnt('.pkv-sword') + cnt('.pkv-arrow') + cnt('.pkv-bolt') >= 1,
+      '剑' + cnt('.pkv-sword') + ' 箭' + cnt('.pkv-arrow') + ' 雷' + cnt('.pkv-bolt'));
     var c4 = await waitClear();
     ok('大屏对战：特效自己清干净', c4, cnt('.pkv-item'));
     setPkMode(false);

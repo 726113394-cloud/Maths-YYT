@@ -19,7 +19,8 @@ function forceLive() {
   if (!pkRace) return;
   pkRace.live = true;
   pkRace.startedAt = Date.now();
-  pkRace.endsAt = Date.now() + 60000;
+  pkRace.endsAt = Date.now() + 86400000;
+  pkRace.padEnds = pkPlayers.map(function () { return Date.now() + 10000; });
   pkSetKeysEnabled(true);
 }
 
@@ -55,13 +56,16 @@ function forceLive() {
 
     /* ---------- 3. 打一轮：引擎出手 ---------- */
     forceLive();
-    pkPlayers[0].hp = 20;        /* 只差一点就倒下，用来测 death（0 号是挨打的） */
-    pkPlayers[2].hp = 64;        /* 顺便看看别人扣血 */
+    /* 每人一卡：四个人各答自己那道 —— 1 号答对（出手），0/2/3 号答错（挨打） */
+    pkPlayers[0].hp = 20;        /* 只差一点就倒下，用来测 death */
+    pkPlayers[2].hp = 64;
     pkPlayers[1].hp = 70;        /* 出手的人不满血 → 才会吸血 */
     renderPkBar();
     renderPkStatus();
-    var ansIdx = pkRace.opts.answer;
-    pkAnswer(1, ansIdx);         /* 玩家2 抢到 → 打别人、自己吸血 */
+    pkAnswer(1, pkRace.optsArr[1].answer);          /* 1 号答对 */
+    pkAnswer(0, (pkRace.optsArr[0].answer + 1) % pkRace.optsArr[0].options.length);
+    pkAnswer(2, (pkRace.optsArr[2].answer + 1) % pkRace.optsArr[2].options.length);
+    pkAnswer(3, (pkRace.optsArr[3].answer + 1) % pkRace.optsArr[3].options.length);
     /* 引擎是攒一波再播（静默 260ms 才收尾），等它真的出手再断言 */
     await sleep(420);
     ok('出错的是「引擎动了」，不再是老的 pkv',
@@ -82,7 +86,7 @@ function forceLive() {
     /* 回血飘字活得只有 1 秒，先在这一刻记下来，别等后面再查 */
     var earlyFx = (q('#pkfxFx') || {}).textContent || '';
     /* 真正「出手」是攒一波再播的（静默 260ms、最后一个受害者错开 270ms），所以要再等等 */
-    await sleep(460);
+    await sleep(760);
     var w = window.PKFX.__lastWeapon;
     ok('随机到了一件武器（剑/法杖/箭/枪）',
       ['sword', 'staff', 'bow', 'gun'].indexOf(w) >= 0, w);

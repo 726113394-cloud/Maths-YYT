@@ -1064,7 +1064,32 @@ body[data-pk="1"] .pk-opt-key{width:26px;height:26px;font-size:13px;border-radiu
   font-size:11px;font-weight:900;color:#9A94AC;}
 .pk-status.dead{color:#B23A3A;font-weight:900;}
 .pk-res-hp{font-size:12px;font-weight:900;color:#6B4CE6;flex:none;}
-.pk-keys{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
+/* 🃏 每人一张卡（卡里各一题，学生只答自己的）—— 老师 2026-12-08 */
+.pk-pad-q{font-size:13.5px;line-height:1.5;font-weight:700;color:var(--ink-2);
+  background:#FAF8FF;border:1.5px solid #E6DEFB;border-radius:12px;padding:7px 9px;margin-bottom:7px;
+  max-height:5.4em;overflow:auto;}
+.pk-pad-opts .pk-key{min-height:44px;font-size:15px;line-height:1.25;padding:4px 6px;
+  white-space:normal;word-break:break-word;}
+#pkRace.pk-percard .pk-opts{display:none;}
+/* 每人一卡：共享题干/选项都收起来了，把整块空间给「每人的卡」
+   （不这么做会在屏幕中间留一大块白，卡片全挤在最下沿） */
+/* 每人一卡：右栏（血量榜/结算/下一题）整块不用了 —— 直接不画，
+   否则它会占出第二个网格列，大屏上白掉一条 */
+body.pk-percard-on .pk-side-next{display:none !important;}
+body[data-pk="1"] #pkRace.pk-percard .pk-pads{
+  grid-column:1; grid-row:2 / span 3; align-items:stretch;
+}
+body[data-pk="1"] #pkRace.pk-percard .pk-pad{display:flex;flex-direction:column;gap:10px;}
+body[data-pk="1"] #pkRace.pk-percard .pk-pad-q{
+  /* 题干吃掉剩下的高度并垂直居中（大屏上看着就是一张大题卡） */
+  flex:1 1 auto; display:flex; align-items:center; max-height:none; padding:11px 14px;
+  font-size:clamp(17px,1.9vw,30px); line-height:1.5;
+}
+body[data-pk="1"] #pkRace.pk-percard .pk-pad-opts{flex:0 0 auto;align-content:start;gap:10px;}
+body[data-pk="1"] #pkRace.pk-percard .pk-pad-opts .pk-key{
+  height:auto; min-height:clamp(56px,7vh,88px); font-size:clamp(15px,1.6vw,22px); padding:6px 10px;
+}
+body.pk-percard-on .card.problem{display:none;}
 .pk-key{min-height:58px;border:2.5px solid var(--line);border-radius:14px;
   background:#F8F6FF;color:#6B4CE6;font-family:inherit;font-size:22px;font-weight:900;
   cursor:pointer;transition:transform .12s,background .12s,box-shadow .12s;
@@ -1690,10 +1715,35 @@ html[data-motion="off"] .pkv-fx{display:none;}
   .pkfx-bar.pkfx-hit, .pkfx-bar.pkfx-gain > i, .pkfx-hero.pkfx-dying, .pk-hit-shake { animation: none; }
   .pkfx-vignette { display: none; }
 }
+/* ---- 🪶 降级攻击（画质 = 低）----
+   只两层：一条细光带 + 一个小闪点。**不写 filter / blur / mix-blend 叠层**（那几样最贵），
+   动画也只有 opacity 一个属性，配合 transform 的 rotate（由 JS 内联给）。 */
+.pkfx-lite-streak { height: 6px; border-radius: 999px; pointer-events: none;
+  margin: -3px 0 0 0; transform-origin: 0 50%;
+  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.92) 52%, rgba(170,215,255,.35) 100%);
+  animation: pkfxLiteStreak .22s ease-out forwards; }
+@keyframes pkfxLiteStreak {
+  0% { opacity: 0; }
+  22% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.pkfx-flash.lite { --fw2: 120px; animation-duration: .22s; }
+.pkfx-dmg.lite { animation-duration: .8s; }
+
 /* ===== PKFX:END ===== */
+
 </style>
 </head>
 <body data-perf="high">
+<script>
+/* 🃏 数学 PK 的样式运行时注入（不写进 </head>：这个工具里有多余的 </style>，直接塞会被解析成正文） */
+try {
+  var _st = document.createElement("style");
+  _st.id = "pkPadStyle";
+  _st.textContent = '/* 🃏 数学 PK：每人一卡、各答各的、各有各的计时（2026-12-09 老师） */body[data-pk="1"] #page-practice{grid-template-columns:minmax(0,1fr) !important;}body[data-pk="1"] .pk-hp-strip,body[data-pk="1"] #pkResult,body[data-pk="1"] .pk-next-box,body[data-pk="1"] #pkBar .pk-race-timer,body[data-pk="1"] #pkBar .pk-limit,body[data-pk="1"] #pkBar .pk-meta{display:none !important;}.pk-pad-timer{margin-left:auto;margin-right:6px;flex:none;font-size:13px;font-weight:900;color:#5B4BC4;background:#EEEBFF;border-radius:8px;padding:1px 8px;font-variant-numeric:tabular-nums;min-width:44px;text-align:center}.pk-pad-timer.warn{color:#B45309;background:#FFF3E2}.pk-pad-timer.done{opacity:.45}';
+  (document.head || document.documentElement).appendChild(_st);
+} catch (e) { }
+</script>
 <script>
 ﻿/* ===== PKFX:BEGIN 攻击/受击特效 + 血条动效 =====
    三件武器各一套完整动作（老师原话）：
@@ -1713,7 +1763,68 @@ html[data-motion="off"] .pkv-fx{display:none;}
     var queue = null;         // 110ms 内的连续打击合成一次 —— 「大剑横扫全场」要一次算清几个人
     var WEAPONS = ['sword', 'staff', 'bow', 'gun'];
 
+    /* 🪶 画质档位（2026-12-08 老师："画质自动的时候卡顿了，画质降级，做降级的攻击动画"）
+       full = 原来那套完整动作；low = 一条光带 + 一个闪点（不开 blur / 碎裂纹 / 冲击环 / 屏幕红晕）；
+       off  = 只飘伤害数字 + 面板抖一下。
+       来源：墙注入 window.__PKFX_QUALITY__，或随时 PKFX.setQuality('low')。
+       另带"自动降档"：一套动作里连续 ≥3 个长帧（>34ms）→ 自动降到 low 并钉住（老师要的"画质自动"）。 */
+    var QUALITY = 'full';
+    var AUTO_LOW = false;
+    /* 🔒 画质是不是"别人定的"（墙注入 __PKFX_QUALITY__，或谁调过 setQuality）：
+       是 → **不许自动降档**。老师 2026-12-08："画质调最高时 PK 的攻击特效频繁了会不显示…
+       我希望特效常驻" —— 原来这套自动降档一见 3 个长帧就把画质钉死在 low，
+       那一整局后面的攻击都只剩轻特效/数字，看起来就是"特效没了"。 */
+    var LOCKED = false;
+    var LOW_OK = 0;                       /* 独立打开时：降档后连续几次采样健康就回升 */
+    (function () {
+      var q = window.__PKFX_QUALITY__;
+      if (q === 'low' || q === 'off' || q === 'full') { QUALITY = q; LOCKED = true; }
+    })();
+    function setQuality(q) {
+      QUALITY = (q === 'low' || q === 'off') ? q : 'full';
+      LOCKED = true;                      /* 有人主动调过 = 以他为准，别自降 */
+      AUTO_LOW = false;
+      return QUALITY;
+    }
+    function quality() { return QUALITY; }
+    function autoLow() { return AUTO_LOW; }
+    function locked() { return LOCKED; }
+
+    var sampling = false;
+    function watchFrames() {
+      if (LOCKED || sampling || reduced()) return;      /* 画质是别人定的 → 只管播 */
+      if (QUALITY === 'off') return;
+      sampling = true;
+      var wasLow = (QUALITY === 'low');
+      var t0 = now(), last = t0, long = 0;
+      function tick() {
+        var t = now(), d = t - last;
+        last = t;
+        if (d > 34) long++;
+        if (t - t0 < 700) { raf(tick); return; }
+        sampling = false;
+        if (long >= 3) {
+          if (!wasLow) { QUALITY = 'low'; AUTO_LOW = true; LOW_OK = 0; }
+        } else if (wasLow && AUTO_LOW) {
+          if (++LOW_OK >= 3) { QUALITY = 'full'; AUTO_LOW = false; LOW_OK = 0; }
+        }
+      }
+      raf(tick);
+    }
+    function now() { try { return performance.now(); } catch (e) { return Date.now(); } }
+    function raf(fn) {
+      try { requestAnimationFrame(fn); } catch (e) { setTimeout(fn, 16); }
+    }
+
     function reduced() {
+      /* 🖥 墙可以覆盖系统偏好（2026-12-09）：教室一体机 / 浏览器把「减少动画」打开时
+         （老师常常是误开的），这里命中就直接 return —— 枪 / 弓箭 / 砍刀的攻击动效、
+         血条受伤动效会整段不播，看起来就是「特效全没了」，而且调设置怎么都不回来。
+         墙按自己的「动效」档注入 window.PKFX_FORCE_ANIM：
+           true  → 忽略系统偏好，照常播（本工具的「动效」设置为准）
+           false → 听系统的（老师的「动效」= 关闭 时走这条）
+           不设   → 保持原行为，听系统的 */
+      if (window.PKFX_FORCE_ANIM) return false;
       return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     }
 
@@ -2502,12 +2613,67 @@ html[data-motion="off"] .pkv-fx{display:none;}
       return WEAPONS[Math.floor(Math.random() * WEAPONS.length)];
     }
 
+    /* ══ 🪶 降级攻击（画质 low）══
+       每个受害者只画两样：① 从攻击者射向目标的一条细光带 ② 目标处一个小闪点；
+       伤害数字和面板抖动保留（那是"看得懂发生了什么"的信息，不能省）。
+       刻意不做：碎裂纹、冲击环、屏幕红晕、多层残影、大面积 blur —— 这几样是帧率杀手。 */
+    function playLite(l, from, targets) {
+      var a = rectOf(from);
+      SFX.play('swing', 0.85);
+      for (var i = 0; i < targets.length; i++) {
+        (function (t, i) {
+          var b = downPoint(t);
+          if (!b.w) return;
+          var dx = b.cx - a.cx, dy = b.cy - a.cy;
+          var len = Math.max(60, Math.sqrt(dx * dx + dy * dy));
+          var ang = Math.atan2(dy, dx) * 180 / Math.PI;
+          var sEl = add(l, '', 'pkfx-lite-streak', 300 + i * 60);
+          sEl.style.left = a.cx + 'px';
+          sEl.style.top = a.cy + 'px';
+          sEl.style.width = len + 'px';
+          sEl.style.transform = 'rotate(' + ang + 'deg)';
+          sEl.style.animationDelay = (i * 55) + 'ms';
+          setTimeout(function () {
+            SFX.play('thud', 1);
+            var fl = add(l, '', 'pkfx-flash lite', 260);
+            fl.style.left = b.cx + 'px';
+            fl.style.top = b.cy + 'px';
+            if (t.text) {
+              var d = add(l, t.text, 'pkfx-dmg lite', 900);
+              d.style.left = b.cx + 'px';
+              d.style.top = b.cy + 'px';
+            }
+            shake(t.shake || t.el);
+          }, 130 + i * 55);
+        })(targets[i], i);
+      }
+    }
+
+    /* ══ 🚫 关掉特效（画质 off）══ 只留"谁掉了几滴血"这一条信息 */
+    function playOff(from, targets) {
+      for (var i = 0; i < targets.length; i++) {
+        (function (t) {
+          var b = downPoint(t);
+          if (!b.w) return;
+          if (t.text) {
+            var d = add(layer(), t.text, 'pkfx-dmg lite', 820);
+            d.style.left = b.cx + 'px';
+            d.style.top = b.cy + 'px';
+          }
+          shake(t.shake || t.el);
+        })(targets[i]);
+      }
+    }
+
     function flush() {
       var q = queue;
       queue = null;
       if (!q || !q.targets.length) return;
       var l = layer();
       PKFX.__lastWeapon = q.weapon;      /* 调试/验收用：这一下随机到了哪件武器 */
+      /* 🪶 画质档位：low / off 走降级动作（老师 2026-12-08："要降级的攻击动画"） */
+      if (QUALITY === 'off') { playOff(q.from, q.targets); return; }
+      if (QUALITY === 'low') { playLite(l, q.from, q.targets); return; }
       if (q.weapon === 'staff') playStaff(l, q.from, q.targets);
       else if (q.weapon === 'bow') playBow(l, q.from, q.targets);
       else if (q.weapon === 'gun') playGun(l, q.from, q.targets);
@@ -2528,6 +2694,7 @@ html[data-motion="off"] .pkv-fx{display:none;}
     function strike(fromEl, toEl, w, dmg, shakeEl) {
       if (!fromEl || !toEl || reduced()) return;
       var weapon = weaponOf(w);
+      watchFrames();          /* 自动降档：一套动作里数长帧 */
       var a = fromEl.getBoundingClientRect();
       if (!a.width || !toEl.getBoundingClientRect().width) return;
       /* 🎯 同一波沿用同一件武器：一波打 3 个人是 3 次 strike，每次都重新随机的话
@@ -2594,13 +2761,81 @@ html[data-motion="off"] .pkv-fx{display:none;}
 
     return {
       strike: strike, bar: bar, heal: heal, charge: charge, death: death,
+      setQuality: setQuality, quality: quality, autoLow: autoLow, locked: locked,
       shake: shake, reduced: reduced, setNote: setNote,
       sfx: SFX.play, sfxRender: SFX.render, sfxPcm: SFX.pcm, sfxNames: SFX.names,
-      /* 工具自己的 🔊 关了，引擎这套挥砍/雷击也要跟着哑 */
+      /* 本工具的 🔊 关掉时，引擎这套挥砍/雷击也要哑 */
       mute: SFX.setMuted
     };
   })();
 /* ===== PKFX:END ===== */
+
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
 </script>
 <!-- 网页顶栏：标题 + 三个页签 + 单元选择 + 功能面板入口，一条搞定 -->
 <div class="top-bar" id="topBar">
@@ -9989,9 +10224,19 @@ function saveUnits() { LS.set('units', selectedUnits); }
 
 /* ===== PKUNITS:HOST ===== */
 window.__pkUnits = {
+  seats: function () { return (typeof pkPlayers !== 'undefined' && pkPlayers) ? pkPlayers.length : 0; },
+  setSeats: function (n) {
+    n = Math.max(2, Math.min(4, parseInt(n, 10) || 2));
+    var btn = document.getElementById('pkAddPlayer');
+    var guard = 0;
+    while (btn && guard++ < 6 && pkPlayers.length < n) { try { btn.click(); } catch (e) { break; } }
+    return n;
+  },
   list: function () {
     return UNITS.map(function (u) {
-      return { key: u.key, label: (u.icon || '') + ' ' + u.name, pub: 'math', grade: '', book: '', unit: u.key };
+      /* 📌 墙上显示的短名：「第一单元 / 第二单元…」，不再显示题型名（除法/图形）——老师 2026-12-08｜
+         key 仍是 u.key：选择、下发、应用全靠它，短名只是摆给老师看的 */
+      return { key: u.key, label: (u.icon || '') + ' ' + u.name, pub: 'math', grade: '', book: '', unit: u.short || u.key };
     });
   },
   get: function () { return (selectedUnits || []).slice(); },
@@ -10447,7 +10692,7 @@ function render() {
   /* 配图放在题干上面：先看图再看字，符合读题习惯。
      p.after 是题干**下面**那块（统计表），不能走 hl()：属性里的数字会被包成 <b>。 */
   $('qtext').innerHTML = (p.figure ? p.figure : '') + hl(p.text) + (p.after ? p.after : '') +
-    (pkMode && p.noAnswer && p.steps[0] ? '<br><b>' + hl(p.steps[0].q) + '</b>' : '');
+    (pkMode && p.noAnswer && p.steps[0] && !stemDup(p) ? '<br><b>' + hl(p.steps[0].q) + '</b>' : '');
   renderFacts();
   renderPkRace();                 /* PK 显示竞速区，单人自动隐藏 */
   /* 错题重做：显示提示条，并藏掉「换一题」（否则会绕过重做把错题删掉） */
@@ -10723,7 +10968,8 @@ function renderSteps() {
 /* 底部导航：题目可以一直往下出，所以用「第 N 题 + 已完成」代替固定圆点 */
 function renderNav() {
   if (pkMode) {
-    $('navInfo').innerHTML = `第 <b>${pkRound + 1}</b> 题 · 一起抢答，比谁快`;
+    $('navInfo').innerHTML = `第 <b>${pkRound + 1}</b> 题 · `
+      + ((pkRace && pkRace.percard) ? '各答各的题，都答完才结算' : '一起抢答，比谁快');
     $('prevBtn').disabled = true;
     $('nextBtn').disabled = true;      /* PK 用下面的大按钮推进 */
     return;
@@ -11533,6 +11779,9 @@ $('emptyPick').addEventListener('click', () => {
 $('emptyAll').addEventListener('click', () => {
   selectedUnits = UNITS.map(u => u.key);
   saveUnits(); SFX.click(); buildSession(); renderAll();
+  /* PK 里点「全部单元，直接开始」= 真的想开打：进 PK 时题池还是空的（第 12838 行直接 return 了），
+     这里补一次开局，否则墙上「▶ 开始 PK」的自动步骤走完仍然停在"没题"的画面。 */
+  if (pkMode && !pkRace) { try { pkStartRound(); } catch (e) { } }
 });
 $('redoExit').addEventListener('click', () => { SFX.click(); exitRedo(); });
 
@@ -11830,7 +12079,15 @@ const PKV_GLYPH = { sword: '🗡️', bow: '🏹', staff: '🪄' };
 const PKV_LABEL = { sword: '小剑', bow: '弓箭', staff: '法杖' };
 
 function pkvMotionOn() { return document.documentElement.dataset.motion !== 'off'; }
-function pkvLowEnd() { return document.documentElement.dataset.perf === 'low'; }
+function pkvLowEnd() {
+  /* ⚠️ 2026-12-08 老师报「数学PK的PK攻击效果被清了」：这里原来读的是"渲染"偏好
+     （`data-perf`，而渲染默认是 smooth → perf='low'），于是 PK 的攻击特效被整段跳过 ——
+     在墙里打开时尤其明显：iframe 的 localStorage 是另一份，默认就是 smooth。
+     现在只认 PKFX 的画质（墙下发 __PKFX_QUALITY__：full / low / off），
+     low 交给引擎自己走"一条光带+闪点"的轻特效，off 才是真的不放。 */
+  var q = window.__PKFX_QUALITY__ || (window.PKFX && window.PKFX.quality ? window.PKFX.quality() : 'full');
+  return q === 'off';
+}
 function pkvWeaponOf(i) { return PKV_WEAPONS[((i | 0) % 3 + 3) % 3]; }
 function pkvGlyph(w) {
   return '<i class="pk-weapon">' + (PKV_GLYPH[typeof w === 'string' ? w : pkvWeaponOf(w)] || '🗡️') + '</i>';
@@ -11981,12 +12238,15 @@ function pkStrike(fromEl, toEl, w, dmg) {
    PK 里不再一步步引导——那是单人模式的活；这里条件一次全给。
    ========================================================= */
 const PK_MAX = 4;
-const PK_HP_MAX = 100;               /* 每人初始血量 */
+/* 🤝 合作赛（2026-12-08）：墙下发 __PK_HP_MAX__（数学 200）/ __PK_NAMES__（队名「甲＋乙」） */
+const PK_HP_MAX = (window.__PK_HP_MAX__ || 100);   /* 每人（合作赛时每队）初始血量 */
+function pkWho(i) { var a = window.__PK_NAMES__; return (a && a[i - 1]) ? a[i - 1] : ('玩家' + i); }
 const PK_HIT = 20;                   /* 答对一次，对每个没答对的人造成多少伤害 */
 const PK_DRAIN = 8;                  /* 吸血：出手的人自己回多少血（比伤害小得多，
                                         不然赢一把就把血打满了） */
 const PK_COLORS = ['#6B4CE6', '#FF6B9D', '#2ED573', '#FFA751'];
-let PK_LIMIT = 60;                   /* 每题限时（秒） */
+let PK_LIMIT = 60;                   /* 每题限时（秒）；🃏 每人一卡时改用下面这个 */
+const PK_PAD_LIMIT = 10;              /* 🃏 每张卡每道题自己的限时（秒） */
 let pkMode = false;
 let pkRound = 0;                     /* 已完成的题数 */
 let pkRace = null;                   /* 当前这一题的竞速状态 */
@@ -11996,12 +12256,12 @@ function pkNewStats() {
   return { hp: PK_HP_MAX, correct: 0, wrong: 0, dealt: 0, taken: 0, drained: 0 };
 }
 let pkPlayers = [
-  Object.assign({ name: '玩家1', w: 0 }, pkNewStats()),
-  Object.assign({ name: '玩家2', w: 1 }, pkNewStats())
+  Object.assign({ name: pkWho(1), w: 0 }, pkNewStats()),
+  Object.assign({ name: pkWho(2), w: 1 }, pkNewStats())
 ];
 function pkNewPlayer() {
   const i = pkPlayers.length;
-  return Object.assign({ name: '玩家' + (i + 1), w: i % PKV_WEAPONS.length }, pkNewStats());
+  return Object.assign({ name: pkWho(i + 1), w: i % PKV_WEAPONS.length }, pkNewStats());
 }
 function pkResetStats() {
   pkPlayers.forEach(p => Object.assign(p, pkNewStats()));
@@ -12035,7 +12295,20 @@ function buildPkOptions(problem) {
   const pool = shuffleAll([correct, ...wrongs.slice(0, 3)]);
   return { options: pool, answer: pool.indexOf(correct) };
 }
-/* ---------- 玩家格（每人一格：血条 + ABCD 四个键） ---------- */
+/* 🃏 每人一张卡（老师 2026-12-08：「数学的 PK 要一个玩家一张卡片、各做各的题目」）：
+   只要题池里还有题，就每人各发一道自己的题，共享题干整块收起。
+   ⚠️ 以前只有「概念」这一档这么打（pkConceptPool），现在所有单元都这样。 */
+function pkPerCardPool() {
+  try { return poolTemplates().length > 0; } catch (e) { return false; }
+}
+/* 题池全是概念题时，结算文案换成「各一题」那套说法（答案在各自卡里） */
+function pkConceptOnly() {
+  try {
+    const pool = poolTemplates();
+    return !!(pool.length && pool.every(t => t.unit === '概念'));
+  } catch (e) { return false; }
+}
+/* ---------- 玩家格（每人一格：血条 + ABCD 四个键；每人一卡时卡里塞自己的题） ---------- */
 function buildPkPads() {
   const wrap = $('pkPads');
   if (!wrap) return;
@@ -12047,14 +12320,21 @@ function buildPkPads() {
       <div class="pk-pad-head">
         <span class="pk-name" data-rename="${i}" title="点一下可以改名">${pkvGlyph(p.w)}${p.name}</span>
         <span class="pk-hp-num" id="pkHpNum${i}">${p.hp}</span>
+        <span class="pk-pad-timer" id="pkPadTimer${i}">${PK_PAD_LIMIT}s</span>
         ${pkPlayers.length > 2 ? `<button class="pk-del" data-del="${i}" title="移除这位玩家" aria-label="移除这位玩家">✕</button>` : ''}
       </div>
       <div class="pk-hp-track pkfx-bar"><i class="pk-hp-fill" id="pkHpFill${i}"
         style="width:${Math.max(0, p.hp) / PK_HP_MAX * 100}%"></i></div>
-      <div class="pk-keys">
+      ${(pkRace && pkRace.percard && pkRace.optsArr && pkRace.optsArr[i])
+        ? `<div class="pk-pad-q">${pkRace.qs[i].problem.text}</div>
+      <div class="pk-keys pk-pad-opts">
+        ${pkRace.optsArr[i].options.map((o, k) =>
+          `<button class="pk-key pk-pad-opt" data-p="${i}" data-k="${k}" aria-label="${p.name} 选 ${o}">${o}</button>`).join('')}
+      </div>`
+        : `<div class="pk-keys">
         ${LETTER.split('').map((L, k) =>
           `<button class="pk-key" data-p="${i}" data-k="${k}" aria-label="${p.name} 选 ${L}">${L}</button>`).join('')}
-      </div>
+      </div>`}
       <div class="pk-status" id="pkPadStatus${i}">准备…</div>
       <span class="pk-dmg" id="pkDmg${i}"></span>
       <span class="pk-heal" id="pkHeal${i}"></span>
@@ -12110,7 +12390,20 @@ function renamePkPlayer(i) {
 function addPkPlayer() {
   if (pkPlayers.length >= PK_MAX) return;
   pkPlayers.push(pkNewPlayer());
-  if (pkRace) pkRace.done.push(null);          /* 新玩家的作答位跟着补一个 */
+  if (pkRace) {
+    pkRace.done.push(null);                    /* 新玩家的作答位跟着补一个 */
+    /* 每人一卡：本题已经开播，新卡也要有自己那道题，不然卡里空着 */
+    if (pkRace.percard && pkRace.qs && pkRace.optsArr) {
+      const pool = poolTemplates();
+      if (pool.length) {
+        const qq = newQuestion(nextTemplate(pool));
+        questions.push(qq);
+        pkRace.qs.push(qq);
+        pkRace.optsArr.push(buildPkOptions(qq.problem));
+      }
+      if (pkRace.padEnds) pkRace.padEnds.push(Date.now() + PK_PAD_LIMIT * 1000);
+    }
+  }
   buildPkPads();
   renderPkBar();
   renderPkStatus();
@@ -12120,7 +12413,7 @@ function addPkPlayer() {
 function removePkPlayer(i) {
   if (pkPlayers.length <= 2) return;
   pkPlayers.splice(i, 1);
-  pkPlayers.forEach((p, k) => { if (/^玩家\d+$/.test(p.name)) p.name = '玩家' + (k + 1); });
+  pkPlayers.forEach((p, k) => { if (/^玩家\d+$/.test(p.name)) p.name = pkWho(k + 1); });
   if (pkRace) pkRace.done.splice(i, 1);        /* 对位删掉，别把别人的成绩错位 */
   buildPkPads();
   renderPkBar();
@@ -12149,6 +12442,19 @@ function pkStartRound() {
     resolved: false,
     tick: null
   };
+  /* 🃏 每人各一道自己的题（不再共用同一道） */
+  const _per = pkPerCardPool();
+  pkRace.percard = _per;
+  pkRace.conceptOnly = _per && pkConceptOnly();
+  if (_per) {
+    pkRace.qs = pkPlayers.map((pl, i) => {
+      if (i === 0) return q;
+      const qq = newQuestion(nextTemplate(pool));
+      questions.push(qq);
+      return qq;
+    });
+    pkRace.optsArr = pkRace.qs.map(qq => buildPkOptions(qq.problem));
+  }
   const box = $('pkResult');
   if (box) { box.classList.remove('on'); box.innerHTML = ''; }
   /* 上一题的掉血飘字和抖动痕迹清掉 */
@@ -12158,6 +12464,9 @@ function pkStartRound() {
     if (pad) pad.classList.remove('hit-shake');
   });
   render();
+  if (pkRace.percard) buildPkPads();      /* 每人一卡：把每人的题重画进各自卡里 */
+  document.getElementById('pkRace').classList.toggle('pk-percard', !!pkRace.percard);
+  document.body.classList.toggle('pk-percard-on', !!pkRace.percard);
   pkResetPads();
   pkCountdown();
 }
@@ -12170,7 +12479,10 @@ function pkCountdown() {
     toastMsg('开始！');
     pkRace.live = true;
     pkRace.startedAt = Date.now();
-    pkRace.endsAt = pkRace.startedAt + PK_LIMIT * 1000;
+    /* 🃏 每人一卡：每张卡自己的 10 秒；顶栏总倒计时已经藏掉，这里放远避免它抢先收官 */
+    pkRace.endsAt = pkRace.startedAt + 86400000;      /* ⚠️ 别删：endsAt=0 会让 pkTick 立刻收官 */
+    pkRace.padEnds = pkPlayers.map(() => Date.now() + PK_PAD_LIMIT * 1000);
+    pkPaintPadTimers();
     pkSetKeysEnabled(true);
     updatePkTimer(PK_LIMIT * 1000);
     renderPkStatus();
@@ -12180,9 +12492,43 @@ function pkCountdown() {
 }
 function pkTick() {
   if (!pkRace || pkRace.resolved) return;
+  pkPaintPadTimers();
+  if (pkRace.padEnds && pkRace.live) {
+    let just = false;
+    pkPlayers.forEach((p, i) => {
+      if (pkRace.done[i] || !pkRace.padEnds[i] || p.hp <= 0) return;
+      if (Date.now() >= pkRace.padEnds[i]) {
+        pkRace.done[i] = { ok: false, ms: PK_PAD_LIMIT * 1000, key: -1, timeout: 1 };
+        document.querySelectorAll(`.pk-key[data-p="${i}"]`).forEach(b => { b.disabled = true; });
+        just = true;
+      }
+    });
+    if (just) {
+      renderPkStatus(); pkPaintPadTimers();
+      if (pkRace.done.every(d => d)) { pkResolve(); return; }
+    }
+  }
   const left = Math.max(0, pkRace.endsAt - Date.now());
   updatePkTimer(left);
   if (left <= 0) pkResolve();
+}
+/* 🃏 把每张卡的剩余秒数画到卡头 */
+function pkPaintPadTimers() {
+  if (!pkRace) return;
+  pkPlayers.forEach((p, i) => {
+    const el = document.getElementById("pkPadTimer" + i);
+    if (!el) return;
+    const d = pkRace.done && pkRace.done[i];
+    if (!pkRace.padEnds || !pkRace.padEnds[i] || d || p.hp <= 0) {
+      el.classList.add("done"); el.classList.remove("warn");
+      el.textContent = d ? (d.ok ? "✓" : (d.timeout ? "超时" : "✗")) : "—";
+      return;
+    }
+    const left = Math.max(0, Math.ceil((pkRace.padEnds[i] - Date.now()) / 1000));
+    el.textContent = left + "s";
+    el.classList.toggle("warn", left <= 3);
+    el.classList.remove("done");
+  });
 }
 function updatePkTimer(leftMs) {
   const fill = $('pkRaceFill'), txt = $('pkRaceText'), bar = $('pkRaceTimer');
@@ -12195,7 +12541,9 @@ function pkAnswer(pi, keyIdx) {
   if (!pkRace || !pkRace.live || pkRace.resolved) return;
   if (pkRace.done[pi]) return;                     /* 每人每题只有一次机会，按下就定 */
   if (pkPlayers[pi] && pkPlayers[pi].hp <= 0) return;   /* 倒下的人不能再出手 */
-  const ok = keyIdx === pkRace.opts.answer;
+  /* 🃏 每人一卡：判的是**自己卡里那道题**的答案 */
+  const _opts = (pkRace.optsArr && pkRace.optsArr[pi]) ? pkRace.optsArr[pi] : pkRace.opts;
+  const ok = keyIdx === _opts.answer;
   pkRace.done[pi] = { ok, ms: Date.now() - pkRace.startedAt, key: keyIdx };
   /* 反馈必须先落在这一帧上，再谈别的 */
   const pad = $('pkPad' + pi);
@@ -12208,6 +12556,13 @@ function pkAnswer(pi, keyIdx) {
   document.querySelectorAll(`.pk-key[data-p="${pi}"]`).forEach(b => { b.disabled = true; });
   if (ok) SFX.correct(); else SFX.wrong();
   renderPkStatus();
+  if (pkRace.percard && typeof pkPaintPadTimers === 'function') pkPaintPadTimers();
+  /* 每人一卡不是抢答：各答各的，等**每个人都答完**（倒下的人算答完）才收官 */
+  if (pkRace.percard) {
+    const allDone = pkRace.done.every((d, i) => d || (pkPlayers[i] && pkPlayers[i].hp <= 0));
+    if (allDone) pkResolve();
+    return;
+  }
   /* 有人答对 = 本题结束，其余人没机会了（比谁快，慢一步就是慢一步） */
   if (ok) { toastMsg('⚡ ' + pkPlayers[pi].name + ' 抢到！'); pkResolve(); return; }
   if (pkRace.done.every(d => d)) pkResolve();      /* 都按完了（都答错），立刻收官，不用等满 */
@@ -12233,28 +12588,34 @@ function pkResolve() {
     else if (d) p.wrong += 1;
   });
   let heal = 0;
-  if (win) {
+  /* 每人一卡：每个答对的人都打其他人各一下（各自一题，可以多人同时答对） */
+  const attackers = pkRace.percard ? correctOnes.map(c => c.i) : (win ? [win.i] : []);
+  attackers.forEach(ai => {
     pkPlayers.forEach((p, j) => {
-      if (j === win.i) return;               /* 不打自己 */
+      if (j === ai) return;                  /* 不打自己 */
       hits[j] += PK_HIT;
-      from[j].push(win.i);
-      pkPlayers[win.i].dealt += PK_HIT;
+      from[j].push(ai);
+      pkPlayers[ai].dealt += PK_HIT;
     });
-    /* 吸血：回 PK_DRAIN 点，但不超过满血。伤血 20 vs 回血 8 —— 赢得快也补不满，
-       被压制的人还有翻回来的机会 */
-    const atk = pkPlayers[win.i];
-    heal = Math.max(0, Math.min(PK_DRAIN, PK_HP_MAX - atk.hp));
-    atk.hp += heal;
-    atk.drained += heal;
-  }
+  });
   pkRace.hits = hits;
   pkRace.from = from;
-  pkRace.heal = heal;
+  /* 1) 先扣血 */
   pkPlayers.forEach((p, i) => {
     if (!hits[i]) return;
     p.hp = Math.max(0, p.hp - hits[i]);
     p.taken += hits[i];
   });
+  /* 2) 后吸血（⚠️ 顺序不能反：概念题两人都答对会互相扣血，
+     先回血就是“满血回 0、然后净扣 20”，看上去像没吸血） */
+  attackers.forEach(ai => {
+    const atk = pkPlayers[ai];
+    const h = Math.max(0, Math.min(PK_DRAIN, PK_HP_MAX - atk.hp));
+    atk.hp += h;
+    atk.drained += h;
+    heal = Math.max(heal, h);
+  });
+  pkRace.heal = heal;
   /* 有人答对之后，本题对其他人就关门了：按键全部锁掉 */
   pkSetKeysEnabled(false);
 
@@ -12262,7 +12623,16 @@ function pkResolve() {
   renderPkStatus();
   renderPkDamage(hits, win ? win.i : -1, heal);
   /* 攻击特效：出手的是抢到的那位，挨打的一人一下，错开播免得叠成一团 */
-  if (win && !pkvLowEnd()) {
+  if (pkvLowEnd()) { /* 低画质：不放攻击特效 */ }
+  else if (pkRace.percard) {
+    attackers.forEach((ai, n) => {
+      const fromEl = $('pkPad' + ai);
+      pkPlayers.forEach((p, j) => {
+        if (!hits[j] || j === ai) return;
+        setTimeout(() => pkStrike(fromEl, $('pkPad' + j), pkPlayers[ai].w, PK_HIT), 90 * n + 70 * j);
+      });
+    });
+  } else if (win) {
     const fromEl = $('pkPad' + win.i);
     pkPlayers.forEach((p, j) => {
       if (!hits[j]) return;
@@ -12313,10 +12683,13 @@ function renderPkResult() {
   if (!box || !pkRace) return;
   const fastest = pkRace.fastest;
   const p = pkRace.q.problem, o = pkRace.opts, hits = pkRace.hits || [];
+  /* 每人一卡：共享的那道题只是第 1 位玩家的题，不再当全场的答案 */
+  const percard = !!pkRace.percard;
+  const conceptOnly = !!pkRace.conceptOnly;
   const rows = pkPlayers.map((pl, i) => {
     const d = pkRace.done[i];
     const dmg = hits[i] || 0;
-    let t = '没抢到', cls = 'miss';
+    let t = percard ? '没作答' : '没抢到', cls = 'miss';
     if (d && d.ok) { t = (d.ms / 1000).toFixed(1) + ' 秒 ✓'; cls = (i === fastest) ? 'fast' : 'hit'; }
     else if (d) { t = '答错 ✗'; }
     const hurt = dmg ? ` −${dmg}` : '';
@@ -12331,18 +12704,29 @@ function renderPkResult() {
   const nobody = !pkRace.done.some(d => d && d.ok);
   /* 右栏只有 300 来像素宽，所以答案单列一行、每人一行成绩，竖着排 */
   box.innerHTML = `
-    <div class="pk-res-head">本题答案：
-      <b>${LETTER[o.answer]}. ${o.options[o.answer]}${p.unit ? ' ' + p.unit : ''}</b>
+    <div class="pk-res-head">${percard ? (conceptOnly ? '本题每人各一题（答案见各自卡片）' : '每人一道自己的题（答案见各自卡片）') : '本题答案：'}
+      ${percard ? '' : `<b>${LETTER[o.answer]}. ${o.options[o.answer]}${p.unit ? ' ' + p.unit : ''}</b>`}
       <span class="pk-res-tip">${nobody ? '本题没人答对，谁也没打到谁'
         : '答对的打没答对的，每人 −' + PK_HIT + ' 血；自己吸回 +' + PK_DRAIN + ' 血'}</span>
     </div>
     <div class="pk-res-rows">${rows}</div>
-    <div class="pk-res-note">💡 ${p.wrongTip}</div>`;
+    <div class="pk-res-note">💡 ${percard ? '每人的题都不一样，讲解看各自卡片' : p.wrongTip}</div>`;
   box.classList.add('on');
   /* 选项行里把正确的那一项标绿 */
-  document.querySelectorAll('#pkOpts .pk-opt').forEach((el, i) => {
-    el.classList.toggle('correct', i === o.answer);
-  });
+  if (percard) {
+    /* 每人一卡：把每个人卡里「自己那道题」的正确项标绿 */
+    pkPlayers.forEach((pl, i) => {
+      const oo = pkRace.optsArr && pkRace.optsArr[i];
+      if (!oo) return;
+      document.querySelectorAll('#pkPad' + i + ' .pk-pad-opt').forEach((el, k) => {
+        el.classList.toggle('correct', k === oo.answer);
+      });
+    });
+  } else {
+    document.querySelectorAll('#pkOpts .pk-opt').forEach((el, i) => {
+      el.classList.toggle('correct', i === o.answer);
+    });
+  }
 }
 /* 本题结算完才允许翻页：没结算就翻页会跳过抢答。
    结算之后不用手动点 —— 倒计时到点自己走下一题，老师要讲可以按暂停。 */
@@ -12437,6 +12821,9 @@ const PK_Q_STEPS = ['q-xxl', 'q-xl', 'q-lg', 'q-md', '', 'q-dense', 'q-denser'];
 function pkFitQuestion() {
   const card = document.querySelector('.card.problem'), qt = $('qtext');
   if (!pkMode || !card || !qt) return;
+  /* 每人一卡模式：大题干卡整块隐藏了（题目在每张卡里），这里没事可做 ——
+     量一个 display:none 的盒子永远是「装不下」，会把字号一路压到最小档 */
+  if (!card.clientHeight) return;
   const all = ['q-xxl', 'q-xl', 'q-lg', 'q-md', 'q-dense', 'q-denser'];
   for (let i = 0; i < PK_Q_STEPS.length; i++) {
     all.forEach(c => card.classList.remove(c));
@@ -12503,13 +12890,13 @@ function renderPkStatus() {
     if (!d) {
       const waiting = pkRace && !pkRace.live && !pkRace.resolved;
       st.textContent = waiting ? '准备…'
-        : (pkRace && pkRace.resolved ? '没抢到' : '作答中…');
+        : (pkRace && pkRace.resolved ? (pkRace.percard ? '没作答' : '没抢到') : '作答中…');
       st.className = 'pk-status';
     } else if (d.ok) {
       st.textContent = (d.ms / 1000).toFixed(1) + ' 秒 ✓';
       st.className = 'pk-status ok';
     } else {
-      st.textContent = '答错了 ✗';
+      st.textContent = d.timeout ? '超时 ⏰' : '答错了 ✗';
       st.className = 'pk-status no';
     }
   });
@@ -12908,11 +13295,20 @@ function p2pBuildQuestions(unitKey, seed, n) {
   return out.length >= 3 ? out : null;
 }
 
+/* 🧩 概念题：题干和步骤问句是**同一句**（conceptProblem 里 text 与 steps[0].q 都取自 it.q），
+   noAnswer 题型下"再补一行问句"的规则会把同一句话画两遍 —— 这里判一下重。 */
+function stemDup(p) {
+  if (!p || !p.steps || !p.steps[0]) return false;
+  const a = String(p.steps[0].q == null ? '' : p.steps[0].q).replace(/\s+/g, '');
+  const b = String(p.text == null ? '' : p.text).replace(/\s+/g, '');
+  return !!a && a === b;
+}
+
 function p2pStemHtml(p) {
   let s = (p.figure ? p.figure : '') + hl(p.text) + (p.after ? p.after : '');
   /* 选择题/判断题的「问句」有时就在题干里（"……哪一种说明商试大了？"），
      再补一遍步骤问句就成了同一句话问两次。题干没把问题问出来的才补。 */
-  const sub = (p.noAnswer && p.steps[0]) ? hl(p.steps[0].q) : '';
+  const sub = (p.noAnswer && p.steps[0] && !stemDup(p)) ? hl(p.steps[0].q) : '';
   if (sub && !/[？?]\s*(<\/b>)?\s*$/.test(String(p.text).trim())) s += '<br><b>' + sub + '</b>';
   return s;
 }
@@ -13511,11 +13907,21 @@ renderWrongBadge();
       (document.head || document.documentElement).appendChild(st);
       document.documentElement.classList.add('pk-units-hidden');
     }
+    /* 人数：开局时跟着 pk-go 一起下发（老师 2026-12-08 反馈"前台没按人数分好"） */
+    var st0 = window.__PK_SEATS__;
+    if (st0 && api() && api().setSeats) { try { api().setSeats(st0); } catch (e) {} }
     window.addEventListener('message', function (ev) {
       var d = ev.data || {};
-      if (d.t === 'pk-go' && d.units && d.units.length && api()) {
-        try { api().set(d.units); } catch (e) {}
+      if (d.t !== 'pk-go') return;
+      if (d.seats && api() && api().setSeats) {
+        /* 多人界面是工具"进模式之后"才建的，这里盯 4 秒补几次（setSeats 是幂等的，只加不减） */
+        var want = d.seats, tries = 0;
+        (function tick() {
+          try { api().setSeats(want); } catch (e) { }
+          if (++tries < 10) setTimeout(tick, 400);
+        })();
       }
+      if (d.units && d.units.length && api()) { try { api().set(d.units); } catch (e) {} }
     });
   });
 })();

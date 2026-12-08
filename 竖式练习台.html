@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>✏️ 竖式练习台 · 四年级上册</title>
-<style>
+<style data-vphide="">
 *,*::before,*::after{box-sizing:border-box;}
 
 :root{
@@ -485,7 +485,28 @@ html[data-perf="low"] body{background-attachment:scroll;}
   .pkfx-bar.pkfx-hit, .pkfx-bar.pkfx-gain > i, .pkfx-hero.pkfx-dying, .pk-hit-shake { animation: none; }
   .pkfx-vignette { display: none; }
 }
+/* ---- 🪶 降级攻击（画质 = 低）----
+   只两层：一条细光带 + 一个小闪点。**不写 filter / blur / mix-blend 叠层**（那几样最贵），
+   动画也只有 opacity 一个属性，配合 transform 的 rotate（由 JS 内联给）。 */
+.pkfx-lite-streak { height: 6px; border-radius: 999px; pointer-events: none;
+  margin: -3px 0 0 0; transform-origin: 0 50%;
+  background: linear-gradient(90deg, rgba(255,255,255,0) 0%, rgba(255,255,255,.92) 52%, rgba(170,215,255,.35) 100%);
+  animation: pkfxLiteStreak .22s ease-out forwards; }
+@keyframes pkfxLiteStreak {
+  0% { opacity: 0; }
+  22% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.pkfx-flash.lite { --fw2: 120px; animation-duration: .22s; }
+.pkfx-dmg.lite { animation-duration: .8s; }
+
 /* ===== PKFX:END ===== */
+
+</style>
+
+<style>
+/* ⏱ 2026-12-09 老师：「倒计时限时也是不需要的」—— 竖式 PK 里每张卡自己答题，去掉全局剩余秒数 */
+#vpLeft{display:none !important}
 </style>
 </head>
 <body>
@@ -508,7 +529,68 @@ html[data-perf="low"] body{background-attachment:scroll;}
     var queue = null;         // 110ms 内的连续打击合成一次 —— 「大剑横扫全场」要一次算清几个人
     var WEAPONS = ['sword', 'staff', 'bow', 'gun'];
 
+    /* 🪶 画质档位（2026-12-08 老师："画质自动的时候卡顿了，画质降级，做降级的攻击动画"）
+       full = 原来那套完整动作；low = 一条光带 + 一个闪点（不开 blur / 碎裂纹 / 冲击环 / 屏幕红晕）；
+       off  = 只飘伤害数字 + 面板抖一下。
+       来源：墙注入 window.__PKFX_QUALITY__，或随时 PKFX.setQuality('low')。
+       另带"自动降档"：一套动作里连续 ≥3 个长帧（>34ms）→ 自动降到 low 并钉住（老师要的"画质自动"）。 */
+    var QUALITY = 'full';
+    var AUTO_LOW = false;
+    /* 🔒 画质是不是"别人定的"（墙注入 __PKFX_QUALITY__，或谁调过 setQuality）：
+       是 → **不许自动降档**。老师 2026-12-08："画质调最高时 PK 的攻击特效频繁了会不显示…
+       我希望特效常驻" —— 原来这套自动降档一见 3 个长帧就把画质钉死在 low，
+       那一整局后面的攻击都只剩轻特效/数字，看起来就是"特效没了"。 */
+    var LOCKED = false;
+    var LOW_OK = 0;                       /* 独立打开时：降档后连续几次采样健康就回升 */
+    (function () {
+      var q = window.__PKFX_QUALITY__;
+      if (q === 'low' || q === 'off' || q === 'full') { QUALITY = q; LOCKED = true; }
+    })();
+    function setQuality(q) {
+      QUALITY = (q === 'low' || q === 'off') ? q : 'full';
+      LOCKED = true;                      /* 有人主动调过 = 以他为准，别自降 */
+      AUTO_LOW = false;
+      return QUALITY;
+    }
+    function quality() { return QUALITY; }
+    function autoLow() { return AUTO_LOW; }
+    function locked() { return LOCKED; }
+
+    var sampling = false;
+    function watchFrames() {
+      if (LOCKED || sampling || reduced()) return;      /* 画质是别人定的 → 只管播 */
+      if (QUALITY === 'off') return;
+      sampling = true;
+      var wasLow = (QUALITY === 'low');
+      var t0 = now(), last = t0, long = 0;
+      function tick() {
+        var t = now(), d = t - last;
+        last = t;
+        if (d > 34) long++;
+        if (t - t0 < 700) { raf(tick); return; }
+        sampling = false;
+        if (long >= 3) {
+          if (!wasLow) { QUALITY = 'low'; AUTO_LOW = true; LOW_OK = 0; }
+        } else if (wasLow && AUTO_LOW) {
+          if (++LOW_OK >= 3) { QUALITY = 'full'; AUTO_LOW = false; LOW_OK = 0; }
+        }
+      }
+      raf(tick);
+    }
+    function now() { try { return performance.now(); } catch (e) { return Date.now(); } }
+    function raf(fn) {
+      try { requestAnimationFrame(fn); } catch (e) { setTimeout(fn, 16); }
+    }
+
     function reduced() {
+      /* 🖥 墙可以覆盖系统偏好（2026-12-09）：教室一体机 / 浏览器把「减少动画」打开时
+         （老师常常是误开的），这里命中就直接 return —— 枪 / 弓箭 / 砍刀的攻击动效、
+         血条受伤动效会整段不播，看起来就是「特效全没了」，而且调设置怎么都不回来。
+         墙按自己的「动效」档注入 window.PKFX_FORCE_ANIM：
+           true  → 忽略系统偏好，照常播（本工具的「动效」设置为准）
+           false → 听系统的（老师的「动效」= 关闭 时走这条）
+           不设   → 保持原行为，听系统的 */
+      if (window.PKFX_FORCE_ANIM) return false;
       return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     }
 
@@ -1297,12 +1379,67 @@ html[data-perf="low"] body{background-attachment:scroll;}
       return WEAPONS[Math.floor(Math.random() * WEAPONS.length)];
     }
 
+    /* ══ 🪶 降级攻击（画质 low）══
+       每个受害者只画两样：① 从攻击者射向目标的一条细光带 ② 目标处一个小闪点；
+       伤害数字和面板抖动保留（那是"看得懂发生了什么"的信息，不能省）。
+       刻意不做：碎裂纹、冲击环、屏幕红晕、多层残影、大面积 blur —— 这几样是帧率杀手。 */
+    function playLite(l, from, targets) {
+      var a = rectOf(from);
+      SFX.play('swing', 0.85);
+      for (var i = 0; i < targets.length; i++) {
+        (function (t, i) {
+          var b = downPoint(t);
+          if (!b.w) return;
+          var dx = b.cx - a.cx, dy = b.cy - a.cy;
+          var len = Math.max(60, Math.sqrt(dx * dx + dy * dy));
+          var ang = Math.atan2(dy, dx) * 180 / Math.PI;
+          var sEl = add(l, '', 'pkfx-lite-streak', 300 + i * 60);
+          sEl.style.left = a.cx + 'px';
+          sEl.style.top = a.cy + 'px';
+          sEl.style.width = len + 'px';
+          sEl.style.transform = 'rotate(' + ang + 'deg)';
+          sEl.style.animationDelay = (i * 55) + 'ms';
+          setTimeout(function () {
+            SFX.play('thud', 1);
+            var fl = add(l, '', 'pkfx-flash lite', 260);
+            fl.style.left = b.cx + 'px';
+            fl.style.top = b.cy + 'px';
+            if (t.text) {
+              var d = add(l, t.text, 'pkfx-dmg lite', 900);
+              d.style.left = b.cx + 'px';
+              d.style.top = b.cy + 'px';
+            }
+            shake(t.shake || t.el);
+          }, 130 + i * 55);
+        })(targets[i], i);
+      }
+    }
+
+    /* ══ 🚫 关掉特效（画质 off）══ 只留"谁掉了几滴血"这一条信息 */
+    function playOff(from, targets) {
+      for (var i = 0; i < targets.length; i++) {
+        (function (t) {
+          var b = downPoint(t);
+          if (!b.w) return;
+          if (t.text) {
+            var d = add(layer(), t.text, 'pkfx-dmg lite', 820);
+            d.style.left = b.cx + 'px';
+            d.style.top = b.cy + 'px';
+          }
+          shake(t.shake || t.el);
+        })(targets[i]);
+      }
+    }
+
     function flush() {
       var q = queue;
       queue = null;
       if (!q || !q.targets.length) return;
       var l = layer();
       PKFX.__lastWeapon = q.weapon;      /* 调试/验收用：这一下随机到了哪件武器 */
+      /* 🪶 画质档位：low / off 走降级动作（老师 2026-12-08："要降级的攻击动画"） */
+      if (QUALITY === 'off') { playOff(q.from, q.targets); return; }
+      if (QUALITY === 'low') { playLite(l, q.from, q.targets); return; }
       if (q.weapon === 'staff') playStaff(l, q.from, q.targets);
       else if (q.weapon === 'bow') playBow(l, q.from, q.targets);
       else if (q.weapon === 'gun') playGun(l, q.from, q.targets);
@@ -1323,6 +1460,7 @@ html[data-perf="low"] body{background-attachment:scroll;}
     function strike(fromEl, toEl, w, dmg, shakeEl) {
       if (!fromEl || !toEl || reduced()) return;
       var weapon = weaponOf(w);
+      watchFrames();          /* 自动降档：一套动作里数长帧 */
       var a = fromEl.getBoundingClientRect();
       if (!a.width || !toEl.getBoundingClientRect().width) return;
       /* 🎯 同一波沿用同一件武器：一波打 3 个人是 3 次 strike，每次都重新随机的话
@@ -1389,12 +1527,81 @@ html[data-perf="low"] body{background-attachment:scroll;}
 
     return {
       strike: strike, bar: bar, heal: heal, charge: charge, death: death,
+      setQuality: setQuality, quality: quality, autoLow: autoLow, locked: locked,
       shake: shake, reduced: reduced, setNote: setNote,
       sfx: SFX.play, sfxRender: SFX.render, sfxPcm: SFX.pcm, sfxNames: SFX.names,
+      /* 本工具的 🔊 关掉时，引擎这套挥砍/雷击也要哑 */
       mute: SFX.setMuted
     };
   })();
 /* ===== PKFX:END ===== */
+
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
+</script>
+<script>
+﻿
 </script>
 <div class="wrap">
 
@@ -2003,7 +2210,9 @@ function vertEnter() {
    面板渲染复用 gridHTML(p, st)，和单人页画法完全一致。
    ========================================================= */
 const VPK_MAX = 4;
-const VPK_HP = 100;           /* 每人初始血量 */
+/* 🤝 合作赛（2026-12-08）：墙下发 __PK_HP_MAX__（数学 200）/ __PK_NAMES__（队名） */
+const VPK_HP = (window.__PK_HP_MAX__ || 100);   /* 每人（合作赛时每队）初始血量 */
+function pkWho(i) { var a = window.__PK_NAMES__; return (a && a[i - 1]) ? a[i - 1] : ('玩家' + i); }
 const VPK_HIT = 20;           /* 填完一道竖式，对每个还站着的人造成多少伤害 */
 const VPK_MISS = 5;           /* 答错一次掉多少血（2026-12-07 老师：答错不能白答） */
 const VPK_TIME = 150;         /* 秒，保底用 */
@@ -2020,7 +2229,7 @@ function vPkDeal(pl) {
 }
 
 function vPkPlayer(i) {
-  return { name: '玩家' + (i + 1), p: null, st: null, hp: VPK_HP, done: 0,
+  return { name: pkWho(i + 1), p: null, st: null, hp: VPK_HP, done: 0,
            msg: '', ok: false, hitAt: 0 };
 }
 
