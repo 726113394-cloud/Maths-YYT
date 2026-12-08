@@ -225,10 +225,41 @@ body{
 
 /* 顶栏钉在顶部，面板打开后被 scrollIntoView 滚上来时别藏在顶栏底下 */
 .unit-panel{scroll-margin-top:78px;}
+
+/* ===== 选择练习内容：弹窗 =====
+   原来 20 多个按钮平铺在页面上，挤成一片、看不清谁是谁。
+   现在一点开就是一张居中卡片，按「哪类题 → 哪几个单元 → 出题形式」三段往下走。 */
+.pick-mask{position:fixed;inset:0;z-index:770;background:rgba(58,44,88,.44);
+  opacity:0;pointer-events:none;transition:opacity .2s;}
+.pick-mask.on{opacity:1;pointer-events:auto;}
+body.pick-open{overflow:hidden;}
+.pick-h{font-size:17px;font-weight:900;color:var(--ink-2);}
+.unit-panel-x{flex:none;width:34px;height:34px;border:none;border-radius:10px;
+  background:#F4F0FF;color:#8B7FD0;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;}
+.pick-sec{margin-bottom:14px;}
+.pick-sec-h{display:flex;align-items:baseline;gap:8px;font-size:14px;font-weight:900;
+  color:var(--ink-2);margin-bottom:9px;}
+.pick-sub{font-size:11.5px;font-weight:700;color:var(--muted);}
+.pick-foot{display:flex;justify-content:flex-end;margin-top:6px;}
+.pick-go{min-height:48px;padding:10px 26px;border:none;border-radius:14px;
+  font-family:inherit;font-size:15px;font-weight:900;cursor:pointer;
+  background:linear-gradient(135deg,var(--purple-2),var(--purple));color:#fff;
+  box-shadow:0 4px 0 var(--purple-deep);transition:transform .14s;}
+.pick-go:active{transform:translateY(2px);box-shadow:0 2px 0 var(--purple-deep);}
+@keyframes pickIn{0%{opacity:0;transform:translate(-50%,-46%) scale(.97);}
+  100%{opacity:1;transform:translate(-50%,-50%) scale(1);}}
+
 body[data-pk="1"] .unit-panel{display:none !important;}
-.unit-panel{display:none;padding:16px;margin-bottom:14px;background:#fff;
-  border-radius:20px;border:2.5px dashed #D8CEFF;
-  box-shadow:0 5px 0 rgba(124,92,255,.06),0 12px 26px rgba(124,92,255,.09);}
+.unit-panel{display:none;padding:18px 20px 16px;background:#fff;
+  border-radius:22px;border:2.5px dashed #D8CEFF;
+  box-shadow:0 18px 48px rgba(58,44,88,.28);}
+/* 弹窗形态：固定在视口中间，内容多了就在卡片里滚 */
+.unit-panel.open{
+  display:block;position:fixed;left:50%;top:50%;z-index:780;
+  transform:translate(-50%,-50%);width:min(780px,calc(100vw - 24px));
+  max-height:calc(100vh - 40px);overflow-y:auto;-webkit-overflow-scrolling:touch;
+  animation:pickIn .22s cubic-bezier(.3,1.2,.5,1);
+}
 .unit-panel.open{display:block;animation:fadeUp .22s ease;}
 .unit-panel-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
   font-size:14.5px;font-weight:900;color:var(--ink-2);margin-bottom:12px;}
@@ -2879,29 +2910,51 @@ try {
   </div>
 </div>
 
+
+<!-- 选择练习内容：弹窗分三层，一步选一样，别把 20 个按钮挤成一片 -->
+<div class="pick-mask" id="pickMask"></div>
+<div class="unit-panel" id="unitPanel" role="dialog" aria-modal="true" aria-label="选择练习内容">
+  <div class="unit-panel-head">
+    <span class="pick-h">📚 选择练习内容</span>
+    <span class="spacer"></span>
+    <button class="mini-btn" id="unitAll">全选</button>
+    <button class="mini-btn" id="unitNone">全部取消</button>
+    <button class="unit-panel-x" id="unitClose" aria-label="关闭">✕</button>
+  </div>
+
+  <div class="pick-sec">
+    <div class="pick-sec-h">① 练哪类题<span class="pick-sub">（想看哪类就留哪类，至少留一类）</span></div>
+    <div class="form-chips" id="blockChips"></div>
+  </div>
+
+  <div class="pick-sec">
+    <div class="pick-sec-h">② 练哪几个单元<span class="pick-sub">（可以多选；数字是当前板块下的题量）</span></div>
+    <div class="ugrp" id="ugrp"></div>
+    <div class="unit-chips" id="unitChips"></div>
+  </div>
+
+  <div class="pick-sec">
+    <div class="pick-sec-h">③ 出题形式</div>
+    <div class="form-row">
+      <span class="form-row-label">大题</span>
+      <div class="form-chips" id="formChips"></div>
+    </div>
+    <!-- 选了「概念」板块才出现：同一道概念题，练选择题还是填空题 -->
+    <div class="form-row shape-row" id="shapeRow" style="display:none">
+      <span class="form-row-label">概念题</span>
+      <div class="form-chips" id="shapeChips"></div>
+    </div>
+  </div>
+
+  <div class="unit-summary" id="unitSummary"></div>
+  <div class="pick-foot">
+    <button class="pick-go" id="pickGo">选好了，开始练</button>
+  </div>
+</div>
+
 <div class="wrap">
 
   <div id="page-practice">
-    <div class="unit-panel" id="unitPanel">
-      <div class="unit-panel-head">
-        <span>要练哪几个单元？可以多选</span>
-        <span class="spacer"></span>
-        <button class="mini-btn" id="unitAll">全选</button>
-        <button class="mini-btn" id="unitNone">全部取消</button>
-      </div>
-      <div class="form-row">
-        <span class="form-row-label">大题</span>
-        <div class="form-chips" id="formChips"></div>
-      </div>
-      <!-- 选了「概念 · 固定意义」才出现：同一道概念题，练选择题还是填空题 -->
-      <div class="form-row shape-row" id="shapeRow" style="display:none">
-        <span class="form-row-label">概念题</span>
-        <div class="form-chips" id="shapeChips"></div>
-      </div>
-      <div class="ugrp" id="ugrp"></div>
-      <div class="unit-chips" id="unitChips"></div>
-      <div class="unit-summary" id="unitSummary"></div>
-    </div>
     <div class="score-bar" id="scoreBar">
       <div class="score-item">
         <span class="score-icon">⭐</span>
@@ -10040,6 +10093,176 @@ CONCEPT_BANK.forEach(it => {
 });
 
 /* =========================================================
+   六个板块（按「题型」分，不按课本章元分）
+   老师 2026-12-09：「概念练习做成独立板块，思维练习更多是应用题，
+   其他题型要分离出来做独立板块」。
+   一个模板同时属于一个「课本单元」和一个「板块」：单元决定考什么知识点，
+   板块决定这是什么题型 —— 所以「除法的计算」和「除法的应用题」能分开练。
+   ========================================================= */
+const BLOCKS = [
+  { key: 'concept', name: '概念', sub: '定义 · 规则 · 进率', icon: '📖' },
+  { key: 'calc',    name: '计算', sub: '口算 · 竖式 · 脱式 · 简便', icon: '➗' },
+  { key: 'applied', name: '应用', sub: '应用题 · 归一归总 · 审题', icon: '🧠' },
+  { key: 'shape',   name: '图形', sub: '三角形 · 四边形 · 周长 · 方位', icon: '📐' },
+  { key: 'stats',   name: '统计与平均数', sub: '平均数 · 统计图表', icon: '📊' },
+  { key: 'explore', name: '探索与规律', sub: '植树 · 找规律 · 数字谜', icon: '🧩' }
+];
+const BLOCK_MAP = {};
+BLOCKS.forEach(b => { BLOCK_MAP[b.key] = b; });
+const BLOCK_KEYS = BLOCKS.map(b => b.key);
+
+/* 「单元|知识点」→ 板块。逐个点过一遍，别用关键字猜：
+   判断题·图形特征 是「定义」要进概念，而 选择题·内角和 是几何计算要留图形。 */
+const BLOCK_OF = {
+  '度量衡|单位换算': 'calc',
+  '度量衡|古代度量衡': 'applied',
+  '度量衡|升和毫升': 'applied',
+  '度量衡|成语里的古代单位': 'concept',
+  '度量衡|选择题·单位换算': 'calc',
+  '度量衡|判断题·古代单位': 'concept',
+
+  '除法|商的位数': 'concept',
+  '除法|调商': 'calc',
+  '除法|商不变规律': 'concept',
+  '除法|商的变化规律': 'concept',
+  '除法|进一法': 'applied',
+  '除法|归一问题': 'applied',
+  '除法|归总问题': 'applied',
+  '除法|去尾法': 'applied',
+  '除法|运算顺序': 'calc',
+  '除法|简便计算': 'calc',
+  '除法|审题·多余条件': 'applied',
+  '除法|审题·补充条件': 'applied',
+  '除法|错中求解·除数看错': 'calc',
+  '除法|除法验算': 'calc',
+  '除法|看作25试商': 'calc',
+  '除法|口算除法': 'calc',
+  '除法|竖式试商': 'calc',
+  '除法|竖式填空': 'calc',
+  '除法|分类讨论·商的位数': 'concept',
+  '除法|竖式里的数表示什么': 'concept',
+  '除法|脱式运算顺序': 'calc',
+  '除法|选择题·试商辨析': 'concept',
+  '除法|判断题·试商': 'concept',
+
+  '图形|三角形内角和': 'shape',
+  '图形|等腰三角形': 'shape',
+  '图形|三角形的外角': 'shape',
+  '图形|等边三角形求角': 'shape',
+  '图形|求内角·按角分类': 'shape',
+  '图形|选择题·内角和': 'shape',
+  '图形|三边关系': 'shape',
+  '图形|多边形内角和': 'shape',
+  '图形|等腰梯形': 'shape',
+  '图形|分类讨论·等腰三角形': 'shape',
+  '图形|分类讨论·两边定腰': 'shape',
+  '图形|平行四边形的对边': 'shape',
+  '图形|组合图形拼组': 'shape',
+  '图形|选择题·三边关系': 'shape',
+  '图形|判断题·图形特征': 'concept',
+
+  '周长|长方形周长': 'shape',
+  '周长|周长逆运算': 'shape',
+  '周长|剪拼求周长': 'shape',
+  '周长|周长相等': 'shape',
+  '周长|和倍问题': 'applied',
+  '周长|单位换算陷阱': 'calc',
+  '周长|等腰三角形周长': 'shape',
+  '周长|错中求解·漏括号': 'calc',
+  '周长|选择题·剪拼辨析': 'shape',
+  '周长|判断题·周长': 'concept',
+
+  '大数|大数改写': 'calc',
+  '大数|求近似数': 'calc',
+  '大数|计数单位': 'concept',
+  '大数|倒推还原': 'calc',
+  '大数|分类讨论·近似数反推': 'calc',
+  '大数|数的组成': 'concept',
+  '大数|数的大小比较': 'calc',
+  '大数|计算器的连续运算': 'calc',
+  '大数|编学号·数字编码': 'applied',
+  '大数|读数里的零': 'concept',
+  '大数|选择题·近似数': 'calc',
+  '大数|判断题·改写与近似数': 'concept',
+
+  '平均数|求平均数': 'stats',
+  '平均数|平均数（分段）': 'stats',
+  '平均数|平均数逆向': 'stats',
+  '平均数|连续自然数': 'stats',
+  '平均数|平均数的变化': 'stats',
+  '平均数|错中求解·看错数': 'stats',
+  '平均数|去掉最高最低分': 'stats',
+  '平均数|统计图读图': 'stats',
+  '平均数|统计表填空': 'stats',
+  '平均数|条形统计图制图': 'stats',
+  '平均数|往返平均速度': 'stats',
+  '平均数|平均数·改一个数': 'stats',
+  '平均数|选择题·平均数辨析': 'stats',
+  '平均数|判断题·平均数': 'concept',
+
+  '探索|植树问题': 'explore',
+  '探索|封闭图形植树': 'explore',
+  '探索|锯木头': 'explore',
+  '探索|找规律': 'explore',
+  '探索|间隔与数量': 'explore',
+  '探索|搭配问题': 'explore',
+  '探索|分类讨论·两端都不种': 'explore',
+  '探索|审题·多余条件': 'applied',
+  '探索|上楼梯': 'explore',
+  '探索|跨栏跑·两头都算': 'explore',
+  '探索|两旁都算': 'explore',
+  '探索|找规律填数': 'explore',
+  '探索|选择题·植树辨析': 'explore',
+  '探索|判断题·间隔': 'concept',
+
+  '拓展|指南针与钟面方位': 'shape',
+  '拓展|假期实践·时间推算': 'applied',
+  '拓展|选择题·方向辨析': 'shape',
+  '拓展|判断题·方向': 'shape',
+  '拓展|选择题·钟点找方向': 'shape',
+  '拓展|选择题·转向后的方向': 'shape',
+  '拓展|选择题·太阳辨方向': 'shape',
+
+  '几何|方格纸画图形': 'shape',
+  '几何|等腰三角形·等分角': 'shape',
+  '几何|平行四边形的邻角': 'shape',
+  '几何|顶角与底角的倍数': 'shape',
+  '几何|数长方形': 'shape',
+  '几何|直角三角形的锐角': 'shape',
+  '几何|数三角形·组合图形': 'shape',
+  '几何|梯形的周长': 'shape',
+  '几何|等边三角形的周长': 'shape',
+  '几何|靠墙围栏': 'applied',
+  '几何|选择题·图形特征': 'concept',
+
+  '比大小|比较大小': 'calc',
+  '数字谜|数字谜·数的组成': 'explore',
+  '选条件|选条件再解答': 'applied'
+};
+
+/* 一块题属于哪个板块：概念单元整块是概念，其余查表，查不到按「计算」兜底 */
+function blockOf(t) {
+  if (t.unit === '概念') return 'concept';
+  return BLOCK_OF[t.unit + '|' + t.kp] || 'calc';
+}
+function blockName(k) { return (BLOCK_MAP[k] || {}).name || k; }
+
+/* 板块是多选；默认六个板块全开（老师只关心「想看哪类题」） */
+let blockSel = (function () {
+  try {
+    const raw = localStorage.getItem('math4a.blocks');
+    if (raw) {
+      const arr = JSON.parse(raw);
+      const ok = BLOCK_KEYS.filter(k => arr.indexOf(k) >= 0);
+      if (ok.length) return ok;
+    }
+  } catch (e) {}
+  return BLOCK_KEYS.slice();
+})();
+function saveBlocks() { try { localStorage.setItem('math4a.blocks', JSON.stringify(blockSel)); } catch (e) {} }
+function blockOn(k) { return blockSel.indexOf(k) >= 0; }
+
+/* =========================================================
    出题：按所选单元取模板 → 轮转不扎堆 → 指纹去重
    ========================================================= */
 function poolTemplates() {
@@ -10049,7 +10272,8 @@ function poolTemplates() {
       sp.unit === t.unit && (sp.form || 'base') === formOf(t)));
   }
   if (selectedUnits.length === 0) return [];
-  return problemTemplates.filter(t => selectedUnits.indexOf(t.unit) >= 0 && formPicked(t));
+  return problemTemplates.filter(t => selectedUnits.indexOf(t.unit) >= 0 &&
+    blockOn(blockOf(t)) && formPicked(t));
 }
 /* 概念题不走「大题形式」筛选：它有自己的「选择 / 填空」形态开关，
    老师只勾了填空·解决问题，也不该让概念专项整块消失 */
@@ -10257,7 +10481,18 @@ const FORM_DEFS = [
 ];
 function formOf(t) { return t.form || 'base'; }
 function countByUnit(key) {
-  return problemTemplates.filter(t => t.unit === key && formPicked(t)).length;
+  return problemTemplates.filter(t => t.unit === key && blockOn(blockOf(t)) && formPicked(t)).length;
+}
+/* 某个单元里属于某板块的题数（选择器上按板块显示） */
+function countByUnitBlock(key, blk) {
+  return problemTemplates.filter(t => t.unit === key && blockOf(t) === blk && formPicked(t)).length;
+}
+/* 某个板块一共有多少类题（当前单元勾选范围内） */
+function countByBlock(blk) {
+  const inUnits = selectedUnits.length
+    ? problemTemplates.filter(t => selectedUnits.indexOf(t.unit) >= 0)
+    : problemTemplates;
+  return inUnits.filter(t => blockOf(t) === blk && formPicked(t)).length;
 }
 
 function renderFormChips() {
@@ -10289,6 +10524,55 @@ function renderFormChips() {
   });
 }
 
+/* 板块一换，原来的单元可能整块没题了 → 自动换成「有题的单元」，
+   并且把分组切到那一组，省得老师在一个空列表里找 */
+function fixSelectionAfterBlock() {
+  const alive = UNITS.filter(u => problemTemplates.some(t =>
+    t.unit === u.key && blockOn(blockOf(t)) && formPicked(t))).map(u => u.key);
+  const keep = selectedUnits.filter(k => alive.indexOf(k) >= 0);
+  if (keep.length) { selectedUnits = keep; saveUnits(); return; }
+  if (!alive.length) return;
+  selectedUnits = alive.slice();
+  saveUnits();
+  const first = UNIT_MAP[alive[0]];
+  if (first && unitGroup !== groupOf(first)) unitGroup = groupOf(first);
+}
+
+/* 板块 chips：六类题各一个方块，点一下开/关（至少留一类） */
+function renderBlockChips() {
+  const wrap = $('blockChips');
+  if (!wrap) return;
+  wrap.innerHTML = BLOCKS.map(b => {
+    const on = blockOn(b.key);
+    const cnt = countByBlock(b.key);
+    return `<button class="form-chip block-chip${on ? ' on' : ''}" data-block="${b.key}"
+      aria-pressed="${on}"><b>${b.icon} ${b.name}</b><span>${b.sub} · ${cnt} 类</span></button>`;
+  }).join('');
+  wrap.querySelectorAll('[data-block]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.block;
+      const at = blockSel.indexOf(k);
+      if (at >= 0) {
+        if (blockSel.length === 1) return;      /* 全关掉就没题了 */
+        blockSel.splice(at, 1);
+      } else {
+        blockSel.push(k);
+      }
+      blockSel = BLOCK_KEYS.filter(x => blockSel.indexOf(x) >= 0);
+      saveBlocks();
+      fixSelectionAfterBlock();
+      SFX.click();
+      renderBlockChips();
+      renderUnitChips();      /* 单元上的题量跟着板块变 */
+      renderShapeChips();
+      if (paperMode) exitPaper();
+      buildSession();
+      renderAll();
+      syncUnitUI();
+    });
+  });
+}
+
 /* 概念题形态开关：只在选中「概念 · 固定意义」时露面，免得平日干扰 */
 function renderShapeChips() {
   const row = $('shapeRow'), wrap = $('shapeChips');
@@ -10314,6 +10598,7 @@ function renderShapeChips() {
 
 function renderUnitChips() {
   renderUnitGroupTabs();
+  renderBlockChips();
   renderShapeChips();
   const wrap = $('unitChips');
   const list = UNITS.filter(u => groupOf(u) === unitGroup);
@@ -10372,11 +10657,13 @@ function syncUnitUI() {
     const joined = selectedUnits.map(k => UNIT_MAP[k].short || UNIT_MAP[k].name).join('、');
     label = joined.length <= 16 ? joined : `已选 ${total} 个单元`;
   }
-  /* 大题是多选的，标签上把选了几种说清楚 */
+  /* 标签先说「哪类题」，再说「哪些单元」：板块没全选时把板块名摆出来 */
+  const blkNames = BLOCKS.filter(b => blockOn(b.key)).map(b => b.name);
+  const blockTag = blockSel.length === BLOCK_KEYS.length ? '' : blkNames.join('+') + ' · ';
   const formNames = FORM_DEFS.filter(f => formSel.indexOf(f.key) >= 0).map(f => f.name);
   const formTag = formSel.length === FORM_KEYS.length ? '全部大题 · '
                 : (formSel.length === 1 ? formNames[0] + ' · ' : formSel.length + ' 种大题 · ');
-  $('unitLabel').textContent = formTag + label;
+  $('unitLabel').textContent = blockTag + formTag + label;
 
   document.querySelectorAll('#unitChips [data-unit]').forEach(btn => {
     const on = selectedUnits.indexOf(btn.dataset.unit) >= 0;
@@ -10394,7 +10681,7 @@ function syncUnitUI() {
     sum.innerHTML = `正在做整卷：<b>${paperMode.name}</b> · 共 <b>${paperMode.total}</b> 题（题目来自：${names}）`;
   } else if (total === 0) {
     sum.className = 'unit-summary warn';
-    sum.innerHTML = '还没有选单元。点上面的单元按钮选一个，就会出现题目啦（可以多选）。';
+    sum.innerHTML = '还没有选单元。点右上角「选择单元」打开选择器，②里挑几个单元（可以多选）就会有题了。';
   } else {
     sum.className = 'unit-summary';
     const kinds = poolTemplates().length;
@@ -10406,8 +10693,10 @@ function syncUnitUI() {
     const picked = ['core', 'concept', 'ext'].filter(g => grpNames[g]);
     const grpTag = picked.length === 1 ? GP_ONE[picked[0]]
       : '（' + picked.map(g => GP_TXT[g]).join(' + ') + '）';
+    const blkTag = blockSel.length === BLOCK_KEYS.length ? ''
+      : '　· 题型：<b>' + BLOCKS.filter(b => blockOn(b.key)).map(b => b.name).join('、') + '</b>';
     sum.innerHTML = `已选 <b>${total}</b> 个单元 · 共 <b>${kinds}</b> 类题目` + grpTag +
-      (total === UNITS.length ? '（全部单元）' : `：${names}`);
+      (total === UNITS.length ? '（全部单元）' : `：${names}`) + blkTag;
   }
 
   const noUnit = total === 0;
@@ -11749,7 +12038,11 @@ document.addEventListener('keydown', e => {
 /* ---- 单元面板 ---- */
 const unitPanel = $('unitPanel');
 function setUnitPanel(open) {
+  if (open) renderBlockChips();
   unitPanel.classList.toggle('open', open);
+  const mask = $('pickMask');
+  if (mask) mask.classList.toggle('on', open);
+  document.body.classList.toggle('pick-open', open);
   $('unitToggle').classList.toggle('open', open);
   $('unitToggle').setAttribute('aria-expanded', open ? 'true' : 'false');
 }
@@ -11761,6 +12054,15 @@ function toggleUnitPanel(force) {
   if (open) unitPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 $('unitToggle').addEventListener('click', () => { SFX.click(); toggleUnitPanel(); });
+(function bindPickClose() {
+  const x = $('unitClose'), mask = $('pickMask'), go = $('pickGo');
+  if (x) x.addEventListener('click', () => { SFX.click(); toggleUnitPanel(false); });
+  if (go) go.addEventListener('click', () => { SFX.click(); toggleUnitPanel(false); });
+  if (mask) mask.addEventListener('click', () => toggleUnitPanel(false));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && unitPanel.classList.contains('open')) toggleUnitPanel(false);
+  });
+})();
 $('unitAll').addEventListener('click', () => {
     if (paperMode) exitPaper();
   selectedUnits = UNITS.map(u => u.key);

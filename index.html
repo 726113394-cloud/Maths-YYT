@@ -912,10 +912,41 @@ body{
 
 /* 顶栏钉在顶部，面板打开后被 scrollIntoView 滚上来时别藏在顶栏底下 */
 .unit-panel{scroll-margin-top:78px;}
+
+/* ===== 选择练习内容：弹窗 =====
+   原来 20 多个按钮平铺在页面上，挤成一片、看不清谁是谁。
+   现在一点开就是一张居中卡片，按「哪类题 → 哪几个单元 → 出题形式」三段往下走。 */
+.pick-mask{position:fixed;inset:0;z-index:770;background:rgba(58,44,88,.44);
+  opacity:0;pointer-events:none;transition:opacity .2s;}
+.pick-mask.on{opacity:1;pointer-events:auto;}
+body.pick-open{overflow:hidden;}
+.pick-h{font-size:17px;font-weight:900;color:var(--ink-2);}
+.unit-panel-x{flex:none;width:34px;height:34px;border:none;border-radius:10px;
+  background:#F4F0FF;color:#8B7FD0;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;}
+.pick-sec{margin-bottom:14px;}
+.pick-sec-h{display:flex;align-items:baseline;gap:8px;font-size:14px;font-weight:900;
+  color:var(--ink-2);margin-bottom:9px;}
+.pick-sub{font-size:11.5px;font-weight:700;color:var(--muted);}
+.pick-foot{display:flex;justify-content:flex-end;margin-top:6px;}
+.pick-go{min-height:48px;padding:10px 26px;border:none;border-radius:14px;
+  font-family:inherit;font-size:15px;font-weight:900;cursor:pointer;
+  background:linear-gradient(135deg,var(--purple-2),var(--purple));color:#fff;
+  box-shadow:0 4px 0 var(--purple-deep);transition:transform .14s;}
+.pick-go:active{transform:translateY(2px);box-shadow:0 2px 0 var(--purple-deep);}
+@keyframes pickIn{0%{opacity:0;transform:translate(-50%,-46%) scale(.97);}
+  100%{opacity:1;transform:translate(-50%,-50%) scale(1);}}
+
 body[data-pk="1"] .unit-panel{display:none !important;}
-.unit-panel{display:none;padding:16px;margin-bottom:14px;background:#fff;
-  border-radius:20px;border:2.5px dashed #D8CEFF;
-  box-shadow:0 5px 0 rgba(124,92,255,.06),0 12px 26px rgba(124,92,255,.09);}
+.unit-panel{display:none;padding:18px 20px 16px;background:#fff;
+  border-radius:22px;border:2.5px dashed #D8CEFF;
+  box-shadow:0 18px 48px rgba(58,44,88,.28);}
+/* 弹窗形态：固定在视口中间，内容多了就在卡片里滚 */
+.unit-panel.open{
+  display:block;position:fixed;left:50%;top:50%;z-index:780;
+  transform:translate(-50%,-50%);width:min(780px,calc(100vw - 24px));
+  max-height:calc(100vh - 40px);overflow-y:auto;-webkit-overflow-scrolling:touch;
+  animation:pickIn .22s cubic-bezier(.3,1.2,.5,1);
+}
 .unit-panel.open{display:block;animation:fadeUp .22s ease;}
 .unit-panel-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;
   font-size:14.5px;font-weight:900;color:var(--ink-2);margin-bottom:12px;}
@@ -3566,29 +3597,51 @@ try {
   </div>
 </div>
 
+
+<!-- 选择练习内容：弹窗分三层，一步选一样，别把 20 个按钮挤成一片 -->
+<div class="pick-mask" id="pickMask"></div>
+<div class="unit-panel" id="unitPanel" role="dialog" aria-modal="true" aria-label="选择练习内容">
+  <div class="unit-panel-head">
+    <span class="pick-h">📚 选择练习内容</span>
+    <span class="spacer"></span>
+    <button class="mini-btn" id="unitAll">全选</button>
+    <button class="mini-btn" id="unitNone">全部取消</button>
+    <button class="unit-panel-x" id="unitClose" aria-label="关闭">✕</button>
+  </div>
+
+  <div class="pick-sec">
+    <div class="pick-sec-h">① 练哪类题<span class="pick-sub">（想看哪类就留哪类，至少留一类）</span></div>
+    <div class="form-chips" id="blockChips"></div>
+  </div>
+
+  <div class="pick-sec">
+    <div class="pick-sec-h">② 练哪几个单元<span class="pick-sub">（可以多选；数字是当前板块下的题量）</span></div>
+    <div class="ugrp" id="ugrp"></div>
+    <div class="unit-chips" id="unitChips"></div>
+  </div>
+
+  <div class="pick-sec">
+    <div class="pick-sec-h">③ 出题形式</div>
+    <div class="form-row">
+      <span class="form-row-label">大题</span>
+      <div class="form-chips" id="formChips"></div>
+    </div>
+    <!-- 选了「概念」板块才出现：同一道概念题，练选择题还是填空题 -->
+    <div class="form-row shape-row" id="shapeRow" style="display:none">
+      <span class="form-row-label">概念题</span>
+      <div class="form-chips" id="shapeChips"></div>
+    </div>
+  </div>
+
+  <div class="unit-summary" id="unitSummary"></div>
+  <div class="pick-foot">
+    <button class="pick-go" id="pickGo">选好了，开始练</button>
+  </div>
+</div>
+
 <div class="wrap">
 
   <div id="page-practice">
-    <div class="unit-panel" id="unitPanel">
-      <div class="unit-panel-head">
-        <span>要练哪几个单元？可以多选</span>
-        <span class="spacer"></span>
-        <button class="mini-btn" id="unitAll">全选</button>
-        <button class="mini-btn" id="unitNone">全部取消</button>
-      </div>
-      <div class="form-row">
-        <span class="form-row-label">大题</span>
-        <div class="form-chips" id="formChips"></div>
-      </div>
-      <!-- 选了「概念 · 固定意义」才出现：同一道概念题，练选择题还是填空题 -->
-      <div class="form-row shape-row" id="shapeRow" style="display:none">
-        <span class="form-row-label">概念题</span>
-        <div class="form-chips" id="shapeChips"></div>
-      </div>
-      <div class="ugrp" id="ugrp"></div>
-      <div class="unit-chips" id="unitChips"></div>
-      <div class="unit-summary" id="unitSummary"></div>
-    </div>
     <div class="score-bar" id="scoreBar">
       <div class="score-item">
         <span class="score-icon">⭐</span>
@@ -10727,6 +10780,176 @@ CONCEPT_BANK.forEach(it => {
 });
 
 /* =========================================================
+   六个板块（按「题型」分，不按课本章元分）
+   老师 2026-12-09：「概念练习做成独立板块，思维练习更多是应用题，
+   其他题型要分离出来做独立板块」。
+   一个模板同时属于一个「课本单元」和一个「板块」：单元决定考什么知识点，
+   板块决定这是什么题型 —— 所以「除法的计算」和「除法的应用题」能分开练。
+   ========================================================= */
+const BLOCKS = [
+  { key: 'concept', name: '概念', sub: '定义 · 规则 · 进率', icon: '📖' },
+  { key: 'calc',    name: '计算', sub: '口算 · 竖式 · 脱式 · 简便', icon: '➗' },
+  { key: 'applied', name: '应用', sub: '应用题 · 归一归总 · 审题', icon: '🧠' },
+  { key: 'shape',   name: '图形', sub: '三角形 · 四边形 · 周长 · 方位', icon: '📐' },
+  { key: 'stats',   name: '统计与平均数', sub: '平均数 · 统计图表', icon: '📊' },
+  { key: 'explore', name: '探索与规律', sub: '植树 · 找规律 · 数字谜', icon: '🧩' }
+];
+const BLOCK_MAP = {};
+BLOCKS.forEach(b => { BLOCK_MAP[b.key] = b; });
+const BLOCK_KEYS = BLOCKS.map(b => b.key);
+
+/* 「单元|知识点」→ 板块。逐个点过一遍，别用关键字猜：
+   判断题·图形特征 是「定义」要进概念，而 选择题·内角和 是几何计算要留图形。 */
+const BLOCK_OF = {
+  '度量衡|单位换算': 'calc',
+  '度量衡|古代度量衡': 'applied',
+  '度量衡|升和毫升': 'applied',
+  '度量衡|成语里的古代单位': 'concept',
+  '度量衡|选择题·单位换算': 'calc',
+  '度量衡|判断题·古代单位': 'concept',
+
+  '除法|商的位数': 'concept',
+  '除法|调商': 'calc',
+  '除法|商不变规律': 'concept',
+  '除法|商的变化规律': 'concept',
+  '除法|进一法': 'applied',
+  '除法|归一问题': 'applied',
+  '除法|归总问题': 'applied',
+  '除法|去尾法': 'applied',
+  '除法|运算顺序': 'calc',
+  '除法|简便计算': 'calc',
+  '除法|审题·多余条件': 'applied',
+  '除法|审题·补充条件': 'applied',
+  '除法|错中求解·除数看错': 'calc',
+  '除法|除法验算': 'calc',
+  '除法|看作25试商': 'calc',
+  '除法|口算除法': 'calc',
+  '除法|竖式试商': 'calc',
+  '除法|竖式填空': 'calc',
+  '除法|分类讨论·商的位数': 'concept',
+  '除法|竖式里的数表示什么': 'concept',
+  '除法|脱式运算顺序': 'calc',
+  '除法|选择题·试商辨析': 'concept',
+  '除法|判断题·试商': 'concept',
+
+  '图形|三角形内角和': 'shape',
+  '图形|等腰三角形': 'shape',
+  '图形|三角形的外角': 'shape',
+  '图形|等边三角形求角': 'shape',
+  '图形|求内角·按角分类': 'shape',
+  '图形|选择题·内角和': 'shape',
+  '图形|三边关系': 'shape',
+  '图形|多边形内角和': 'shape',
+  '图形|等腰梯形': 'shape',
+  '图形|分类讨论·等腰三角形': 'shape',
+  '图形|分类讨论·两边定腰': 'shape',
+  '图形|平行四边形的对边': 'shape',
+  '图形|组合图形拼组': 'shape',
+  '图形|选择题·三边关系': 'shape',
+  '图形|判断题·图形特征': 'concept',
+
+  '周长|长方形周长': 'shape',
+  '周长|周长逆运算': 'shape',
+  '周长|剪拼求周长': 'shape',
+  '周长|周长相等': 'shape',
+  '周长|和倍问题': 'applied',
+  '周长|单位换算陷阱': 'calc',
+  '周长|等腰三角形周长': 'shape',
+  '周长|错中求解·漏括号': 'calc',
+  '周长|选择题·剪拼辨析': 'shape',
+  '周长|判断题·周长': 'concept',
+
+  '大数|大数改写': 'calc',
+  '大数|求近似数': 'calc',
+  '大数|计数单位': 'concept',
+  '大数|倒推还原': 'calc',
+  '大数|分类讨论·近似数反推': 'calc',
+  '大数|数的组成': 'concept',
+  '大数|数的大小比较': 'calc',
+  '大数|计算器的连续运算': 'calc',
+  '大数|编学号·数字编码': 'applied',
+  '大数|读数里的零': 'concept',
+  '大数|选择题·近似数': 'calc',
+  '大数|判断题·改写与近似数': 'concept',
+
+  '平均数|求平均数': 'stats',
+  '平均数|平均数（分段）': 'stats',
+  '平均数|平均数逆向': 'stats',
+  '平均数|连续自然数': 'stats',
+  '平均数|平均数的变化': 'stats',
+  '平均数|错中求解·看错数': 'stats',
+  '平均数|去掉最高最低分': 'stats',
+  '平均数|统计图读图': 'stats',
+  '平均数|统计表填空': 'stats',
+  '平均数|条形统计图制图': 'stats',
+  '平均数|往返平均速度': 'stats',
+  '平均数|平均数·改一个数': 'stats',
+  '平均数|选择题·平均数辨析': 'stats',
+  '平均数|判断题·平均数': 'concept',
+
+  '探索|植树问题': 'explore',
+  '探索|封闭图形植树': 'explore',
+  '探索|锯木头': 'explore',
+  '探索|找规律': 'explore',
+  '探索|间隔与数量': 'explore',
+  '探索|搭配问题': 'explore',
+  '探索|分类讨论·两端都不种': 'explore',
+  '探索|审题·多余条件': 'applied',
+  '探索|上楼梯': 'explore',
+  '探索|跨栏跑·两头都算': 'explore',
+  '探索|两旁都算': 'explore',
+  '探索|找规律填数': 'explore',
+  '探索|选择题·植树辨析': 'explore',
+  '探索|判断题·间隔': 'concept',
+
+  '拓展|指南针与钟面方位': 'shape',
+  '拓展|假期实践·时间推算': 'applied',
+  '拓展|选择题·方向辨析': 'shape',
+  '拓展|判断题·方向': 'shape',
+  '拓展|选择题·钟点找方向': 'shape',
+  '拓展|选择题·转向后的方向': 'shape',
+  '拓展|选择题·太阳辨方向': 'shape',
+
+  '几何|方格纸画图形': 'shape',
+  '几何|等腰三角形·等分角': 'shape',
+  '几何|平行四边形的邻角': 'shape',
+  '几何|顶角与底角的倍数': 'shape',
+  '几何|数长方形': 'shape',
+  '几何|直角三角形的锐角': 'shape',
+  '几何|数三角形·组合图形': 'shape',
+  '几何|梯形的周长': 'shape',
+  '几何|等边三角形的周长': 'shape',
+  '几何|靠墙围栏': 'applied',
+  '几何|选择题·图形特征': 'concept',
+
+  '比大小|比较大小': 'calc',
+  '数字谜|数字谜·数的组成': 'explore',
+  '选条件|选条件再解答': 'applied'
+};
+
+/* 一块题属于哪个板块：概念单元整块是概念，其余查表，查不到按「计算」兜底 */
+function blockOf(t) {
+  if (t.unit === '概念') return 'concept';
+  return BLOCK_OF[t.unit + '|' + t.kp] || 'calc';
+}
+function blockName(k) { return (BLOCK_MAP[k] || {}).name || k; }
+
+/* 板块是多选；默认六个板块全开（老师只关心「想看哪类题」） */
+let blockSel = (function () {
+  try {
+    const raw = localStorage.getItem('math4a.blocks');
+    if (raw) {
+      const arr = JSON.parse(raw);
+      const ok = BLOCK_KEYS.filter(k => arr.indexOf(k) >= 0);
+      if (ok.length) return ok;
+    }
+  } catch (e) {}
+  return BLOCK_KEYS.slice();
+})();
+function saveBlocks() { try { localStorage.setItem('math4a.blocks', JSON.stringify(blockSel)); } catch (e) {} }
+function blockOn(k) { return blockSel.indexOf(k) >= 0; }
+
+/* =========================================================
    出题：按所选单元取模板 → 轮转不扎堆 → 指纹去重
    ========================================================= */
 function poolTemplates() {
@@ -10736,7 +10959,8 @@ function poolTemplates() {
       sp.unit === t.unit && (sp.form || 'base') === formOf(t)));
   }
   if (selectedUnits.length === 0) return [];
-  return problemTemplates.filter(t => selectedUnits.indexOf(t.unit) >= 0 && formPicked(t));
+  return problemTemplates.filter(t => selectedUnits.indexOf(t.unit) >= 0 &&
+    blockOn(blockOf(t)) && formPicked(t));
 }
 /* 概念题不走「大题形式」筛选：它有自己的「选择 / 填空」形态开关，
    老师只勾了填空·解决问题，也不该让概念专项整块消失 */
@@ -10944,7 +11168,18 @@ const FORM_DEFS = [
 ];
 function formOf(t) { return t.form || 'base'; }
 function countByUnit(key) {
-  return problemTemplates.filter(t => t.unit === key && formPicked(t)).length;
+  return problemTemplates.filter(t => t.unit === key && blockOn(blockOf(t)) && formPicked(t)).length;
+}
+/* 某个单元里属于某板块的题数（选择器上按板块显示） */
+function countByUnitBlock(key, blk) {
+  return problemTemplates.filter(t => t.unit === key && blockOf(t) === blk && formPicked(t)).length;
+}
+/* 某个板块一共有多少类题（当前单元勾选范围内） */
+function countByBlock(blk) {
+  const inUnits = selectedUnits.length
+    ? problemTemplates.filter(t => selectedUnits.indexOf(t.unit) >= 0)
+    : problemTemplates;
+  return inUnits.filter(t => blockOf(t) === blk && formPicked(t)).length;
 }
 
 function renderFormChips() {
@@ -10976,6 +11211,55 @@ function renderFormChips() {
   });
 }
 
+/* 板块一换，原来的单元可能整块没题了 → 自动换成「有题的单元」，
+   并且把分组切到那一组，省得老师在一个空列表里找 */
+function fixSelectionAfterBlock() {
+  const alive = UNITS.filter(u => problemTemplates.some(t =>
+    t.unit === u.key && blockOn(blockOf(t)) && formPicked(t))).map(u => u.key);
+  const keep = selectedUnits.filter(k => alive.indexOf(k) >= 0);
+  if (keep.length) { selectedUnits = keep; saveUnits(); return; }
+  if (!alive.length) return;
+  selectedUnits = alive.slice();
+  saveUnits();
+  const first = UNIT_MAP[alive[0]];
+  if (first && unitGroup !== groupOf(first)) unitGroup = groupOf(first);
+}
+
+/* 板块 chips：六类题各一个方块，点一下开/关（至少留一类） */
+function renderBlockChips() {
+  const wrap = $('blockChips');
+  if (!wrap) return;
+  wrap.innerHTML = BLOCKS.map(b => {
+    const on = blockOn(b.key);
+    const cnt = countByBlock(b.key);
+    return `<button class="form-chip block-chip${on ? ' on' : ''}" data-block="${b.key}"
+      aria-pressed="${on}"><b>${b.icon} ${b.name}</b><span>${b.sub} · ${cnt} 类</span></button>`;
+  }).join('');
+  wrap.querySelectorAll('[data-block]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.block;
+      const at = blockSel.indexOf(k);
+      if (at >= 0) {
+        if (blockSel.length === 1) return;      /* 全关掉就没题了 */
+        blockSel.splice(at, 1);
+      } else {
+        blockSel.push(k);
+      }
+      blockSel = BLOCK_KEYS.filter(x => blockSel.indexOf(x) >= 0);
+      saveBlocks();
+      fixSelectionAfterBlock();
+      SFX.click();
+      renderBlockChips();
+      renderUnitChips();      /* 单元上的题量跟着板块变 */
+      renderShapeChips();
+      if (paperMode) exitPaper();
+      buildSession();
+      renderAll();
+      syncUnitUI();
+    });
+  });
+}
+
 /* 概念题形态开关：只在选中「概念 · 固定意义」时露面，免得平日干扰 */
 function renderShapeChips() {
   const row = $('shapeRow'), wrap = $('shapeChips');
@@ -11001,6 +11285,7 @@ function renderShapeChips() {
 
 function renderUnitChips() {
   renderUnitGroupTabs();
+  renderBlockChips();
   renderShapeChips();
   const wrap = $('unitChips');
   const list = UNITS.filter(u => groupOf(u) === unitGroup);
@@ -11059,11 +11344,13 @@ function syncUnitUI() {
     const joined = selectedUnits.map(k => UNIT_MAP[k].short || UNIT_MAP[k].name).join('、');
     label = joined.length <= 16 ? joined : `已选 ${total} 个单元`;
   }
-  /* 大题是多选的，标签上把选了几种说清楚 */
+  /* 标签先说「哪类题」，再说「哪些单元」：板块没全选时把板块名摆出来 */
+  const blkNames = BLOCKS.filter(b => blockOn(b.key)).map(b => b.name);
+  const blockTag = blockSel.length === BLOCK_KEYS.length ? '' : blkNames.join('+') + ' · ';
   const formNames = FORM_DEFS.filter(f => formSel.indexOf(f.key) >= 0).map(f => f.name);
   const formTag = formSel.length === FORM_KEYS.length ? '全部大题 · '
                 : (formSel.length === 1 ? formNames[0] + ' · ' : formSel.length + ' 种大题 · ');
-  $('unitLabel').textContent = formTag + label;
+  $('unitLabel').textContent = blockTag + formTag + label;
 
   document.querySelectorAll('#unitChips [data-unit]').forEach(btn => {
     const on = selectedUnits.indexOf(btn.dataset.unit) >= 0;
@@ -11081,7 +11368,7 @@ function syncUnitUI() {
     sum.innerHTML = `正在做整卷：<b>${paperMode.name}</b> · 共 <b>${paperMode.total}</b> 题（题目来自：${names}）`;
   } else if (total === 0) {
     sum.className = 'unit-summary warn';
-    sum.innerHTML = '还没有选单元。点上面的单元按钮选一个，就会出现题目啦（可以多选）。';
+    sum.innerHTML = '还没有选单元。点右上角「选择单元」打开选择器，②里挑几个单元（可以多选）就会有题了。';
   } else {
     sum.className = 'unit-summary';
     const kinds = poolTemplates().length;
@@ -11093,8 +11380,10 @@ function syncUnitUI() {
     const picked = ['core', 'concept', 'ext'].filter(g => grpNames[g]);
     const grpTag = picked.length === 1 ? GP_ONE[picked[0]]
       : '（' + picked.map(g => GP_TXT[g]).join(' + ') + '）';
+    const blkTag = blockSel.length === BLOCK_KEYS.length ? ''
+      : '　· 题型：<b>' + BLOCKS.filter(b => blockOn(b.key)).map(b => b.name).join('、') + '</b>';
     sum.innerHTML = `已选 <b>${total}</b> 个单元 · 共 <b>${kinds}</b> 类题目` + grpTag +
-      (total === UNITS.length ? '（全部单元）' : `：${names}`);
+      (total === UNITS.length ? '（全部单元）' : `：${names}`) + blkTag;
   }
 
   const noUnit = total === 0;
@@ -12436,7 +12725,11 @@ document.addEventListener('keydown', e => {
 /* ---- 单元面板 ---- */
 const unitPanel = $('unitPanel');
 function setUnitPanel(open) {
+  if (open) renderBlockChips();
   unitPanel.classList.toggle('open', open);
+  const mask = $('pickMask');
+  if (mask) mask.classList.toggle('on', open);
+  document.body.classList.toggle('pick-open', open);
   $('unitToggle').classList.toggle('open', open);
   $('unitToggle').setAttribute('aria-expanded', open ? 'true' : 'false');
 }
@@ -12448,6 +12741,15 @@ function toggleUnitPanel(force) {
   if (open) unitPanel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
 }
 $('unitToggle').addEventListener('click', () => { SFX.click(); toggleUnitPanel(); });
+(function bindPickClose() {
+  const x = $('unitClose'), mask = $('pickMask'), go = $('pickGo');
+  if (x) x.addEventListener('click', () => { SFX.click(); toggleUnitPanel(false); });
+  if (go) go.addEventListener('click', () => { SFX.click(); toggleUnitPanel(false); });
+  if (mask) mask.addEventListener('click', () => toggleUnitPanel(false));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && unitPanel.classList.contains('open')) toggleUnitPanel(false);
+  });
+})();
 $('unitAll').addEventListener('click', () => {
     if (paperMode) exitPaper();
   selectedUnits = UNITS.map(u => u.key);
@@ -14798,6 +15100,18 @@ body.vpk .v-levels{margin-bottom:10px;}
 /* （样式与站台里的版本共用，改这里就等于改站台里的那份） */
 .v-levels{display:flex;gap:5px;padding:5px;margin-bottom:10px;background:#fff;
   border-radius:16px;border:2.5px solid #FFE3A8;box-shadow:0 4px 0 #FFE3A8;}
+/* 四种运算一排（各带小标题），下面再排这一运算的档位 */
+.v-ops{display:flex;gap:6px;padding:4px;margin-bottom:8px;border-radius:14px;
+  background:#F4F0FF;border:1.5px solid #E6DEFB;}
+.v-op{flex:1 1 0;min-width:0;min-height:52px;padding:6px 4px;border:none;border-radius:11px;
+  background:transparent;font-family:inherit;cursor:pointer;color:#8478BC;transition:.16s;}
+.v-op b{display:block;font-size:14px;font-weight:900;}
+.v-op span{display:block;font-size:10.5px;font-weight:800;opacity:.8;margin-top:1px;}
+.v-op:hover{background:#fff;color:var(--purple);}
+.v-op.on{background:linear-gradient(135deg,var(--purple-2),var(--purple));color:#fff;
+  box-shadow:0 3px 0 var(--purple-deep);}
+.v-lvs{display:flex;gap:6px;padding:4px;border-radius:14px;
+  background:#F4F0FF;border:1.5px solid #E6DEFB;}
 .v-lv{flex:1 1 0;min-width:0;min-height:44px;padding:6px 3px;border:none;
   border-radius:11px;background:transparent;font-family:inherit;cursor:pointer;
   font-size:13px;font-weight:800;color:#8B7FD0;line-height:1.25;transition:.18s;}
@@ -14814,6 +15128,10 @@ body.vpk .v-levels{margin-bottom:10px;}
 
 .v-problem .qtext{font-size:16.5px;}
 
+/* 加减乘只有 3~6 行，格子放大些，不然整块白框显得很空 */
+.vs.vs-col{--vc:38px;--vb:13px;--vr:44px;min-height:180px;align-content:center;}
+.vs.vs-col .vs-cell{font-size:22px;}
+@media (max-width:600px){ .vs.vs-col{--vc:31px;--vb:11px;--vr:38px;} .vs.vs-col .vs-cell{font-size:19px;} }
 .v-stage{background:#fff;border-radius:22px;padding:16px 8px;margin-bottom:10px;
   box-shadow:var(--shadow-2);overflow-x:auto;-webkit-overflow-scrolling:touch;}
 .vs{display:grid;justify-content:center;align-items:center;
@@ -16278,7 +16596,7 @@ html[data-perf="low"] body{background-attachment:scroll;}
     <button class="mini-btn" id="vRestart">↺ 重做本题</button>
   </div>
 
-  <p class="v-foot">口诀：试商 → 乘 → 减 → 比余数 → 落下一位，一遍一遍走，越走越顺。</p>
+  <p class="v-foot" id="vFoot">口诀：试商 → 乘 → 减 → 比余数 → 落下一位，一遍一遍走，越走越顺。</p>
 </div>
 
 <script>
@@ -16602,14 +16920,20 @@ function vertBuildSlots(p) {
 
 /* ---------- 新题 ---------- */
 function vertNewQuestion() {
-  const core = vertMakeProblem();
   vertNo++;
-  vertQ = {
-    a: core.a, b: core.b, q: core.q, r: core.r, model: core.model,
-    slots: [],
-    st: { idx: 0, filled: {}, tried: {}, wrongCount: 0, solved: false, fb: null, justFilled: -1 }
-  };
-  vertQ.slots = vertBuildSlots(vertQ);
+  const st0 = { idx: 0, filled: {}, tried: {}, wrongCount: 0, solved: false, fb: null, justFilled: -1 };
+  if (vertOp === 'div') {
+    const core = vertMakeProblem();
+    vertQ = {
+      op: 'div',
+      a: core.a, b: core.b, q: core.q, r: core.r, model: core.model,
+      slots: [], st: st0
+    };
+    vertQ.slots = vertBuildSlots(vertQ);
+  } else {
+    const core = vertMakeCol(vertOp, vertLevel);
+    vertQ = Object.assign({}, core, { st: st0 });
+  }
   vertRender();
 }
 
@@ -16623,7 +16947,197 @@ function vertRestart() {
 /* ---------- 渲染：竖式网格 ---------- */
 /* 把竖式渲染抽成纯函数：给一份 p/st，吐出列模板和格子 HTML。
    单人页和 PK 的每个玩家面板都调它，两边画法永远一致。 */
+/* =========================================================
+   竖式练习：四种运算（2026-12-09 老师要求）
+   原来只有「除数两位数」的除法。现在补上加法、减法、乘法：
+   加减是一~四位数，乘法是一位数×两/三位数、两位数×两/三位数。
+   除法那套（试商 → 乘 → 减 → 比余数 → 落下）原样不动；
+   加减乘走同一套「右对齐 + 横线 + 答案行」的列式，一步填一个数字。
+   ========================================================= */
+const VERT_OPS = [
+  { key: 'div', name: '除法', icon: '➗', sub: '试商 · 余数', levels: [
+    { key: 1, name: '商一位数', tag: '入门' },
+    { key: 2, name: '商两位数', tag: '熟练' },
+    { key: 3, name: '商三位数', tag: '挑战' }
+  ] },
+  { key: 'add', name: '加法', icon: '➕', sub: '进位', levels: [
+    { key: 1, name: '两位数 + 两位数', tag: '入门' },
+    { key: 2, name: '三位数 + 三位数', tag: '熟练' },
+    { key: 3, name: '四位数 + 四位数', tag: '挑战' }
+  ] },
+  { key: 'sub', name: '减法', icon: '➖', sub: '退位', levels: [
+    { key: 1, name: '两位数 − 两位数', tag: '入门' },
+    { key: 2, name: '三位数 − 三位数', tag: '熟练' },
+    { key: 3, name: '四位数 − 四位数', tag: '挑战' }
+  ] },
+  { key: 'mul', name: '乘法', icon: '✖️', sub: '分步积', levels: [
+    { key: 1, name: '一位数 × 两位数', tag: '入门' },
+    { key: 2, name: '一位数 × 三位数', tag: '熟练' },
+    { key: 3, name: '两位数 × 两位数', tag: '挑战' },
+    { key: 4, name: '两位数 × 三位数', tag: '高手' }
+  ] }
+];
+let vertOp = LS.get('vertOp', 'div');
+if (!VERT_OPS.some(o => o.key === vertOp)) vertOp = 'div';
+function vertOpDef() { return VERT_OPS.find(o => o.key === vertOp) || VERT_OPS[0]; }
+
+/* n 位随机数（首位不为 0） */
+function vertRandOf(n) {
+  let str = String(randInt(1, 9));
+  for (let i = 1; i < n; i++) str += String(randInt(0, 9));
+  return Number(str);
+}
+
+/* ---------- 加减乘：出一题（a、b 两条数 + 分步积） ---------- */
+function vertMakeCol(op, level) {
+  let a, b;
+  if (op === 'add' || op === 'sub') {
+    const n = level + 1;                    /* 1→两位 2→三位 3→四位 */
+    a = vertRandOf(n); b = vertRandOf(n);
+    if (op === 'sub' && a < b) { const t = a; a = b; b = t; }
+    if (op === 'sub' && a === b) a += randInt(1, 9);
+  } else if (level === 1) { a = randInt(2, 9); b = vertRandOf(2); }
+  else if (level === 2) { a = randInt(2, 9); b = vertRandOf(3); }
+  else if (level === 3) { a = vertRandOf(2); b = vertRandOf(2); }
+  else { a = vertRandOf(2); b = vertRandOf(3); }
+
+  /* 乘法：位数多的那个放上面当被乘数，下面那个按位拆开乘 */
+  let top = a, bottom = b;
+  if (op === 'mul' && String(bottom).length > String(top).length) { top = b; bottom = a; }
+  const ans = op === 'add' ? a + b : op === 'sub' ? a - b : a * b;
+  const p = {
+    op, a, b, top, bottom,
+    rows: [String(top), String(bottom)],
+    ans: String(ans),
+    partials: []
+  };
+  if (op === 'mul') {
+    /* 分步积：从下往右数第 i 位 × 上面的数，整体左移 i 位（竖式里就是错开写） */
+    const bs = String(bottom).split('').reverse();
+    bs.forEach((d, i) => {
+      const v = Number(d) * top;
+      if (Number(d) !== 0) p.partials.push({ v, off: i, digit: Number(d) });
+      else p.partials.push({ v, off: i, digit: 0 });
+    });
+    if (p.partials.length < 2) p.partials = [];
+  }
+  p.slots = vertColSlots(p);
+  return p;
+}
+
+/* ---------- 列式排布：画格子与出步骤共用一份，保证两边对得上 ---------- */
+function vertColPlan(p) {
+  const isMul = p.op === 'mul' && p.partials.length > 1;
+  const lines = [];                          /* { r, str, off, cls, blank } */
+  lines.push({ r: 1, str: String(p.top), off: 0, cls: 'is-num' });
+  lines.push({ r: 2, str: String(p.bottom), off: 0, cls: 'is-num is-prod' });
+  let r = 3;
+  if (isMul) {
+    p.partials.forEach((pt, i) => {
+      lines.push({
+        r: r++, str: String(pt.v), off: pt.off,
+        cls: 'is-ans' + (i === p.partials.length - 1 ? ' is-prod' : ''), blank: true
+      });
+    });
+  }
+  lines.push({ r: r, str: String(p.ans), off: 0, cls: 'is-ans', blank: true });
+  const W = Math.max(...lines.map(l => l.str.length + l.off));
+  return { lines, W, cols: W + 1, maxRow: r };
+}
+
+/* ---------- 加减乘：把每个待填数字变成一步 ---------- */
+function vertColSlots(p) {
+  const plan = vertColPlan(p);
+  const slots = [];
+  const sign = p.op === 'add' ? '+' : p.op === 'sub' ? '−' : '×';
+  const topS = String(p.top).split('').reverse();
+  const botS = String(p.bottom).split('').reverse();
+  const dig = (arr, i) => (i < arr.length ? Number(arr[i]) : 0);
+
+  const PLACE = ['个位', '十位', '百位', '千位', '万位', '十万位'];
+  const placeName = k => PLACE[k] || ('第 ' + (k + 1) + ' 位');
+  plan.lines.forEach(ln => {
+    if (!ln.blank) return;
+    const str = ln.str;
+    /* 从低位往高位填 */
+    for (let k = 0; k < str.length; k++) {
+      const d = str[str.length - 1 - k];           /* 这一位该填的数 */
+      const col = plan.cols - (str.length - 1 - k) - ln.off;
+      let ask, hint, ok;
+      if (p.op === 'add') {
+        const x = dig(topS, k), y = dig(botS, k);
+        const lower = (k > 0 ? dig(topS, k - 1) + dig(botS, k - 1) : 0);
+        const carry = lower >= 10 ? 1 : 0;
+        ask = `<b>${placeName(k)}</b>：<b>${x} + ${y}</b>${carry ? ` 再加上进上来的 <b>1</b>` : ''}，这一位写几？`;
+        hint = carry ? `先算 ${x} + ${y} = ${x + y}，加进位的 1 得 ${x + y + 1}；个位写 ${x + y + 1 === 10 ? 0 : (x + y + 1) % 10}，满十进 1。`
+                     : `算 ${x} + ${y} = ${x + y}${x + y >= 10 ? '，满十进 1，本位写 ' + (x + y) % 10 : ''}。`;
+        ok = `对！本位写 ${d}。`;
+      } else if (p.op === 'sub') {
+        const x = dig(topS, k), y = dig(botS, k);
+        ask = `<b>${placeName(k)}</b>：<b>${x} − ${y}</b>${x < y ? '（不够减，要向高一位借 1）' : ''}，这一位写几？`;
+        hint = x < y ? `${x} 减 ${y} 不够，向高一位借 1 当 10：${x + 10} − ${y} = ${x + 10 - y}。`
+                     : `够减：${x} − ${y} = ${x - y}。`;
+        ok = `对！本位写 ${d}。`;
+      } else if (ln.str === p.ans && p.partials.length > 1) {
+        ask = `把几个分步积加起来，<b>${placeName(k)}</b>写几？`;
+        hint = '同一位上的数相加，注意错位的地方空着就当 0。';
+        ok = `对！本位写 ${d}。`;
+      } else {
+        const pt = p.partials.find(q => String(q.v) === ln.str);
+        const bd = pt ? pt.digit : 0;
+        const x = dig(topS, k - ln.off);
+        ask = `用下面<b>${placeName(pt ? pt.digitLen || 0 : 0)}</b>上的 <b>${bd}</b> 去乘上面的 <b>${placeName(k - ln.off)}</b> <b>${x}</b>：<b>${bd} × ${x}</b>，这一位写几？`;
+        hint = `${bd} × ${x} = ${bd * x}${bd * x >= 10 ? '，满十进 1，本位写 ' + (bd * x) % 10 : ''}。`;
+        ok = `对！本位写 ${d}。`;
+      }
+      slots.push({
+        kind: 'col',
+        cells: [{ r: ln.r, c: col, d }],
+        ans: d,
+        opts: vertOpts(Number(d), [(Number(d) + 1) % 10, (Number(d) + 9) % 10,
+          (Number(d) + 2) % 10, (Number(d) + 8) % 10]),
+        ask, hint, ok
+      });
+    }
+  });
+  return slots;
+}
+
+/* ---------- 加减乘：画格子 ---------- */
+function vertColGrid(p, st) {
+  const plan = vertColPlan(p);
+  let html = '';
+  const cls0 = k => k;
+  /* 横线：除了第一行以外，每个「上面还有数」的行都要有边界，靠 CSS 的 is-prod 出线 */
+  plan.lines.forEach(ln => {
+    if (ln.blank) return;                 /* 答案行/分步积是让学生填的，别先印出来 */
+    const str = ln.str;
+    for (let i = 0; i < str.length; i++) {
+      const c = plan.cols - (str.length - 1 - i) - ln.off;
+      html += `<div class="vs-cell ${ln.cls}" style="grid-row:${ln.r};grid-column:${c}">${str[i]}</div>`;
+    }
+  });
+  /* 运算符放最后一行的左边 */
+  const sign = p.op === 'add' ? '+' : p.op === 'sub' ? '−' : '×';
+  html += `<div class="vs-cell is-op" style="grid-row:2;grid-column:1">${sign}</div>`;
+
+  /* 待填的格子：按步骤显示成闪烁的问号 */
+  if (st) {
+    p.slots.forEach((sl, si) => {
+      const c0 = sl.cells[0];
+      const done = si < st.idx;
+      const cur = si === st.idx;
+      const text = done ? c0.d : '';
+      const cls = 'vs-cell is-ans' + (done ? ' filled' : (cur ? ' blank qm lit' : ' blank qm'));
+      html += `<div class="${cls}" style="grid-row:${c0.r};grid-column:${c0.c}">${text}</div>`;
+    });
+  }
+  return { cols: `repeat(${plan.cols},var(--vc))`, html };
+}
+
 function gridHTML(p, st) {
+  /* 加减乘走列式；除法还是原来那套试商竖式 */
+  if (p && p.op && p.op !== 'div') return vertColGrid(p, st);
   const bStr = String(p.b);
   const m = bStr.length, n = p.model.n;
   const rounds = p.model.rounds;
@@ -16683,6 +17197,7 @@ function vertRenderGrid() {
   const grid = $('vGrid');
   if (!grid || !p) return;
   const g = gridHTML(p, st);
+  grid.classList.toggle('vs-col', !!(p.op && p.op !== 'div'));
   grid.style.gridTemplateColumns = g.cols;
   grid.innerHTML = g.html;
 }
@@ -16700,15 +17215,30 @@ function vertRenderCoach() {
   if (st.solved) {
     play.style.display = 'none';
     done.style.display = '';
-    const rem = p.r;
-    const check = rem
-      ? `验算：${p.b} × ${p.q} + ${rem} = ${p.a} ✔`
-      : `验算：${p.b} × ${p.q} = ${p.a} ✔`;
+    let big = '', check = '';
+    if (p.op === 'div' || !p.op) {
+      const rem = p.r;
+      check = rem
+        ? `验算：${p.b} × ${p.q} + ${rem} = ${p.a} ✔<br>有余数的除法，余数一定要比除数 ${p.b} 小。`
+        : `验算：${p.b} × ${p.q} = ${p.a} ✔`;
+      big = `${p.a} ÷ ${p.b} = <b>${p.q}</b>${rem ? ` …… <b>${rem}</b>` : ''}`;
+    } else if (p.op === 'add') {
+      big = `${p.top} + ${p.bottom} = <b>${p.ans}</b>`;
+      check = `验算：和 ${p.ans} 减去一个加数 ${p.bottom} = ${p.top} ✔<br>哪一位满十，就向前一位进 1。`;
+    } else if (p.op === 'sub') {
+      big = `${p.top} − ${p.bottom} = <b>${p.ans}</b>`;
+      check = `验算：差 ${p.ans} 加上减数 ${p.bottom} = ${p.top} ✔<br>哪一位不够减，就向高一位借 1 当 10。`;
+    } else {
+      big = `${p.top} × ${p.bottom} = <b>${p.ans}</b>`;
+      check = p.partials.length > 1
+        ? `验算：把几个分步积加起来正好是 ${p.ans} ✔<br>用下面哪一位去乘，积的末位就和那一位对齐。`
+        : `验算：按位相乘，满十进 1，最后结果 ${p.ans} ✔`;
+    }
     done.innerHTML = `
       <div class="v-done">
         <div class="v-done-h">✅ 竖式做完啦</div>
-        <div class="v-done-big">${p.a} ÷ ${p.b} = <b>${p.q}</b>${rem ? ` …… <b>${rem}</b>` : ''}</div>
-        <div class="v-done-check">${check}<br>有余数的除法，余数一定要比除数 ${p.b} 小。</div>
+        <div class="v-done-big">${big}</div>
+        <div class="v-done-check">${check}</div>
         ${st.wrongCount === 0
           ? '<div class="v-done-note">一次做对，这一套动作已经熟了 👍</div>'
           : `<div class="v-done-note">中间改过 ${st.wrongCount} 次，再做一遍就更稳了。</div>`}
@@ -16746,12 +17276,18 @@ function vertRender() {
   if (!vertQ) return;
   const p = vertQ, st = p.st;
   const t = $('vText'), c = $('vCounter'), tg = $('vTag');
-  if (tg) tg.textContent = '四上 · 除法竖式';
-  if (c) c.textContent = `第 ${vertNo} 题 · ${VERT_LEVELS.find(l => l.key === vertLevel).name}`;
+  const opDef = vertOpDef();
+  const lvDef = opDef.levels.find(l => l.key === vertLevel) || opDef.levels[0];
+  if (tg) tg.textContent = '四上 · ' + opDef.name + '竖式';
+  if (c) c.textContent = `第 ${vertNo} 题 · ${lvDef.name}`;
   if (t) {
+    const sign = p.op === 'add' ? '+' : p.op === 'sub' ? '−' : p.op === 'mul' ? '×' : '÷';
+    const eq = p.op === 'div'
+      ? `<b>${p.a} ÷ ${p.b}</b>`
+      : `<b>${p.top} ${sign} ${p.bottom}</b>`;
     t.innerHTML = st.solved
-      ? `用竖式计算 <b>${p.a} ÷ ${p.b}</b>，并验算。`
-      : `用竖式计算 <b>${p.a} ÷ ${p.b}</b>。跟着步骤填竖式。`;
+      ? `用竖式计算 ${eq}，并验算。`
+      : `用竖式计算 ${eq}。跟着步骤填竖式。`;
   }
   vertRenderGrid();
   vertRenderCoach();
@@ -16804,12 +17340,26 @@ function vertRenderStat() {
     `<span>同级还剩无数题，慢慢练</span>`;
 }
 
+const VERT_FOOT = {
+  div: '口诀：试商 → 乘 → 减 → 比余数 → 落下一位，一遍一遍走，越走越顺。',
+  add: '口诀：相同数位对齐，从个位加起，哪一位满十就向前一位进 1。',
+  sub: '口诀：相同数位对齐，从个位减起，哪一位不够减就向高一位借 1 当 10。',
+  mul: '口诀：先用下面一位去乘上面每一位，满十进 1；是几位数乘，就写几个分步积，最后错位相加。'
+};
 function vertRenderLevels() {
   const el = $('vLevels');
   if (!el) return;
-  el.innerHTML = VERT_LEVELS.map(l =>
-    `<button class="v-lv${l.key === vertLevel ? ' on' : ''}" data-vlv="${l.key}">
-       ${l.name}<b>${l.tag}</b></button>`).join('');
+  const foot = $('vFoot');
+  if (foot) foot.textContent = VERT_FOOT[vertOp] || VERT_FOOT.div;
+  const def = vertOpDef();
+  /* 运算一排 + 这一运算的档位一排：先选算什么，再选算多大 */
+  el.innerHTML =
+    '<div class="v-ops">' + VERT_OPS.map(o =>
+      `<button class="v-op${o.key === vertOp ? ' on' : ''}" data-vop="${o.key}">
+         <b>${o.icon} ${o.name}</b><span>${o.sub}</span></button>`).join('') + '</div>' +
+    '<div class="v-lvs">' + def.levels.map(l =>
+      `<button class="v-lv${l.key === vertLevel ? ' on' : ''}" data-vlv="${l.key}">
+         ${l.name}<b>${l.tag}</b></button>`).join('') + '</div>';
 }
 
 function vertEnter() {
@@ -17108,6 +17658,23 @@ function vPkToggle() {
 (function bindVertical() {
   const lv = $('vLevels');
   if (lv) lv.addEventListener('click', e => {
+    /* 换运算 */
+    const ob = e.target.closest('.v-op');
+    if (ob) {
+      const k = ob.dataset.vop;
+      if (k === vertOp) return;
+      vertOp = k;
+      LS.set('vertOp', vertOp);
+      /* 每种运算的档位不一样，切过去先落在它的入门档 */
+      const def = vertOpDef();
+      if (!def.levels.some(l => l.key === vertLevel)) vertLevel = def.levels[0].key;
+      LS.set('vertLevel', vertLevel);
+      SFX.click();
+      vertRenderLevels();
+      vertNo = 0;
+      vertNewQuestion();
+      return;
+    }
     const btn = e.target.closest('.v-lv');
     if (!btn) return;
     const k = +btn.dataset.vlv;

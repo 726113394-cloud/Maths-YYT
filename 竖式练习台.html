@@ -180,6 +180,18 @@ body.vpk .v-levels{margin-bottom:10px;}
 /* （样式与站台里的版本共用，改这里就等于改站台里的那份） */
 .v-levels{display:flex;gap:5px;padding:5px;margin-bottom:10px;background:#fff;
   border-radius:16px;border:2.5px solid #FFE3A8;box-shadow:0 4px 0 #FFE3A8;}
+/* 四种运算一排（各带小标题），下面再排这一运算的档位 */
+.v-ops{display:flex;gap:6px;padding:4px;margin-bottom:8px;border-radius:14px;
+  background:#F4F0FF;border:1.5px solid #E6DEFB;}
+.v-op{flex:1 1 0;min-width:0;min-height:52px;padding:6px 4px;border:none;border-radius:11px;
+  background:transparent;font-family:inherit;cursor:pointer;color:#8478BC;transition:.16s;}
+.v-op b{display:block;font-size:14px;font-weight:900;}
+.v-op span{display:block;font-size:10.5px;font-weight:800;opacity:.8;margin-top:1px;}
+.v-op:hover{background:#fff;color:var(--purple);}
+.v-op.on{background:linear-gradient(135deg,var(--purple-2),var(--purple));color:#fff;
+  box-shadow:0 3px 0 var(--purple-deep);}
+.v-lvs{display:flex;gap:6px;padding:4px;border-radius:14px;
+  background:#F4F0FF;border:1.5px solid #E6DEFB;}
 .v-lv{flex:1 1 0;min-width:0;min-height:44px;padding:6px 3px;border:none;
   border-radius:11px;background:transparent;font-family:inherit;cursor:pointer;
   font-size:13px;font-weight:800;color:#8B7FD0;line-height:1.25;transition:.18s;}
@@ -196,6 +208,10 @@ body.vpk .v-levels{margin-bottom:10px;}
 
 .v-problem .qtext{font-size:16.5px;}
 
+/* 加减乘只有 3~6 行，格子放大些，不然整块白框显得很空 */
+.vs.vs-col{--vc:38px;--vb:13px;--vr:44px;min-height:180px;align-content:center;}
+.vs.vs-col .vs-cell{font-size:22px;}
+@media (max-width:600px){ .vs.vs-col{--vc:31px;--vb:11px;--vr:38px;} .vs.vs-col .vs-cell{font-size:19px;} }
 .v-stage{background:#fff;border-radius:22px;padding:16px 8px;margin-bottom:10px;
   box-shadow:var(--shadow-2);overflow-x:auto;-webkit-overflow-scrolling:touch;}
 .vs{display:grid;justify-content:center;align-items:center;
@@ -1660,7 +1676,7 @@ html[data-perf="low"] body{background-attachment:scroll;}
     <button class="mini-btn" id="vRestart">↺ 重做本题</button>
   </div>
 
-  <p class="v-foot">口诀：试商 → 乘 → 减 → 比余数 → 落下一位，一遍一遍走，越走越顺。</p>
+  <p class="v-foot" id="vFoot">口诀：试商 → 乘 → 减 → 比余数 → 落下一位，一遍一遍走，越走越顺。</p>
 </div>
 
 <script>
@@ -1984,14 +2000,20 @@ function vertBuildSlots(p) {
 
 /* ---------- 新题 ---------- */
 function vertNewQuestion() {
-  const core = vertMakeProblem();
   vertNo++;
-  vertQ = {
-    a: core.a, b: core.b, q: core.q, r: core.r, model: core.model,
-    slots: [],
-    st: { idx: 0, filled: {}, tried: {}, wrongCount: 0, solved: false, fb: null, justFilled: -1 }
-  };
-  vertQ.slots = vertBuildSlots(vertQ);
+  const st0 = { idx: 0, filled: {}, tried: {}, wrongCount: 0, solved: false, fb: null, justFilled: -1 };
+  if (vertOp === 'div') {
+    const core = vertMakeProblem();
+    vertQ = {
+      op: 'div',
+      a: core.a, b: core.b, q: core.q, r: core.r, model: core.model,
+      slots: [], st: st0
+    };
+    vertQ.slots = vertBuildSlots(vertQ);
+  } else {
+    const core = vertMakeCol(vertOp, vertLevel);
+    vertQ = Object.assign({}, core, { st: st0 });
+  }
   vertRender();
 }
 
@@ -2005,7 +2027,197 @@ function vertRestart() {
 /* ---------- 渲染：竖式网格 ---------- */
 /* 把竖式渲染抽成纯函数：给一份 p/st，吐出列模板和格子 HTML。
    单人页和 PK 的每个玩家面板都调它，两边画法永远一致。 */
+/* =========================================================
+   竖式练习：四种运算（2026-12-09 老师要求）
+   原来只有「除数两位数」的除法。现在补上加法、减法、乘法：
+   加减是一~四位数，乘法是一位数×两/三位数、两位数×两/三位数。
+   除法那套（试商 → 乘 → 减 → 比余数 → 落下）原样不动；
+   加减乘走同一套「右对齐 + 横线 + 答案行」的列式，一步填一个数字。
+   ========================================================= */
+const VERT_OPS = [
+  { key: 'div', name: '除法', icon: '➗', sub: '试商 · 余数', levels: [
+    { key: 1, name: '商一位数', tag: '入门' },
+    { key: 2, name: '商两位数', tag: '熟练' },
+    { key: 3, name: '商三位数', tag: '挑战' }
+  ] },
+  { key: 'add', name: '加法', icon: '➕', sub: '进位', levels: [
+    { key: 1, name: '两位数 + 两位数', tag: '入门' },
+    { key: 2, name: '三位数 + 三位数', tag: '熟练' },
+    { key: 3, name: '四位数 + 四位数', tag: '挑战' }
+  ] },
+  { key: 'sub', name: '减法', icon: '➖', sub: '退位', levels: [
+    { key: 1, name: '两位数 − 两位数', tag: '入门' },
+    { key: 2, name: '三位数 − 三位数', tag: '熟练' },
+    { key: 3, name: '四位数 − 四位数', tag: '挑战' }
+  ] },
+  { key: 'mul', name: '乘法', icon: '✖️', sub: '分步积', levels: [
+    { key: 1, name: '一位数 × 两位数', tag: '入门' },
+    { key: 2, name: '一位数 × 三位数', tag: '熟练' },
+    { key: 3, name: '两位数 × 两位数', tag: '挑战' },
+    { key: 4, name: '两位数 × 三位数', tag: '高手' }
+  ] }
+];
+let vertOp = LS.get('vertOp', 'div');
+if (!VERT_OPS.some(o => o.key === vertOp)) vertOp = 'div';
+function vertOpDef() { return VERT_OPS.find(o => o.key === vertOp) || VERT_OPS[0]; }
+
+/* n 位随机数（首位不为 0） */
+function vertRandOf(n) {
+  let str = String(randInt(1, 9));
+  for (let i = 1; i < n; i++) str += String(randInt(0, 9));
+  return Number(str);
+}
+
+/* ---------- 加减乘：出一题（a、b 两条数 + 分步积） ---------- */
+function vertMakeCol(op, level) {
+  let a, b;
+  if (op === 'add' || op === 'sub') {
+    const n = level + 1;                    /* 1→两位 2→三位 3→四位 */
+    a = vertRandOf(n); b = vertRandOf(n);
+    if (op === 'sub' && a < b) { const t = a; a = b; b = t; }
+    if (op === 'sub' && a === b) a += randInt(1, 9);
+  } else if (level === 1) { a = randInt(2, 9); b = vertRandOf(2); }
+  else if (level === 2) { a = randInt(2, 9); b = vertRandOf(3); }
+  else if (level === 3) { a = vertRandOf(2); b = vertRandOf(2); }
+  else { a = vertRandOf(2); b = vertRandOf(3); }
+
+  /* 乘法：位数多的那个放上面当被乘数，下面那个按位拆开乘 */
+  let top = a, bottom = b;
+  if (op === 'mul' && String(bottom).length > String(top).length) { top = b; bottom = a; }
+  const ans = op === 'add' ? a + b : op === 'sub' ? a - b : a * b;
+  const p = {
+    op, a, b, top, bottom,
+    rows: [String(top), String(bottom)],
+    ans: String(ans),
+    partials: []
+  };
+  if (op === 'mul') {
+    /* 分步积：从下往右数第 i 位 × 上面的数，整体左移 i 位（竖式里就是错开写） */
+    const bs = String(bottom).split('').reverse();
+    bs.forEach((d, i) => {
+      const v = Number(d) * top;
+      if (Number(d) !== 0) p.partials.push({ v, off: i, digit: Number(d) });
+      else p.partials.push({ v, off: i, digit: 0 });
+    });
+    if (p.partials.length < 2) p.partials = [];
+  }
+  p.slots = vertColSlots(p);
+  return p;
+}
+
+/* ---------- 列式排布：画格子与出步骤共用一份，保证两边对得上 ---------- */
+function vertColPlan(p) {
+  const isMul = p.op === 'mul' && p.partials.length > 1;
+  const lines = [];                          /* { r, str, off, cls, blank } */
+  lines.push({ r: 1, str: String(p.top), off: 0, cls: 'is-num' });
+  lines.push({ r: 2, str: String(p.bottom), off: 0, cls: 'is-num is-prod' });
+  let r = 3;
+  if (isMul) {
+    p.partials.forEach((pt, i) => {
+      lines.push({
+        r: r++, str: String(pt.v), off: pt.off,
+        cls: 'is-ans' + (i === p.partials.length - 1 ? ' is-prod' : ''), blank: true
+      });
+    });
+  }
+  lines.push({ r: r, str: String(p.ans), off: 0, cls: 'is-ans', blank: true });
+  const W = Math.max(...lines.map(l => l.str.length + l.off));
+  return { lines, W, cols: W + 1, maxRow: r };
+}
+
+/* ---------- 加减乘：把每个待填数字变成一步 ---------- */
+function vertColSlots(p) {
+  const plan = vertColPlan(p);
+  const slots = [];
+  const sign = p.op === 'add' ? '+' : p.op === 'sub' ? '−' : '×';
+  const topS = String(p.top).split('').reverse();
+  const botS = String(p.bottom).split('').reverse();
+  const dig = (arr, i) => (i < arr.length ? Number(arr[i]) : 0);
+
+  const PLACE = ['个位', '十位', '百位', '千位', '万位', '十万位'];
+  const placeName = k => PLACE[k] || ('第 ' + (k + 1) + ' 位');
+  plan.lines.forEach(ln => {
+    if (!ln.blank) return;
+    const str = ln.str;
+    /* 从低位往高位填 */
+    for (let k = 0; k < str.length; k++) {
+      const d = str[str.length - 1 - k];           /* 这一位该填的数 */
+      const col = plan.cols - (str.length - 1 - k) - ln.off;
+      let ask, hint, ok;
+      if (p.op === 'add') {
+        const x = dig(topS, k), y = dig(botS, k);
+        const lower = (k > 0 ? dig(topS, k - 1) + dig(botS, k - 1) : 0);
+        const carry = lower >= 10 ? 1 : 0;
+        ask = `<b>${placeName(k)}</b>：<b>${x} + ${y}</b>${carry ? ` 再加上进上来的 <b>1</b>` : ''}，这一位写几？`;
+        hint = carry ? `先算 ${x} + ${y} = ${x + y}，加进位的 1 得 ${x + y + 1}；个位写 ${x + y + 1 === 10 ? 0 : (x + y + 1) % 10}，满十进 1。`
+                     : `算 ${x} + ${y} = ${x + y}${x + y >= 10 ? '，满十进 1，本位写 ' + (x + y) % 10 : ''}。`;
+        ok = `对！本位写 ${d}。`;
+      } else if (p.op === 'sub') {
+        const x = dig(topS, k), y = dig(botS, k);
+        ask = `<b>${placeName(k)}</b>：<b>${x} − ${y}</b>${x < y ? '（不够减，要向高一位借 1）' : ''}，这一位写几？`;
+        hint = x < y ? `${x} 减 ${y} 不够，向高一位借 1 当 10：${x + 10} − ${y} = ${x + 10 - y}。`
+                     : `够减：${x} − ${y} = ${x - y}。`;
+        ok = `对！本位写 ${d}。`;
+      } else if (ln.str === p.ans && p.partials.length > 1) {
+        ask = `把几个分步积加起来，<b>${placeName(k)}</b>写几？`;
+        hint = '同一位上的数相加，注意错位的地方空着就当 0。';
+        ok = `对！本位写 ${d}。`;
+      } else {
+        const pt = p.partials.find(q => String(q.v) === ln.str);
+        const bd = pt ? pt.digit : 0;
+        const x = dig(topS, k - ln.off);
+        ask = `用下面<b>${placeName(pt ? pt.digitLen || 0 : 0)}</b>上的 <b>${bd}</b> 去乘上面的 <b>${placeName(k - ln.off)}</b> <b>${x}</b>：<b>${bd} × ${x}</b>，这一位写几？`;
+        hint = `${bd} × ${x} = ${bd * x}${bd * x >= 10 ? '，满十进 1，本位写 ' + (bd * x) % 10 : ''}。`;
+        ok = `对！本位写 ${d}。`;
+      }
+      slots.push({
+        kind: 'col',
+        cells: [{ r: ln.r, c: col, d }],
+        ans: d,
+        opts: vertOpts(Number(d), [(Number(d) + 1) % 10, (Number(d) + 9) % 10,
+          (Number(d) + 2) % 10, (Number(d) + 8) % 10]),
+        ask, hint, ok
+      });
+    }
+  });
+  return slots;
+}
+
+/* ---------- 加减乘：画格子 ---------- */
+function vertColGrid(p, st) {
+  const plan = vertColPlan(p);
+  let html = '';
+  const cls0 = k => k;
+  /* 横线：除了第一行以外，每个「上面还有数」的行都要有边界，靠 CSS 的 is-prod 出线 */
+  plan.lines.forEach(ln => {
+    if (ln.blank) return;                 /* 答案行/分步积是让学生填的，别先印出来 */
+    const str = ln.str;
+    for (let i = 0; i < str.length; i++) {
+      const c = plan.cols - (str.length - 1 - i) - ln.off;
+      html += `<div class="vs-cell ${ln.cls}" style="grid-row:${ln.r};grid-column:${c}">${str[i]}</div>`;
+    }
+  });
+  /* 运算符放最后一行的左边 */
+  const sign = p.op === 'add' ? '+' : p.op === 'sub' ? '−' : '×';
+  html += `<div class="vs-cell is-op" style="grid-row:2;grid-column:1">${sign}</div>`;
+
+  /* 待填的格子：按步骤显示成闪烁的问号 */
+  if (st) {
+    p.slots.forEach((sl, si) => {
+      const c0 = sl.cells[0];
+      const done = si < st.idx;
+      const cur = si === st.idx;
+      const text = done ? c0.d : '';
+      const cls = 'vs-cell is-ans' + (done ? ' filled' : (cur ? ' blank qm lit' : ' blank qm'));
+      html += `<div class="${cls}" style="grid-row:${c0.r};grid-column:${c0.c}">${text}</div>`;
+    });
+  }
+  return { cols: `repeat(${plan.cols},var(--vc))`, html };
+}
+
 function gridHTML(p, st) {
+  /* 加减乘走列式；除法还是原来那套试商竖式 */
+  if (p && p.op && p.op !== 'div') return vertColGrid(p, st);
   const bStr = String(p.b);
   const m = bStr.length, n = p.model.n;
   const rounds = p.model.rounds;
@@ -2065,6 +2277,7 @@ function vertRenderGrid() {
   const grid = $('vGrid');
   if (!grid || !p) return;
   const g = gridHTML(p, st);
+  grid.classList.toggle('vs-col', !!(p.op && p.op !== 'div'));
   grid.style.gridTemplateColumns = g.cols;
   grid.innerHTML = g.html;
 }
@@ -2082,15 +2295,30 @@ function vertRenderCoach() {
   if (st.solved) {
     play.style.display = 'none';
     done.style.display = '';
-    const rem = p.r;
-    const check = rem
-      ? `验算：${p.b} × ${p.q} + ${rem} = ${p.a} ✔`
-      : `验算：${p.b} × ${p.q} = ${p.a} ✔`;
+    let big = '', check = '';
+    if (p.op === 'div' || !p.op) {
+      const rem = p.r;
+      check = rem
+        ? `验算：${p.b} × ${p.q} + ${rem} = ${p.a} ✔<br>有余数的除法，余数一定要比除数 ${p.b} 小。`
+        : `验算：${p.b} × ${p.q} = ${p.a} ✔`;
+      big = `${p.a} ÷ ${p.b} = <b>${p.q}</b>${rem ? ` …… <b>${rem}</b>` : ''}`;
+    } else if (p.op === 'add') {
+      big = `${p.top} + ${p.bottom} = <b>${p.ans}</b>`;
+      check = `验算：和 ${p.ans} 减去一个加数 ${p.bottom} = ${p.top} ✔<br>哪一位满十，就向前一位进 1。`;
+    } else if (p.op === 'sub') {
+      big = `${p.top} − ${p.bottom} = <b>${p.ans}</b>`;
+      check = `验算：差 ${p.ans} 加上减数 ${p.bottom} = ${p.top} ✔<br>哪一位不够减，就向高一位借 1 当 10。`;
+    } else {
+      big = `${p.top} × ${p.bottom} = <b>${p.ans}</b>`;
+      check = p.partials.length > 1
+        ? `验算：把几个分步积加起来正好是 ${p.ans} ✔<br>用下面哪一位去乘，积的末位就和那一位对齐。`
+        : `验算：按位相乘，满十进 1，最后结果 ${p.ans} ✔`;
+    }
     done.innerHTML = `
       <div class="v-done">
         <div class="v-done-h">✅ 竖式做完啦</div>
-        <div class="v-done-big">${p.a} ÷ ${p.b} = <b>${p.q}</b>${rem ? ` …… <b>${rem}</b>` : ''}</div>
-        <div class="v-done-check">${check}<br>有余数的除法，余数一定要比除数 ${p.b} 小。</div>
+        <div class="v-done-big">${big}</div>
+        <div class="v-done-check">${check}</div>
         ${st.wrongCount === 0
           ? '<div class="v-done-note">一次做对，这一套动作已经熟了 👍</div>'
           : `<div class="v-done-note">中间改过 ${st.wrongCount} 次，再做一遍就更稳了。</div>`}
@@ -2128,12 +2356,18 @@ function vertRender() {
   if (!vertQ) return;
   const p = vertQ, st = p.st;
   const t = $('vText'), c = $('vCounter'), tg = $('vTag');
-  if (tg) tg.textContent = '四上 · 除法竖式';
-  if (c) c.textContent = `第 ${vertNo} 题 · ${VERT_LEVELS.find(l => l.key === vertLevel).name}`;
+  const opDef = vertOpDef();
+  const lvDef = opDef.levels.find(l => l.key === vertLevel) || opDef.levels[0];
+  if (tg) tg.textContent = '四上 · ' + opDef.name + '竖式';
+  if (c) c.textContent = `第 ${vertNo} 题 · ${lvDef.name}`;
   if (t) {
+    const sign = p.op === 'add' ? '+' : p.op === 'sub' ? '−' : p.op === 'mul' ? '×' : '÷';
+    const eq = p.op === 'div'
+      ? `<b>${p.a} ÷ ${p.b}</b>`
+      : `<b>${p.top} ${sign} ${p.bottom}</b>`;
     t.innerHTML = st.solved
-      ? `用竖式计算 <b>${p.a} ÷ ${p.b}</b>，并验算。`
-      : `用竖式计算 <b>${p.a} ÷ ${p.b}</b>。跟着步骤填竖式。`;
+      ? `用竖式计算 ${eq}，并验算。`
+      : `用竖式计算 ${eq}。跟着步骤填竖式。`;
   }
   vertRenderGrid();
   vertRenderCoach();
@@ -2186,12 +2420,26 @@ function vertRenderStat() {
     `<span>同级还剩无数题，慢慢练</span>`;
 }
 
+const VERT_FOOT = {
+  div: '口诀：试商 → 乘 → 减 → 比余数 → 落下一位，一遍一遍走，越走越顺。',
+  add: '口诀：相同数位对齐，从个位加起，哪一位满十就向前一位进 1。',
+  sub: '口诀：相同数位对齐，从个位减起，哪一位不够减就向高一位借 1 当 10。',
+  mul: '口诀：先用下面一位去乘上面每一位，满十进 1；是几位数乘，就写几个分步积，最后错位相加。'
+};
 function vertRenderLevels() {
   const el = $('vLevels');
   if (!el) return;
-  el.innerHTML = VERT_LEVELS.map(l =>
-    `<button class="v-lv${l.key === vertLevel ? ' on' : ''}" data-vlv="${l.key}">
-       ${l.name}<b>${l.tag}</b></button>`).join('');
+  const foot = $('vFoot');
+  if (foot) foot.textContent = VERT_FOOT[vertOp] || VERT_FOOT.div;
+  const def = vertOpDef();
+  /* 运算一排 + 这一运算的档位一排：先选算什么，再选算多大 */
+  el.innerHTML =
+    '<div class="v-ops">' + VERT_OPS.map(o =>
+      `<button class="v-op${o.key === vertOp ? ' on' : ''}" data-vop="${o.key}">
+         <b>${o.icon} ${o.name}</b><span>${o.sub}</span></button>`).join('') + '</div>' +
+    '<div class="v-lvs">' + def.levels.map(l =>
+      `<button class="v-lv${l.key === vertLevel ? ' on' : ''}" data-vlv="${l.key}">
+         ${l.name}<b>${l.tag}</b></button>`).join('') + '</div>';
 }
 
 function vertEnter() {
@@ -2490,6 +2738,23 @@ function vPkToggle() {
 (function bindVertical() {
   const lv = $('vLevels');
   if (lv) lv.addEventListener('click', e => {
+    /* 换运算 */
+    const ob = e.target.closest('.v-op');
+    if (ob) {
+      const k = ob.dataset.vop;
+      if (k === vertOp) return;
+      vertOp = k;
+      LS.set('vertOp', vertOp);
+      /* 每种运算的档位不一样，切过去先落在它的入门档 */
+      const def = vertOpDef();
+      if (!def.levels.some(l => l.key === vertLevel)) vertLevel = def.levels[0].key;
+      LS.set('vertLevel', vertLevel);
+      SFX.click();
+      vertRenderLevels();
+      vertNo = 0;
+      vertNewQuestion();
+      return;
+    }
     const btn = e.target.closest('.v-lv');
     if (!btn) return;
     const k = +btn.dataset.vlv;
