@@ -2787,6 +2787,85 @@ function vPkToggle() {
    启动
    ========================================================= */
 vertEnter();
+
+/* ===== PKUNITS:HOST ===== */
+/* 墙的 PK 前台靠这几个方法拿「考察项」：竖式这边 = 四种运算 × 各自档位 */
+window.__pkUnits = {
+  seats: function () { return 0; },
+  bookLocked: function () { return false; },
+  list: function () {
+    var out = [];
+    VERT_OPS.forEach(function (o) {
+      o.levels.forEach(function (l) {
+        out.push({
+          key: o.key + '|' + l.key,
+          label: o.icon + ' ' + o.name + ' · ' + l.name + (l.tag ? '（' + l.tag + '）' : ''),
+          pub: 'math', grade: o.name, book: '', unit: l.name
+        });
+      });
+    });
+    return out;
+  },
+  get: function () { return [vertOp + '|' + vertLevel]; },
+  set: function (keys) {
+    var k = String((keys || [])[0] || '');
+    var p = k.split('|');
+    if (p.length < 2) return;
+    var def = null;
+    for (var i = 0; i < VERT_OPS.length; i++) if (VERT_OPS[i].key === p[0]) { def = VERT_OPS[i]; break; }
+    if (!def) return;
+    var lv = parseInt(p[1], 10);
+    vertOp = def.key;
+    LS.set('vertOp', vertOp);
+    var ok = false;
+    for (var j = 0; j < def.levels.length; j++) if (def.levels[j].key === lv) { ok = true; break; }
+    vertLevel = ok ? lv : def.levels[0].key;
+    LS.set('vertLevel', vertLevel);
+    try { vertRenderLevels(); } catch (e) { }
+    try { vertNo = 0; vertNewQuestion(); } catch (e) { }
+  }
+};
+
+/* ===== PKUNITS:BEGIN 通用 PK 前台握手（和听力 / 消消乐 / 分类大师同一套）=====
+   墙先用 __PK_UNITS_REQ__ 探针拿到考察项表 → 老师在墙上勾好 →
+   开局时墙注入 __PK_UNITS__ / postMessage('pk-go')，这里在工具自己点「开始」之前设好。 */
+(function () {
+  var HIDE = '';                       /* PK 里工具自己的运算/档位条照常露出来 */
+  function api() { return window.__pkUnits || null; }
+  function report() {
+    var a = api();
+    if (!a) return false;
+    var list = [], sel = [];
+    try { list = a.list() || []; } catch (e) { }
+    try { sel = a.get() || []; } catch (e) { }
+    if (!list.length) return false;
+    try { parent.postMessage({ t: 'pk-units', list: list, sel: sel, multi: false, bookLocked: false }, '*'); } catch (e) { }
+    return true;
+  }
+  function ready(fn) {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { setTimeout(fn, 60); });
+    } else { setTimeout(fn, 60); }
+  }
+  if (window.__PK_UNITS_REQ__) {
+    ready(function () {
+      if (report()) return;
+      var n = 0, iv = setInterval(function () { if (report() || ++n > 24) clearInterval(iv); }, 250);
+    });
+    return;
+  }
+  if (!window.__PK_MODE__) return;
+  ready(function () {
+    var want = window.__PK_UNITS__;
+    if (want && want.length && api()) { try { api().set(want); } catch (e) { } }
+    window.addEventListener('message', function (ev) {
+      var d = ev.data || {};
+      if (d.t !== 'pk-go') return;
+      if (d.units && d.units.length && api()) { try { api().set(d.units); } catch (e) { } }
+    });
+  });
+})();
+/* PKUNITS:END */
 </script>
 <script>
 /* ===== PKLOCK:BEGIN 和「听力练习场」同一套契约（2026-12-08） =====
