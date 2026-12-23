@@ -712,6 +712,7 @@ html[data-perf="low"] .bcol .bfill{background:#7C5CFF;}
   .nav-info{font-size:12.5px;padding:9px 12px;border-radius:12px;}
 }
 
+.ph-left{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .page-head{display:flex;align-items:center;justify-content:space-between;
   margin-bottom:16px;padding:0 4px;gap:10px;flex-wrap:wrap;}
 .page-head h2{font-size:19px;margin:0;font-weight:900;color:var(--ink-2);}
@@ -2883,6 +2884,7 @@ try {
   </div>
 
   <div class="tb-actions">
+    <button class="unit-btn" id="tbBack" type="button" title="返回板块选择" style="flex:none"><span class="unit-ico">←</span><span class="unit-label">返回</span></button>
     <button class="unit-btn" id="unitToggle" aria-expanded="false" aria-controls="unitPanel">
       <span class="unit-ico">📌</span>
       <span class="unit-label" id="unitLabel">选择单元</span>
@@ -3128,7 +3130,7 @@ try {
 
     <div id="practiceEmpty" class="empty-state" style="display:none">
       <span class="em-icon">📌</span>
-      还没有选练习单元<br>可以一次选好几个单元一起练
+      <span id="emptyMsg">还没有选练习单元<br>可以一次选好几个单元一起练</span>
       <div class="empty-actions">
         <button class="mini-btn" id="emptyPick">📌 去选单元</button>
         <button class="mini-btn ghost" id="emptyAll">🎯 全部单元，直接开始</button>
@@ -3208,7 +3210,7 @@ try {
 
   <div id="page-wrong" style="display:none">
     <div class="page-head">
-      <h2>📕 错题本</h2>
+      <span class="ph-left"><button class="mini-btn" id="wrongBack" type="button">← 返回练习</button><h2>📕 错题本</h2></span>
       <button class="mini-btn danger" id="clearWrong">🗑 清空</button>
     </div>
     <div id="wrongList"></div>
@@ -3224,7 +3226,7 @@ try {
 
   <div id="page-history" style="display:none">
     <div class="page-head">
-      <h2>📊 练习历史</h2>
+      <span class="ph-left"><button class="mini-btn" id="historyBack" type="button">← 返回练习</button><h2>📊 练习历史</h2></span>
       <button class="mini-btn danger" id="clearHistory">🗑 清空</button>
     </div>
     <div class="stats-row" id="historyStats"></div>
@@ -4716,7 +4718,7 @@ const problemTemplates = [
     const k = randInt(2, 9);
     const facts = [`1 ${f.a} = ${f.r} ${f.b}`];
     const steps = [];
-    let text = '', answer = 0;
+    let text = '', answer = 0, ansUnit = f.b;
 
     if (mode === 'down') {
       text = `${k}${f.a} 等于多少${f.b}？`;
@@ -4734,6 +4736,7 @@ const problemTemplates = [
       const big = k * f.r;
       text = `${big}${f.b} 等于多少${f.a}？`;
       answer = k;
+      ansUnit = f.a;
       facts.push(`要换算的量是 ${big} ${f.b}`);
       steps.push(S2(`1${f.a} 等于多少${f.b}？`, f.r, numWrongs(f.r),
         { ok: `对！1${f.a} = ${f.r}${f.b}。`, no: `记住进率：1${f.a} = ${f.r}${f.b}。` }));
@@ -4762,7 +4765,7 @@ const problemTemplates = [
 
     return {
       tag: '四上 · 单位换算',
-      text, facts, steps, answer, unit: f.b,
+      text, facts, steps, answer, unit: ansUnit,
       praise: '你分清了「大化小乘进率、小化大除以进率」！',
       wrongTip: `先看进率：1${f.a} = ${f.r}${f.b}，再判断该乘还是该除。`
     };
@@ -5388,7 +5391,8 @@ const problemTemplates = [
         { ok: `对！用 180 − ${2 * a}。<br>算出来填进下面的框里吧！`, no: '内角和减去两个底角，就是顶角。' }));
     } else {
       const w = randInt(8, 30);
-      const b = randInt(6, 34);
+      let b;
+      do { b = randInt(6, 34); } while (b >= 2 * w);
       const P = 2 * w + b;
       answer = P; unit = '厘米';
       text = pick([
@@ -5842,7 +5846,7 @@ const problemTemplates = [
         S2('要求正确结果，先要知道什么？', '原来那个数是多少',
           ['计算器有没有坏', '一共按了几个键', '正确结果是多少'],
           { ok: '对！先要把原来那个数还原出来。', no: '先把「原来那个数」求出来，再按正确的方法算。' }),
-        S2(`小明把「除以 ${d}」看成了「乘 ${d}」，也就是说 ${R} 是那个数乘 ${d} 得到的。那个数怎么求？`, `${R} ÷ ${d}`,
+        S2(`${who}把「除以 ${d}」看成了「乘 ${d}」，也就是说 ${R} 是那个数乘 ${d} 得到的。那个数怎么求？`, `${R} ÷ ${d}`,
           [`${R} × ${d}`, `${R} − ${d}`, `${R} + ${d}`],
           { ok: `对！用 ${R} ÷ ${d} = ${orig}。`, no: `乘 ${d} 得到 ${R}，要求原数就除以 ${d}。` }),
         S2(`原来那个数是 ${orig}。按题目要求应该除以 ${d}，算式是哪一个？`, `${orig} ÷ ${d}`,
@@ -5909,31 +5913,31 @@ const problemTemplates = [
     const per = (len + wid) * 2;
     const half = per / 2;
     const sc = pick([
-      `一个长方形操场的周长是 ${per} 米，长是 ${len} 米。宽是多少米？`,
-      `一块长方形黑板的周长是 ${per} 米，长 ${len} 米。宽是多少米？`,
-      `一个长方形花坛的周长是 ${per} 米，长 ${len} 米。它的宽是多少米？`,
-      `一张长方形课桌面的周长是 ${per} 厘米，长 ${len} 厘米。宽是多少厘米？`,
-      `一个长方形篮球场的周长是 ${per} 米，长 ${len} 米。宽是多少米？`,
-      `一条长方形丝巾的周长是 ${per} 厘米，长 ${len} 厘米。宽是多少厘米？`
+      { u: '米', t: `一个长方形操场的周长是 ${per} 米，长是 ${len} 米。宽是多少米？` },
+      { u: '米', t: `一块长方形黑板的周长是 ${per} 米，长 ${len} 米。宽是多少米？` },
+      { u: '米', t: `一个长方形花坛的周长是 ${per} 米，长 ${len} 米。它的宽是多少米？` },
+      { u: '厘米', t: `一张长方形课桌面的周长是 ${per} 厘米，长 ${len} 厘米。宽是多少厘米？` },
+      { u: '米', t: `一个长方形篮球场的周长是 ${per} 米，长 ${len} 米。宽是多少米？` },
+      { u: '厘米', t: `一条长方形丝巾的周长是 ${per} 厘米，长 ${len} 厘米。宽是多少厘米？` }
     ]);
     return {
       tag: '四上 · 周长逆运算',
       figure: FIG.rect(len, null, { hideWid: true }),
-      text: sc,
-      facts: [`周长 ${per} 米`, `长 ${len} 米`],
+      text: sc.t,
+      facts: [`周长 ${per} ${sc.u}`, `长 ${len} ${sc.u}`],
       steps: [
         S2('根据周长公式，周长 ÷ 2 得到的是什么？', '长 + 宽',
           ['长', '宽', '长 × 宽'],
           { ok: '对！周长 = (长 + 宽) × 2，所以周长 ÷ 2 = 长 + 宽。', no: '把公式反过来想：周长 ÷ 2 就是「长 + 宽」。' }),
-        S2(`长 + 宽 等于多少米？`, half, numWrongs(half, [per, per * 2, len + wid]),
-          { ok: `对！${per} ÷ 2 = ${half} 米。`, no: `用 ${per} ÷ 2 = ${half}。` }),
-        S2(`长 + 宽 = ${half} 米，长 = ${len} 米，求宽该用哪个算式？`, `${half} − ${len}`,
+        S2(`长 + 宽 等于多少${sc.u}？`, half, numWrongs(half, [per, per * 2, len + wid]),
+          { ok: `对！${per} ÷ 2 = ${half} ${sc.u}。`, no: `用 ${per} ÷ 2 = ${half}。` }),
+        S2(`长 + 宽 = ${half} ${sc.u}，长 = ${len} ${sc.u}，求宽该用哪个算式？`, `${half} − ${len}`,
           [`${half} + ${len}`, `${len} − ${half}`, `${half} ÷ ${len}`],
           { ok: `对！用 ${half} − ${len}。算出来填进下面的框吧！`, no: '「长 + 宽」减去「长」，剩下的就是宽。' })
       ],
-      answer: wid, unit: '米',
+      answer: wid, unit: sc.u,
       praise: '你会把周长公式反过来用，求出宽！',
-      wrongTip: `先算 ${per} ÷ 2 = ${half}，再减去长 ${len}，得 ${wid} 米。`
+      wrongTip: `先算 ${per} ÷ 2 = ${half}，再减去长 ${len}，得 ${wid} ${sc.u}。`
     };
   }
 },
@@ -6070,7 +6074,7 @@ const problemTemplates = [
       steps: [
         S2('宽是多少分米？', wid, numWrongs(wid, [len * 2, len, k]),
           { ok: `对！${len} ÷ 2 = ${wid} 分米。`, no: `${len} 的一半就是 ${len} ÷ 2。` }),
-        S2(`这个招牌的周长是多少分米？`, perDm, numWrongs(perDm, [(len + wid), len + wid * 2, perDm * 10]),
+        S2(`它的周长是多少分米？`, perDm, numWrongs(perDm, [(len + wid), len + wid * 2, perDm * 10]),
           { ok: `对！(${len} + ${wid}) × 2 = ${perDm} 分米。`, no: '用 (长 + 宽) × 2，先按分米算。' }),
         S2('题目问的是多少「米」！分米化成米，该用哪个算式？', `${perDm} ÷ 10`,
           [`${perDm} × 10`, `${perDm} ÷ 100`, `${perDm} + 10`],
@@ -6089,7 +6093,7 @@ const problemTemplates = [
   gen() {
     const w = randInt(8, 35);
     let b;
-    do { b = randInt(6, 40); } while (b === w || b === 2 * w);
+    do { b = randInt(6, 40); } while (b === w || b >= 2 * w);
     const P = 2 * w + b;
     const sc = pick([
       `一个等腰三角形的周长是 ${P} 厘米，一条腰长 ${w} 厘米。它的底边长多少厘米？`,
@@ -6556,7 +6560,7 @@ const problemTemplates = [
     ]);
     return {
       tag: '四上 · 搭配问题',
-      text: `小丽有 ${a} ${scene.x}和 ${b} ${scene.y}。每次${scene.x.replace('件', '').replace('个', '').replace('本', '')}选 1 件、${scene.y.replace('条', '').replace('杯', '').replace('支', '')}选 1 件，一共有多少种不同的搭配？`,
+      text: `小丽有 ${a} ${scene.x}和 ${b} ${scene.y}。每次选 1 ${scene.x}、1 ${scene.y}，一共有多少种不同的搭配？`,
       facts: [`有 ${a} ${scene.x}`, `有 ${b} ${scene.y}`],
       steps: [
         S2(`先固定 1 ${scene.x}，它可以和几${scene.y.slice(0, 1)}${scene.y.slice(1)}分别搭配？`, b,
@@ -6691,7 +6695,7 @@ const problemTemplates = [
       S2(`一个数省略万位后面的尾数约是 ${n} 万。要取最小的数，该看"四舍"还是"五入"？`, '看"五入"的那种',
         ['看"四舍"的那种', '两种都一样大', '两种都不能取'],
         { ok: '对！"五入"是进上来才得到 ${n} 万的，原来的数比 ${n} 万小，所以它最小。'.replace('${n}', n), no: '"五入"是千位满 5、向前进 1 才变成 ${n} 万的，说明原来的数比 ${n} 万小。要最小就找"五入"。'.replace('${n}', n) }),
-      S2(`既然是"五入"，说明是万位进 1 之后才得到 ${n} 万。那么原来的万位上是几？`, n - 1, numWrongs(n - 1, [n, n - 2, n + 1]),
+      S2(`既然是"五入"，说明是万位进 1 之后才得到 ${n} 万。那么原来的数是几万？`, n - 1, numWrongs(n - 1, [n, n - 2, n + 1]),
         { ok: `对！原来是 ${n - 1} 万，进 1 之后才是 ${n} 万。`, no: `进 1 才变成 ${n} 万，所以原来的万位是 ${n} − 1 = ${n - 1}。` }),
       S2('要使这个数最小，千位至少是几？百位、十位、个位各取几？', '千位取 5，其余三位都取 0',
         ['千位取 4，其余三位都取 0', '千位取 5，其余三位都取 9', '千位取 9，其余三位都取 0'],
@@ -6731,16 +6735,16 @@ const problemTemplates = [
     const length = gap * segs;
     const answer = segs - 1;
     const kind = pick([
-      { what: '一条长 ' + length + ' 米的走廊', put: '放一盆花', how: '两端都是门口，不能放' },
-      { what: '一条长 ' + length + ' 米的甬路', put: '栽一棵树', how: '两端都要留出路口，不能栽' },
-      { what: '一条长 ' + length + ' 米的阳台', put: '摆一盆花', how: '两端都靠墙，摆不下' },
-      { what: '一段长 ' + length + ' 米的站台', put: '装一盏地灯', how: '两端都是进出通道，不能装' },
-      { what: '一面长 ' + length + ' 米的围墙', put: '挂一幅画', how: '两端都是柱子，不能挂' },
-      { what: '一条长 ' + length + ' 米的长廊', put: '挂一盏灯笼', how: '两端是出入口，不能挂' }
+      { what: '一条长 ' + length + ' 米的走廊', put: '放一盆花', how: '两端都是门口，不能放', tail: '一共可以放多少盆花？' },
+      { what: '一条长 ' + length + ' 米的甬路', put: '栽一棵树', how: '两端都要留出路口，不能栽', tail: '一共可以栽多少棵树？' },
+      { what: '一条长 ' + length + ' 米的阳台', put: '摆一盆花', how: '两端都靠墙，摆不下', tail: '一共可以摆多少盆花？' },
+      { what: '一段长 ' + length + ' 米的站台', put: '装一盏地灯', how: '两端都是进出通道，不能装', tail: '一共可以装多少盏地灯？' },
+      { what: '一面长 ' + length + ' 米的围墙', put: '挂一幅画', how: '两端都是柱子，不能挂', tail: '一共可以挂多少幅画？' },
+      { what: '一条长 ' + length + ' 米的长廊', put: '挂一盏灯笼', how: '两端是出入口，不能挂', tail: '一共可以挂多少盏灯笼？' }
     ]);
     return {
       tag: '四上 · 分类讨论（两端都不种）',
-      text: `${kind.what}，现在要在它的一边每隔 ${gap} 米${kind.put}。${kind.how}。一共要${kind.put}多少处？`,
+      text: `${kind.what}，现在要在它的一边每隔 ${gap} 米${kind.put}。${kind.how}。${kind.tail}`,
       facts: [`全长 ${length} 米`, `每隔 ${gap} 米一处`, kind.how],
       steps: [
         S2('先把这条路的间隔数算出来，被分成了几段？该用哪个算式？', `${length} ÷ ${gap}`,
@@ -6948,7 +6952,7 @@ const problemTemplates = [
       ],
       answer: Q, unit: '',
       praise: '你想到用"错的结果"先把被除数救回来，再重新算一遍——很聪明！',
-      wrongTip: `被除数 = ${dWrong}×${q}+${r} = ${A}；正确的商 = ${A}÷${dRight} = ${Q}。`
+      wrongTip: `被除数 = ${dWrong}×${q}+${r} = ${A}；${A}÷${dRight} = ${Q}……${R}，所以正确的商是 ${Q}。`
     };
   }
 },
@@ -6960,7 +6964,7 @@ const problemTemplates = [
     const len = randInt(8, 30), wid = randInt(3, 15);
     const right = (len + wid) * 2;
     const wrong = len + wid * 2;
-    const name = pick(['小马虎', '小粗心', '小糊涂', '小大意', '淘淘', '阳阳']);
+    const name = pick(['小马虎', '小粗心', '小糊涂', '淘淘', '阳阳']);
     const sc = pick([
       `${name}在算一个长方形的周长时，把「(长 + 宽) × 2」算成了「长 + 宽 × 2」。这个长方形的长是 ${len} 米、宽是 ${wid} 米。他算出的结果是多少米？`,
       `算长方形花坛周长时，${name}漏掉了括号，把「(长 + 宽) × 2」写成了「长 + 宽 × 2」。花坛长 ${len} 米、宽 ${wid} 米。他算出的结果是多少米？`,
@@ -7301,13 +7305,14 @@ const problemTemplates = [
     const which = randInt(0, 2);
     const SC = pick(SC_NAME);
     const k = randInt(2, 6);
-    let idiom, u1, u2, big, ask, answer, unit, tip, convAsk, convOk, convWrongs, convNo;
+    let idiom, u1, u2, big, ask, answer, unit, tip, hint, convAsk, convOk, convWrongs, convNo;
     if (which === 0) {
       idiom = '退避三舍'; u1 = '舍'; u2 = '里';
       big = '千米';
       ask = `行军时退让 ${k} 舍，一共是多少千米？`;
       answer = k * 15; unit = '千米';
       tip = `先算 1 舍 = 30 × 500 米，再乘 ${k}，最后换成千米。`;
+      hint = '1 舍 = 30 里，1 里 = 500 米';
       convAsk = '算出来的单位是米，题目要的是千米，该怎么办？';
       convOk = '把得数除以 1000'; convWrongs = ['把得数乘 1000', '把得数加上 1000', '米和千米读法一样，不用换'];
       convNo = '米换千米，数字会变小，所以要除以 1000。';
@@ -7317,6 +7322,7 @@ const problemTemplates = [
       ask = `${k} 钧合多少千克？`;
       answer = k * 15; unit = '千克';
       tip = `先算 1 钧 = 30 × 500 克，再乘 ${k}，最后换成千克。`;
+      hint = '1 钧 = 30 斤，1 斤 = 500 克';
       convAsk = '算出来的单位是克，题目要的是千克，该怎么办？';
       convOk = '把得数除以 1000'; convWrongs = ['把得数乘 1000', '把得数加上 1000', '克和千克读法一样，不用换'];
       convNo = '克换千克，数字会变小，所以要除以 1000。';
@@ -7326,13 +7332,14 @@ const problemTemplates = [
       ask = `${k} 斗合多少毫升？`;
       answer = k * 10000; unit = '毫升';
       tip = `先算 1 斗 = 10 × 1000 毫升，再乘 ${k}。`;
+      hint = '1 斗 = 10 升，1 升 = 1000 毫升';
       convAsk = '算出来的单位是升，题目要的是毫升，该怎么办？';
       convOk = '把得数乘 1000'; convWrongs = ['把得数除以 1000', '把得数加上 1000', '升和毫升读法一样，不用换'];
       convNo = '升换毫升，数字会变大，所以要乘 1000。';
     }
     return {
       tag: '四上 · 成语里的度量衡',
-      text: `“${idiom}”里藏着古代的单位：一${u1}里有几个${u2}、一个${u2}又是多少，都要算一遍。${SC} 想知道：${ask}`,
+      text: `“${idiom}”里藏着古代的单位：一${u1}里有几个${u2}、一个${u2}又是多少，都要算一遍。${SC} 想知道：${ask}（提示：${hint}）`,
       facts: [`古代用「${u1}」「${u2}」作单位`, '先把一层的换算算清楚，再乘个数'],
       steps: [
         S2(`要把「一${u1}」换成现在的单位，先做什么？`,
@@ -7414,9 +7421,9 @@ const problemTemplates = [
         S2('把面向的方向定为 12 点钟方向，钟面上每过三个小时，方向转过多少？', '正好转过一个直角',
           ['转过半个直角', '转过两个直角', '一点都不转'],
           { ok: '对！钟面上三个小时占四分之一圈，也就是一个直角。', no: '钟面一圈被分成四个直角，每个直角正好占三个小时。' }),
-        S2('从这个方向数到目标方向，是沿着钟面顺时针数还是逆时针数？', '顺时针数',
-          ['逆时针数', '两个方向随便数', '先逆时针再顺时针'],
-          { ok: '对！东、南、西、北按顺时针排，12 点往后就是顺时针。', no: '钟面上的数字是顺时针排的，从 12 点往后数就是顺时针。' })
+        S3(`从${facing}方的 12 点方向开始，沿着钟面上的数字方向数到${target}方，一共转过几个直角？`, step,
+          [1, 2, 3].filter(function (x) { return x !== step; }),
+          { ok: `对！每过一个直角多 3 小时，${step} 个直角就是 ${hour} 点钟方向。`, no: '钟面一圈 4 个直角，12 点往后每过一个方向多 3 小时。' })
       ],
       answer: hour, unit: '点钟方向',
       praise: '你会用钟面来认方向了——12 点方向、3 点方向、6 点方向、9 点方向！',
@@ -9085,13 +9092,14 @@ const problemTemplates = [
   gen() {
     const SC = pick(SC_NAME);
     const N = randInt(1, 9) * 10000 + randInt(1, 9999);
+    const Nw = Math.floor(N / 10000) * 10000;
     const approx = Math.round(N / 10000);
     const items = [
       {
-        claim: `「把 ${N} 改写成用「万」作单位的数，数的大小不会变。」`,
+        claim: `「把 ${Nw} 改写成用「万」作单位的数，数的大小不会变。」`,
         ok: '对。改写只是换个说法，数的大小没变',
-        bad: ['不对。改写成万以后数就变小了', '不对。改写以后要四舍五入，大小会变', '对。不过只有整万的数才能改写'],
-        facts: [`要改写的数 = ${N}`, '改写不改变大小，求近似数才改变大小']
+        bad: ['不对。改写成万以后数就变小了', '不对。改写以后要四舍五入，大小会变', '对。不过改写以后数变大了'],
+        facts: [`要改写的数 = ${Nw}`, '改写不改变大小，求近似数才改变大小']
       },
       {
         claim: `「${N} 省略万位后面的尾数约是 ${approx} 万，这个 ${approx} 万跟原来的数一样大。」`,
@@ -9662,7 +9670,7 @@ const problemTemplates = [
         S2('影子在哪一边？', '在太阳的反方向',
           ['和太阳同一边', '永远朝南', '永远朝北'],
           { ok: '对！光被挡住才有影子，影子总落在背光的那一边。', no: '影子是背光的那一面，和太阳方向相反。' }),
-        S2(mode !== 0 ? '那他的影子朝哪个方向？' : '那他的右手边是哪个方向？', correct, wrongs,
+        S2(text, correct, wrongs,
           { ok: '对！', no: `先想太阳在哪：${fact}。` })
       ],
       answer: 0, unit: '',
@@ -10065,6 +10073,14 @@ const CONCEPT_BANK = [
     tip: '时间单位是六十进制：1 时 = 60 分，1 分 = 60 秒。', src: '拓展卷' }
 ];
 
+/* 📖 2026-12-11 老师（已确认）："概念题没有分开单元" → 按课本单元分开。
+   每条概念题按知识点前缀（kp 的「除法·试商」→ 除法）归到所属课本单元，存在模板的 cu 字段上；
+   下面在「概念专项」组里给每个有概念题的单元摆一档（key = 概念@单元），
+   老的「概念 · 固定意义」保留 = 全部概念题混着练，老存档/墙的默认勾选不受影响。 */
+const CONCEPT_KP_UNIT = {
+  '除法': '除法', '图形': '图形', '大数': '大数', '周长': '周长', '平均数': '平均数',
+  '植树': '探索', '度量衡': '度量衡', '方向': '拓展', '时间': '拓展'
+};
 /* 一条概念题 → 一道完整的题（两种形态共用这份数据，只是画法不同） */
 function conceptProblem(it) {
   const opts = shuffleAll([it.a].concat(it.w));
@@ -10088,10 +10104,38 @@ function conceptProblem(it) {
 CONCEPT_BANK.forEach(it => {
   problemTemplates.push({
     unit: '概念', kp: '概念·' + it.kp, form: 'concept', noAnswer: true, concept: true,
+    cu: CONCEPT_KP_UNIT[String(it.kp).split('·')[0]] || '',
     gen() { return conceptProblem(it); }
   });
 });
 
+/* 📖 概念专项按课本单元分档：度量衡 / 第一单元(除法) / 第二单元(图形) / 第三单元(大数) /
+   第五单元(平均数图形之外的运算…) / 第六单元(探索·植树) / 拓展(方向·时间)；只摆有题的单元 */
+(function () {
+  const has = {};
+  CONCEPT_BANK.forEach(it => {
+    const k = CONCEPT_KP_UNIT[String(it.kp).split('·')[0]];
+    if (k) has[k] = (has[k] || 0) + 1;
+  });
+  ['度量衡', '除法', '图形', '大数', '周长', '平均数', '探索', '拓展'].forEach(k => {
+    if (!has[k]) return;
+    const base = UNITS.filter(u => u.key === k)[0];
+    if (!base) return;
+    const sk = '概念@' + k;
+    if (UNIT_MAP[sk]) return;
+    const sb = (k === '拓展') ? '拓展' : (base.short || k);
+    const u = { key: sk, group: 'concept', icon: '📖', name: sb + ' · 概念（' + has[k] + ' 题）',
+      short: sb + '·概念', sub: '这一单元里的定义 / 进率 / 规则' };
+    UNITS.push(u);
+    UNIT_MAP[sk] = u;
+  });
+})();
+/* 某道题属不属于选中的单元 key（普通单元按 unit 精确匹配；概念@X 只取概念题里 cu === X 的） */
+function tplInUnit(t, key) {
+  if (key === '概念') return t.unit === '概念';
+  if (key.indexOf('概念@') === 0) return t.unit === '概念' && t.cu === key.slice(3);
+  return t.unit === key;
+}
 /* =========================================================
    六个板块（按「题型」分，不按课本章元分）
    老师 2026-12-09：「概念练习做成独立板块，思维练习更多是应用题，
@@ -10272,7 +10316,7 @@ function poolTemplates() {
       sp.unit === t.unit && (sp.form || 'base') === formOf(t)));
   }
   if (selectedUnits.length === 0) return [];
-  return problemTemplates.filter(t => selectedUnits.indexOf(t.unit) >= 0 &&
+  return problemTemplates.filter(t => selectedUnits.some(k => tplInUnit(t, k)) &&
     blockOn(blockOf(t)) && formPicked(t));
 }
 /* 概念题不走「大题形式」筛选：它有自己的「选择 / 填空」形态开关，
@@ -10481,16 +10525,16 @@ const FORM_DEFS = [
 ];
 function formOf(t) { return t.form || 'base'; }
 function countByUnit(key) {
-  return problemTemplates.filter(t => t.unit === key && blockOn(blockOf(t)) && formPicked(t)).length;
+  return problemTemplates.filter(t => tplInUnit(t, key) && blockOn(blockOf(t)) && formPicked(t)).length;
 }
 /* 某个单元里属于某板块的题数（选择器上按板块显示） */
 function countByUnitBlock(key, blk) {
-  return problemTemplates.filter(t => t.unit === key && blockOf(t) === blk && formPicked(t)).length;
+  return problemTemplates.filter(t => tplInUnit(t, key) && blockOf(t) === blk && formPicked(t)).length;
 }
 /* 某个板块一共有多少类题（当前单元勾选范围内） */
 function countByBlock(blk) {
   const inUnits = selectedUnits.length
-    ? problemTemplates.filter(t => selectedUnits.indexOf(t.unit) >= 0)
+    ? problemTemplates.filter(t => selectedUnits.some(k => tplInUnit(t, k)))
     : problemTemplates;
   return inUnits.filter(t => blockOf(t) === blk && formPicked(t)).length;
 }
@@ -10528,7 +10572,7 @@ function renderFormChips() {
    并且把分组切到那一组，省得老师在一个空列表里找 */
 function fixSelectionAfterBlock() {
   const alive = UNITS.filter(u => problemTemplates.some(t =>
-    t.unit === u.key && blockOn(blockOf(t)) && formPicked(t))).map(u => u.key);
+    tplInUnit(t, u.key) && blockOn(blockOf(t)) && formPicked(t))).map(u => u.key);
   const keep = selectedUnits.filter(k => alive.indexOf(k) >= 0);
   if (keep.length) { selectedUnits = keep; saveUnits(); return; }
   if (!alive.length) return;
@@ -10577,7 +10621,7 @@ function renderBlockChips() {
 function renderShapeChips() {
   const row = $('shapeRow'), wrap = $('shapeChips');
   if (!row || !wrap) return;
-  const on = selectedUnits.indexOf('概念') >= 0;
+  const on = selectedUnits.some(k => k === '概念' || k.indexOf('概念@') === 0);   /* 选了任意一个概念档都要露出「选择/填空」形态开关 */
   row.style.display = on ? '' : 'none';
   if (!on) return;
   wrap.innerHTML = SHAPE_DEFS.map(f =>
@@ -10700,7 +10744,9 @@ function syncUnitUI() {
   }
 
   const noUnit = total === 0;
-  const show = !noUnit || redoActive() || !!paperMode;   /* 错题重做 / 整卷：没选单元也要显示练习区 */
+  const noPool = total > 0 && !redoActive() && !paperMode && poolTemplates().length === 0;
+  const show = (!noUnit && !noPool) || redoActive() || !!paperMode;   /* 错题重做 / 整卷：没选单元也要显示练习区 */
+  if ($('emptyMsg')) $('emptyMsg').innerHTML = noPool ? '当前筛选下没有题<br>把板块或题型形式多勾几个再试试' : '还没有选练习单元<br>可以一次选好几个单元一起练';
   $('practiceEmpty').style.display = show ? 'none' : 'block';
   /* PK 一屏布局要把练习区拆平成网格项，所以这里不能写死 block */
   $('practiceBody').style.display = !show ? 'none' : (pkMode ? 'contents' : 'block');
@@ -12549,6 +12595,14 @@ const PK_DRAIN = 8;                  /* 吸血：出手的人自己回多少血�
 const PK_COLORS = ['#6B4CE6', '#FF6B9D', '#2ED573', '#FFA751'];
 let PK_LIMIT = 60;                   /* 每题限时（秒）；🃏 每人一卡时改用下面这个 */
 const PK_PAD_LIMIT = 10;              /* 🃏 每张卡每道题自己的限时（秒） */
+const PK_APPLIED_LIMIT = 180;         /* 🧠 应用题（板块 applied）每张卡 3 分钟 —— 2026-12-11 老师：
+                                         "应用题时间太短了要拉长到 3 分钟"。读题 + 列式 + 算完 10 秒根本不够 */
+const PK_CARD_GAP_MS = 1300;          /* 🃏 每张卡自己看完对错反馈 → 换下一题的间隔（老师：别让全班干等 8 秒） */
+/* 一道题在这张卡上给多少秒：应用题 180，其它 10 */
+function pkPadLimitOf(q) {
+  try { if (q && q.problem && blockOf(q.problem) === 'applied') return PK_APPLIED_LIMIT; } catch (e) { }
+  return PK_PAD_LIMIT;
+}
 let pkMode = false;
 let pkRound = 0;                     /* 已完成的题数 */
 let pkRace = null;                   /* 当前这一题的竞速状态 */
@@ -12702,8 +12756,10 @@ function addPkPlayer() {
         questions.push(qq);
         pkRace.qs.push(qq);
         pkRace.optsArr.push(buildPkOptions(qq.problem));
+        if (pkRace.padLimits) pkRace.padLimits.push(pkPadLimitOf(qq));
       }
-      if (pkRace.padEnds) pkRace.padEnds.push(Date.now() + PK_PAD_LIMIT * 1000);
+      if (pkRace.padEnds) pkRace.padEnds.push(Date.now() + ((pkRace.padLimits && pkRace.padLimits[pkPlayers.length - 1]) || PK_PAD_LIMIT) * 1000);
+    if (pkRace.lanes) pkRace.lanes.push({ pool: pool.slice(), queue: shuffleAll(pool.slice()), lastTpl: null, startedAt: Date.now(), readyAt: 0 });
     }
   }
   buildPkPads();
@@ -12716,7 +12772,11 @@ function removePkPlayer(i) {
   if (pkPlayers.length <= 2) return;
   pkPlayers.splice(i, 1);
   pkPlayers.forEach((p, k) => { if (/^玩家\d+$/.test(p.name)) p.name = pkWho(k + 1); });
-  if (pkRace) pkRace.done.splice(i, 1);        /* 对位删掉，别把别人的成绩错位 */
+  if (pkRace) {
+    /* 对位删掉，别把别人的成绩错位（题、选项、限时、泳道一起删） */
+    pkRace.done.splice(i, 1);
+    ['qs', 'optsArr', 'padLimits', 'padEnds', 'lanes'].forEach(k => { if (pkRace[k] && pkRace[k].length > i) pkRace[k].splice(i, 1); });
+  }
   buildPkPads();
   renderPkBar();
   renderPkStatus();
@@ -12748,15 +12808,27 @@ function pkStartRound() {
   const _per = pkPerCardPool();
   pkRace.percard = _per;
   pkRace.conceptOnly = _per && pkConceptOnly();
+  /* 🃏🃏 2026-12-11 老师（已确认）："谁答完（或超时）谁的卡就自己马上换下一题，不等另一个人；
+     并且每张卡按自己那一列的题序走、不随机跳"。→ solo：每张卡各自倒计时、各自结算、各自换题 */
+  pkRace.solo = !!_per;
   if (_per) {
+    /* 每条泳道一份**自己的题序**：整池洗一次牌当队列，按顺序一道道出，出完再重新洗一轮 */
+    pkRace.lanes = pkPlayers.map(() => ({
+      pool: pool.slice(), queue: shuffleAll(pool.slice()), lastTpl: null, startedAt: 0, readyAt: 0
+    }));
     pkRace.qs = pkPlayers.map((pl, i) => {
-      if (i === 0) return q;
-      const qq = newQuestion(nextTemplate(pool));
+      if (i === 0) { if (pkRace.lanes[0].queue.length) pkRace.lanes[0].lastTpl = pkRace.lanes[0].queue.shift(); return q; }
+      const lane = pkRace.lanes[i];
+      const tpl = lane.queue.length ? lane.queue.shift() : nextTemplate(pool);
+      lane.lastTpl = tpl;
+      const qq = newQuestion(tpl);
       questions.push(qq);
       return qq;
     });
     pkRace.optsArr = pkRace.qs.map(qq => buildPkOptions(qq.problem));
   }
+  /* 每张卡这一题各给多少秒（应用题 180、其余 10），倒计时 / 超时判罚都按它来 */
+  pkRace.padLimits = pkPlayers.map((pl, i) => pkPadLimitOf(pkRace.qs ? pkRace.qs[i] : q));
   const box = $('pkResult');
   if (box) { box.classList.remove('on'); box.innerHTML = ''; }
   /* 上一题的掉血飘字和抖动痕迹清掉 */
@@ -12783,7 +12855,8 @@ function pkCountdown() {
     pkRace.startedAt = Date.now();
     /* 🃏 每人一卡：每张卡自己的 10 秒；顶栏总倒计时已经藏掉，这里放远避免它抢先收官 */
     pkRace.endsAt = pkRace.startedAt + 86400000;      /* ⚠️ 别删：endsAt=0 会让 pkTick 立刻收官 */
-    pkRace.padEnds = pkPlayers.map(() => Date.now() + PK_PAD_LIMIT * 1000);
+    pkRace.padEnds = pkPlayers.map((p, i) => Date.now() + ((pkRace.padLimits && pkRace.padLimits[i]) || PK_PAD_LIMIT) * 1000);
+    if (pkRace.lanes) pkRace.lanes.forEach(l => { l.startedAt = pkRace.startedAt; l.readyAt = 0; });
     pkPaintPadTimers();
     pkSetKeysEnabled(true);
     updatePkTimer(PK_LIMIT * 1000);
@@ -12794,13 +12867,14 @@ function pkCountdown() {
 }
 function pkTick() {
   if (!pkRace || pkRace.resolved) return;
+  if (pkRace.solo) { pkTickSolo(); return; }     /* 🃏 每人一卡·独立：各卡自己走自己的 */
   pkPaintPadTimers();
   if (pkRace.padEnds && pkRace.live) {
     let just = false;
     pkPlayers.forEach((p, i) => {
       if (pkRace.done[i] || !pkRace.padEnds[i] || p.hp <= 0) return;
       if (Date.now() >= pkRace.padEnds[i]) {
-        pkRace.done[i] = { ok: false, ms: PK_PAD_LIMIT * 1000, key: -1, timeout: 1 };
+        pkRace.done[i] = { ok: false, ms: ((pkRace.padLimits && pkRace.padLimits[i]) || PK_PAD_LIMIT) * 1000, key: -1, timeout: 1 };
         document.querySelectorAll(`.pk-key[data-p="${i}"]`).forEach(b => { b.disabled = true; });
         just = true;
       }
@@ -12846,7 +12920,8 @@ function pkAnswer(pi, keyIdx) {
   /* 🃏 每人一卡：判的是**自己卡里那道题**的答案 */
   const _opts = (pkRace.optsArr && pkRace.optsArr[pi]) ? pkRace.optsArr[pi] : pkRace.opts;
   const ok = keyIdx === _opts.answer;
-  pkRace.done[pi] = { ok, ms: Date.now() - pkRace.startedAt, key: keyIdx };
+  const _lane0 = pkRace.lanes && pkRace.lanes[pi];
+  pkRace.done[pi] = { ok, ms: Date.now() - ((_lane0 && _lane0.startedAt) || pkRace.startedAt), key: keyIdx };
   /* 反馈必须先落在这一帧上，再谈别的 */
   const pad = $('pkPad' + pi);
   if (pad) {
@@ -12861,6 +12936,8 @@ function pkAnswer(pi, keyIdx) {
   if (pkRace.percard && typeof pkPaintPadTimers === 'function') pkPaintPadTimers();
   /* 每人一卡不是抢答：各答各的，等**每个人都答完**（倒下的人算答完）才收官 */
   if (pkRace.percard) {
+    /* 🃏 每人一卡·独立（2026-12-11）：这张卡答完就当场结算这一下、马上换自己的下一题，不等别人 */
+    if (pkRace.solo) { pkSoloFinish(pi, ok); return; }
     const allDone = pkRace.done.every((d, i) => d || (pkPlayers[i] && pkPlayers[i].hp <= 0));
     if (allDone) pkResolve();
     return;
@@ -12868,6 +12945,129 @@ function pkAnswer(pi, keyIdx) {
   /* 有人答对 = 本题结束，其余人没机会了（比谁快，慢一步就是慢一步） */
   if (ok) { toastMsg('⚡ ' + pkPlayers[pi].name + ' 抢到！'); pkResolve(); return; }
   if (pkRace.done.every(d => d)) pkResolve();      /* 都按完了（都答错），立刻收官，不用等满 */
+}
+/* ══════════ 🃏 每人一卡 · 独立模式（2026-12-11）══════════
+   每张卡是一条独立的小赛道：自己的倒计时（padEnds[i]）、自己的题序（lanes[i].queue）、
+   自己的结算（答对当场打人 + 吸血）、自己的下一题（lane.readyAt 到点就换）。
+   整局结束仍看血量：只剩 1 个人站着 → pkOver → 弹总榜。 */
+function pkTickSolo() {
+  if (!pkRace || !pkRace.solo || pkOver) return;
+  pkPaintPadTimers();
+  const now = Date.now();
+  let dirty = false;
+  pkPlayers.forEach((p, i) => {
+    if (p.hp <= 0) return;                              /* 倒下的人卡不动 */
+    const lane = pkRace.lanes && pkRace.lanes[i];
+    if (!lane) return;
+    /* ① 自己这道题到点没答 → 记超时、锁键，进"看反馈"那一小段 */
+    if (!pkRace.done[i] && pkRace.padEnds[i] && now >= pkRace.padEnds[i]) {
+      const lim = (pkRace.padLimits && pkRace.padLimits[i]) || PK_PAD_LIMIT;
+      pkRace.done[i] = { ok: false, ms: lim * 1000, key: -1, timeout: 1 };
+      p.wrong += 1;
+      document.querySelectorAll(`.pk-key[data-p="${i}"]`).forEach(b => { b.disabled = true; });
+      lane.readyAt = now + PK_CARD_GAP_MS;
+      dirty = true;
+    }
+    /* ② 反馈看完了 → 这张卡自己换下一题（从自己那一列的题序里接着取） */
+    if (pkRace.done[i] && lane.readyAt && now >= lane.readyAt) {
+      pkAdvanceLane(i);
+      dirty = true;
+    }
+  });
+  if (dirty) { renderPkStatus(); pkPaintPadTimers(); }
+  if (pkOver) pkSoloOverCheck();
+}
+/* 某张卡换自己的下一题：新题 = 自己题序队列里的下一道（出完再洗一轮，避免连着两道一样） */
+function pkAdvanceLane(i) {
+  const lane = pkRace.lanes && pkRace.lanes[i];
+  if (!lane || !lane.pool || !lane.pool.length) return;
+  if (!lane.queue.length) {
+    lane.queue = shuffleAll(lane.pool.slice());
+    if (lane.queue.length > 1 && lane.queue[0] === lane.lastTpl) {
+      const t = lane.queue[0]; lane.queue[0] = lane.queue[1]; lane.queue[1] = t;
+    }
+  }
+  const tpl = lane.queue.shift();
+  lane.lastTpl = tpl;
+  const qq = newQuestion(tpl);
+  questions.push(qq);
+  pkRace.qs[i] = qq;
+  pkRace.optsArr[i] = buildPkOptions(qq.problem);
+  pkRace.padLimits[i] = pkPadLimitOf(qq);
+  pkRace.done[i] = null;
+  lane.startedAt = Date.now();
+  lane.readyAt = 0;
+  pkRace.padEnds[i] = lane.startedAt + pkRace.padLimits[i] * 1000;
+  pkRound += 1;
+  pkReflowPads();
+}
+/* 重画所有玩家格，并把"已完成/等待换题"那些卡的状态还原（锁键、对错痕迹、倒计时） */
+function pkReflowPads() {
+  buildPkPads();
+  pkPlayers.forEach((p, i) => {
+    const d = pkRace && pkRace.done && pkRace.done[i];
+    if (!d) return;
+    document.querySelectorAll(`#pkPads .pk-key[data-p="${i}"]`).forEach((b, k) => {
+      b.disabled = true;
+      if (!d.timeout && d.key === k) b.classList.add(d.ok ? 'chosen-ok' : 'chosen-no');
+    });
+  });
+  pkPaintPadTimers();
+  renderPkStatus();
+}
+/* 这张卡答对了：当场打所有还站着的人各 PK_HIT，自己吸回 PK_DRAIN（不超过满血） */
+function pkScoreSolo(ai) {
+  const atk = pkPlayers[ai];
+  if (!atk) return;
+  atk.correct += 1;                      /* 答对题数（总榜要报） */
+  const hits = pkPlayers.map(() => 0);
+  pkPlayers.forEach((p, j) => {
+    if (j === ai || p.hp <= 0) return;
+    hits[j] = PK_HIT;
+    p.hp = Math.max(0, p.hp - PK_HIT);
+    p.taken += PK_HIT;
+    atk.dealt += PK_HIT;
+  });
+  let heal = 0;
+  if (hits.some(x => x > 0)) {
+    heal = Math.max(0, Math.min(PK_DRAIN, PK_HP_MAX - atk.hp));
+    atk.hp += heal;
+    atk.drained += heal;
+  }
+  pkRace.hits = hits;
+  pkRace.heal = heal;
+  renderPkBar();
+  renderPkStatus();
+  renderPkDamage(hits, ai, heal);
+  if (!pkvLowEnd()) {
+    pkPlayers.forEach((p, j) => {
+      if (!hits[j]) return;
+      setTimeout(() => pkStrike($('pkPad' + ai), $('pkPad' + j), atk.w, PK_HIT), 70 * j);
+    });
+  }
+  SFX.levelup();
+  if (pkAlive().length <= 1) pkOver = true;
+}
+/* 某张卡答完（对/错/超时）后的收尾：记统计、答对就结算、约好多久后换下一题 */
+function pkSoloFinish(pi, ok) {
+  const p = pkPlayers[pi];
+  const lane = pkRace.lanes && pkRace.lanes[pi];
+  if (p && !ok) p.wrong += 1;
+  if (ok) pkScoreSolo(pi);
+  if (lane) lane.readyAt = Date.now() + PK_CARD_GAP_MS;
+  renderPkStatus();
+  pkPaintPadTimers();
+  if (pkOver) pkSoloOverCheck();
+}
+/* 有人倒下到只剩 1 个 → 收工弹总榜 */
+function pkSoloOverCheck() {
+  if (!pkRace || !pkRace.solo || pkRace.soloDone) return;
+  pkRace.soloDone = true;
+  pkRace.resolved = true;
+  pkRace.live = false;
+  if (pkRace.tick) { clearInterval(pkRace.tick); pkRace.tick = null; }
+  pkSetKeysEnabled(false);
+  setTimeout(() => { try { openPkResult(); } catch (e) { } }, 1000);
 }
 function pkResolve() {
   if (!pkRace || pkRace.resolved) return;
@@ -13049,7 +13249,7 @@ function paintPkNext() {
 }
 
 /* ---------- 自动推进：整局不用点任何「下一题」 ---------- */
-const PK_AUTO_MS = 8000;      /* 结算后停多久看成绩，到点自动走 */
+const PK_AUTO_MS = 3000;      /* 结算后停多久看成绩，到点自动走（2026-12-11 老师：8 秒等太久 → 3 秒） */
 let pkAutoOn = false;
 let pkAutoLeft = 0;
 let pkAutoTimer = null;
@@ -13462,6 +13662,10 @@ function goPracticeTab() {
   $('page-wrong').style.display = 'none';
   $('page-history').style.display = 'none';
 }
+$('wrongBack') && $('wrongBack').addEventListener('click', () => { SFX.click(); goPracticeTab(); });
+$('historyBack') && $('historyBack').addEventListener('click', () => { SFX.click(); goPracticeTab(); });
+if (window.parent === window && $('tbBack')) $('tbBack').style.display = 'none';
+$('tbBack') && $('tbBack').addEventListener('click', () => { SFX.click(); if (window.parent !== window) window.parent.postMessage('dsh-back-volume', '*'); });
 
 function startPaper(spec) {
   if (!spec) return;
@@ -14084,16 +14288,23 @@ p2pWireNet();
    ========================================================= */
 loadUnits();
 
-/* 站台首页点「拓展提高」进来时，先把单元定到拓展那两块 */
+/* 站台目录点「概念专项」/「拓展提高」进来时：分组、单元、板块、大题一次定好，进去就能练 */
 (function applyStationPreset() {
   let p = null;
   try { p = localStorage.getItem('math4a.preset'); } catch (e) {}
-  if (p !== 'ext') return;
+  if (p !== 'ext' && p !== 'concept') return;
   try { localStorage.removeItem('math4a.preset'); } catch (e) {}
-  unitGroup = 'ext';
-  selectedUnits = UNITS.filter(u => groupOf(u) === 'ext').map(u => u.key);
+  unitGroup = p;
+  if (p === 'concept') {
+    /* 概念专项：默认选「概念 · 记一记」= 整册全部概念题；想单练某一单元，在「概念专项」页签里再勾分单元的小档 */
+    selectedUnits = UNITS.some(u => u.key === '概念') ? ['概念'] : UNITS.filter(u => groupOf(u) === 'concept').map(u => u.key);
+  } else {
+    selectedUnits = UNITS.filter(u => groupOf(u) === 'ext').map(u => u.key);
+  }
   saveUnits();
-  try { localStorage.setItem('math4a.unitGroup', 'ext'); } catch (e) {}
+  blockSel = BLOCK_KEYS.slice(); saveBlocks();
+  formSel = FORM_KEYS.slice(); saveForms();
+  try { localStorage.setItem('math4a.unitGroup', p); } catch (e) {}
 })();
 
 renderFormChips();

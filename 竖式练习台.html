@@ -355,6 +355,17 @@ html[data-perf="low"] body{background-attachment:scroll;}
 /* 按下去的手感 */
 .v-opt:active,.v-lv:active,.mini-btn:active{transform:scale(.972);}
 
+.v-panel{position:fixed;inset:0;z-index:95;background:rgba(255,252,244,.98);overflow:auto;padding:22px 18px 40px}
+.v-panel-box{max-width:920px;margin:0 auto}
+.v-panel-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.v-panel-head h2{margin:0;font-size:20px;font-weight:900;flex:1 1 auto}
+.vp-item{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin-bottom:8px;border:1px solid #EDE8FF;border-radius:14px;background:#fff}
+.vp-item b{font-size:17px;font-weight:900;color:var(--ink)}
+.vp-meta{font-size:12px;color:var(--muted);font-weight:700}
+.vp-good{color:#1FA85A;font-weight:800;font-size:12px}
+.vp-bad{color:#B83060;font-weight:800;font-size:12px}
+.vp-redo{margin-left:auto}
+.vp-empty{padding:30px 10px;text-align:center;color:var(--muted);font-weight:700}
 </style>
 <style>
 /* ===== PKFX:BEGIN 攻击/受击特效 + 血条动效 =====
@@ -1627,6 +1638,9 @@ html[data-perf="low"] body{background-attachment:scroll;}
       <h1>竖式练习台</h1>
       <p>四年级上册 · 除数是两位数的除法</p>
     </div>
+    <button class="mini-btn" id="vWrongBtn" type="button" style="margin-left:auto;flex:none">📕 错题本</button>
+    <button class="mini-btn" id="vHistBtn" type="button" style="flex:none">📊 历史</button>
+    <button class="mini-btn" id="vBack" type="button" style="flex:none">← 返回</button>
   </div>
 
   <div class="v-levels" id="vLevels"></div>
@@ -1677,6 +1691,18 @@ html[data-perf="low"] body{background-attachment:scroll;}
   </div>
 
   <p class="v-foot" id="vFoot">口诀：试商 → 乘 → 减 → 比余数 → 落下一位，一遍一遍走，越走越顺。</p>
+
+
+  <div class="v-panel" id="vPanel" style="display:none">
+    <div class="v-panel-box">
+      <div class="v-panel-head">
+        <h2 id="vPanelTitle">📕 错题本</h2>
+        <button class="mini-btn" id="vPanelBack" type="button">← 返回练习</button>
+        <button class="mini-btn danger" id="vPanelClear" type="button">🗑 清空</button>
+      </div>
+      <div id="vPanelList"></div>
+    </div>
+  </div>
 </div>
 
 <script>
@@ -2001,6 +2027,7 @@ function vertBuildSlots(p) {
 /* ---------- 新题 ---------- */
 function vertNewQuestion() {
   vertNo++;
+  vRedoWrongId = null;
   const st0 = { idx: 0, filled: {}, tried: {}, wrongCount: 0, solved: false, fb: null, justFilled: -1 };
   if (vertOp === 'div') {
     const core = vertMakeProblem();
@@ -2020,6 +2047,7 @@ function vertNewQuestion() {
 function vertRestart() {
   if (!vertQ) return;
   vertQ.st = { idx: 0, filled: {}, tried: {}, wrongCount: 0, solved: false, fb: null, justFilled: -1 };
+  if (vertQ._wid) vRedoWrongId = vertQ._wid;
   SFX.click();
   vertRender();
 }
@@ -2142,7 +2170,7 @@ function vertColSlots(p) {
     /* 从低位往高位填 */
     for (let k = 0; k < str.length; k++) {
       const d = str[str.length - 1 - k];           /* 这一位该填的数 */
-      const col = plan.cols - (str.length - 1 - k) - ln.off;
+      const col = plan.cols - k - ln.off;
       let ask, hint, ok;
       if (p.op === 'add') {
         const x = dig(topS, k), y = dig(botS, k);
@@ -2407,6 +2435,7 @@ function vertFinish() {
   if (st.wrongCount === 0) vertStat.perfect++;
   LS.set('vertStat', vertStat);
   vertRenderStat();
+  vAfterFinish(p, st);
   if (st.wrongCount === 0) SFX.perfect(); else SFX.success();
 }
 
@@ -2449,6 +2478,117 @@ function vertEnter() {
   else vertRender();
 }
 
+/* ===== 错题本 + 历史记录（竖式台） ===== */
+let vWrong = LS.get('vertWrongBook', []);
+let vHist = LS.get('vertHistory', []);
+let vRedoWrongId = null;
+var VERT_OP_NAMES = {};
+VERT_OPS.forEach(function (o) { VERT_OP_NAMES[o.key] = o.name; });
+function vTimeStr(t) {
+  var d = new Date(t);
+  function p2(n) { return (n < 10 ? '0' : '') + n; }
+  return (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
+}
+function vLevelName(op, lv) {
+  var d = VERT_OPS.find(function (o) { return o.key === op; });
+  if (!d) return '';
+  var l = d.levels.find(function (x) { return x.key === lv; });
+  return l ? l.name : '';
+}
+function vStem(p) {
+  var sign = p.op === 'add' ? '+' : p.op === 'sub' ? '−' : p.op === 'mul' ? '×' : '÷';
+  return p.op === 'div' ? (p.a + ' ÷ ' + p.b) : (p.top + ' ' + sign + ' ' + p.bottom);
+}
+function vRecord(p, st) {
+  var c = Object.assign({}, p);
+  delete c.st; delete c._wid;
+  return { t: Date.now(), op: p.op, lv: vertLevel, lvName: vLevelName(p.op, vertLevel),
+    stem: vStem(p), wrong: st.wrongCount, p: c };
+}
+function vAfterFinish(p, st) {
+  var wid = p._wid || vRedoWrongId;
+  if (st.wrongCount === 0) {
+    if (wid) {
+      vWrong = vWrong.filter(function (r) { return r.id !== wid; });
+      LS.set('vertWrongBook', vWrong);
+    }
+    p._wid = null;
+    vRedoWrongId = null;
+  } else if (!wid) {
+    var rec = vRecord(p, st);
+    rec.id = 'vw' + Date.now() + '_' + Math.floor(Math.random() * 1000);
+    vWrong.unshift(rec);
+    if (vWrong.length > 60) vWrong = vWrong.slice(0, 60);
+    LS.set('vertWrongBook', vWrong);
+    p._wid = rec.id;
+  }
+  vHist.unshift(vRecord(p, st));
+  if (vHist.length > 200) vHist = vHist.slice(0, 200);
+  LS.set('vertHistory', vHist);
+  vRenderBadges();
+}
+function vRenderBadges() {
+  var w = $('vWrongBtn'), h = $('vHistBtn');
+  if (w) w.textContent = '📕 错题本' + (vWrong.length ? ' · ' + vWrong.length : '');
+  if (h) h.textContent = '📊 历史' + (vHist.length ? ' · ' + vHist.length : '');
+}
+function vPanelHTML(kind) {
+  var list = kind === 'hist' ? vHist : vWrong;
+  if (!list.length) return '<div class="vp-empty">' + (kind === 'hist' ? '还没有练习记录，做完一题就会记下来。' : '错题本是空的。做错了的题会留在这里；答对就自动消掉。') + '</div>';
+  return list.map(function (r, i) {
+    var meta = (VERT_OP_NAMES[r.op] || r.op) + ' · ' + (r.lvName || '') + ' · ' + vTimeStr(r.t);
+    var sb = kind === 'hist'
+      ? (r.wrong ? '<span class="vp-bad">做错 ' + r.wrong + ' 步</span>' : '<span class="vp-good">一次做对</span>')
+      : '<span class="vp-bad">做错 ' + r.wrong + ' 步</span>';
+    return '<div class="vp-item"><b>' + r.stem + '</b><span class="vp-meta">' + meta + '</span>' + sb +
+      (kind === 'wrong' ? '<button class="mini-btn vp-redo" data-vredo="' + i + '">↺ 重做</button>' : '') + '</div>';
+  }).join('');
+}
+function vOpenPanel(kind) {
+  var pn = $('vPanel'); if (!pn) return;
+  pn.dataset.kind = kind;
+  $('vPanelTitle').textContent = kind === 'hist' ? '📊 练习历史' : '📕 错题本';
+  $('vPanelList').innerHTML = vPanelHTML(kind);
+  pn.style.display = '';
+  window.scrollTo(0, 0);
+}
+function vClosePanel() { var pn = $('vPanel'); if (pn) pn.style.display = 'none'; }
+function vRedoWrong(i) {
+  var rec = vWrong[i];
+  if (!rec || !rec.p) return;
+  vRedoWrongId = rec.id;
+  if (rec.op !== vertOp) { vertOp = rec.op; LS.set('vertOp', vertOp); }
+  if (rec.lv !== vertLevel) { vertLevel = rec.lv; LS.set('vertLevel', vertLevel); }
+  var p = JSON.parse(JSON.stringify(rec.p));
+  p.st = { idx: 0, filled: {}, tried: {}, wrongCount: 0, solved: false, fb: null, justFilled: -1 };
+  vertNo++;
+  vertQ = p;
+  vClosePanel();
+  vertRenderLevels();
+  vertRender();
+  window.scrollTo(0, 0);
+}
+(function vBindPanels() {
+  var wb = $('vWrongBtn'), hb = $('vHistBtn'), pn = $('vPanel');
+  if (wb) wb.addEventListener('click', function () { SFX.click(); vOpenPanel('wrong'); });
+  if (hb) hb.addEventListener('click', function () { SFX.click(); vOpenPanel('hist'); });
+  var bk = $('vPanelBack');
+  if (bk) bk.addEventListener('click', function () { SFX.click(); vClosePanel(); });
+  var cl = $('vPanelClear');
+  if (cl) cl.addEventListener('click', function () {
+    var kind = pn && pn.dataset.kind === 'hist' ? 'hist' : 'wrong';
+    if (kind === 'hist') { vHist = []; LS.set('vertHistory', vHist); }
+    else { vWrong = []; LS.set('vertWrongBook', vWrong); }
+    SFX.click(); vRenderBadges(); vOpenPanel(kind);
+  });
+  var list = $('vPanelList');
+  if (list) list.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('[data-vredo]') : null;
+    if (b) vRedoWrong(parseInt(b.dataset.vredo, 10));
+  });
+  vRenderBadges();
+})();
+
 /* =========================================================
    PK：竖式对战（教室一体机用，横向最多 4 人）
    每人一份**自己的竖式**，各自一格一格往下填，互不干扰。
@@ -2462,6 +2602,8 @@ const VPK_MAX = 4;
 const VPK_HP = (window.__PK_HP_MAX__ || 100);   /* 每人（合作赛时每队）初始血量 */
 function pkWho(i) { var a = window.__PK_NAMES__; return (a && a[i - 1]) ? a[i - 1] : ('玩家' + i); }
 const VPK_HIT = 20;           /* 填完一道竖式，对每个还站着的人造成多少伤害 */
+const VPK_DRAIN = 8;          /* 🩸 吸血（2026-12-11 老师："数学 PK 没有吸血功能"）：填完一道，
+                                 自己吸回 8 血（不超过满血）—— 和解题思路 / 概念练习那套口径一致 */
 const VPK_MISS = 5;           /* 答错一次掉多少血（2026-12-07 老师：答错不能白答） */
 const VPK_TIME = 150;         /* 秒，保底用 */
 
@@ -2484,12 +2626,15 @@ function vPkPlayer(i) {
 function vPkAlive() { return vPk.players.filter(p => p.hp > 0); }
 
 function vPkStart(n) {
-  const cnt = Math.max(2, Math.min(VPK_MAX, n || vPk.n || 2));
+  /* 🪑 2026-12-11 老师："竖式计算个人赛无法多人进行，只能 2V2" —— 墙开局时会下发
+     window.__PK_SEATS__（个人赛=人数 2~4、合作赛=队数 2）。以前这里只认 n||vPk.n||2，永远 2 人。 */
+  const _ws = (window.__PK_MODE__ && window.__PK_SEATS__) ? +window.__PK_SEATS__ : 0;
+  const cnt = Math.max(2, Math.min(VPK_MAX, n || _ws || vPk.n || 2));
   vPk.n = cnt;
   vPk.on = true;
   vPk.over = false;
   vPk.winner = -1;
-  vPk.rule = '每人 ' + VPK_HP + ' 点血 · 填完一道竖式就打对手 ' + VPK_HIT + ' 血';
+  vPk.rule = '每人 ' + VPK_HP + ' 点血 · 填完一道竖式打对手 ' + VPK_HIT + ' 血、自己吸血 +' + VPK_DRAIN;
   vPk.players = [];
   for (let i = 0; i < cnt; i++) vPk.players.push(vPkPlayer(i));
   vPk.players.forEach(vPkDeal);
@@ -2567,10 +2712,16 @@ function vPkAnswer(pi, optIdx) {
         hitList.push(oi);
         hits++;
       });
+      /* 🩸 吸血：打中别人（至少一个还站着的对手）才回血，不超过满血 */
+      let heal = 0;
+      if (hits) {
+        heal = Math.max(0, Math.min(VPK_DRAIN, VPK_HP - pl.hp));
+        pl.hp += heal;
+      }
       if (SFX.perfect) SFX.perfect(); else SFX.correct();
       const msg = hits
-        ? '⚔️ 填完第 ' + pl.done + ' 道，打掉别人 ' + VPK_HIT + ' 血'
-        : '✅ 填完第 ' + pl.done + ' 道';
+        ? ('⚔️ 填完第 ' + pl.done + ' 道，打掉别人 ' + VPK_HIT + ' 血' + (heal ? '，吸血 +' + heal : ''))
+        : ('✅ 填完第 ' + pl.done + ' 道');
       const alive = vPkAlive();
       if (alive.length <= 1) {
         pl.msg = msg;
@@ -2582,7 +2733,14 @@ function vPkAnswer(pi, optIdx) {
       pl.msg = msg + '，下一道来了';
       pl.st.justFilled = -1;
       /* 等这一帧重画完再打，拿到的才是新面板（vPkPaint 会整体重建 innerHTML） */
-      setTimeout(function () { vPkFx(pi, hitList); }, 60);
+      setTimeout(function () {
+        vPkFx(pi, hitList);
+        if (heal > 0 && window.PKFX && PKFX.heal) {
+          const pads = document.querySelectorAll('#vPkPanels .vpp');
+          const self = pads[pi];
+          if (self) PKFX.heal(self, self.querySelector('.vpp-hpbar'), heal);
+        }
+      }, 60);
     } else {
       pl.msg = '✔ ' + s0.ok;
       SFX.correct();
@@ -2724,7 +2882,7 @@ document.addEventListener('click', function (e) {
 function vPkToggle() {
   SFX.click();
   if (vPk.on) { vPkStop(); vertNewQuestion(); }
-  else vPkStart(vPk.n || 2);
+  else vPkStart(0);          /* 0 = 让 vPkStart 自己按墙下发的席位数（没有就走 vPk.n / 2） */
 }
 
 /* 对战条里的「退出对战」：PK 模式下 .v-actions 整块被隐藏，
@@ -2916,6 +3074,541 @@ window.__pkUnits = {
   }
 })();
 /* PKLOCK:END */
+</script>
+
+<script>
+(function () {
+  var b = document.getElementById('vBack');
+  if (!b) return;
+  if (window.parent === window) { b.style.display = 'none'; return; }
+  b.addEventListener('click', function () { window.parent.postMessage('dsh-back-volume', '*'); });
+})();
+</script>
+
+<script>
+(function VERT_DEC_PATCH() {
+  var LABEL = '四上';
+  var DEC = false;
+  var CHECK = true;
+  var CHKWORD = '验算';
+  var PLACE = ['个位', '十位', '百位', '千位', '万位', '十万位'];
+
+  function placeName(k, dec) {
+    dec = dec || 0;
+    if (k < 0) return '这一位';
+    if (dec > 0 && k < dec) return ['十分位', '百分位', '千分位', '万分位'][dec - 1 - k] || ('小数第 ' + (dec - k) + ' 位');
+    var kk = k - dec;
+    return PLACE[kk] || ('第 ' + (kk + 1) + ' 位');
+  }
+  function vertFmt(digits, dec) {
+    var s = String(digits);
+    if (!dec) return s;
+    var i = s.length - dec;
+    return i > 0 ? s.slice(0, i) + '.' + s.slice(i) : '0.' + ('0'.repeat(-i)) + s;
+  }
+  function vertTrim(x) {
+    return String(x).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+  }
+
+  /* ---------- 列式排布（给 top/bottom/ans 带上小数位） ---------- */
+  vertColPlan = function (p) {
+    var isMul = (p.op === 'mul' || p.op === 'mulD') && p.partials.length > 1;
+    var lines = [];
+    lines.push({ r: 1, str: String(p.top), off: 0, cls: 'is-num', dec: p.decTop || 0 });
+    lines.push({ r: 2, str: String(p.bottom), off: 0, cls: 'is-num is-prod', dec: p.decBot || 0 });
+    var r = 3;
+    if (isMul) {
+      p.partials.forEach(function (pt, i) {
+        lines.push({ r: r++, str: String(pt.v), off: pt.off, cls: 'is-ans' + (i === p.partials.length - 1 ? ' is-prod' : ''), blank: true, dec: 0 });
+      });
+    }
+    lines.push({ r: r, str: String(p.ans), off: 0, cls: 'is-ans', blank: true, dec: p.dec || 0 });
+    var W = 0;
+    lines.forEach(function (l) { if (l.str.length + l.off > W) W = l.str.length + l.off; });
+    return { lines: lines, W: W, cols: W + 1, maxRow: r };
+  };
+
+  /* ---------- 加减乘：每个待填数字一步（小数按数位叫十分位/百分位） ---------- */
+  vertColSlots = function (p) {
+    var plan = vertColPlan(p);
+    var slots = [];
+    var topS = String(p.top).split('').reverse();
+    var botS = String(p.bottom).split('').reverse();
+    var dig = function (arr, i) { return (i >= 0 && i < arr.length) ? Number(arr[i]) : 0; };
+    var decT = p.decTop || 0, decB = p.decBot || 0, decA = p.dec || 0;
+    var isMul = (p.op === 'mul' || p.op === 'mulD');
+    var single = isMul && p.partials.length <= 1;
+    var bottomUnit = single ? Number(String(p.bottom).slice(-1)) : 0;
+    /* 乘法：分步积在这一位（从右数第 k 位）上的数字（错位的空位不算） */
+    var sumDigits = function (k) {
+      var arr = [];
+      p.partials.forEach(function (pt) {
+        var s = String(pt.v);
+        var j = k - (pt.off || 0);
+        if (j >= 0 && j < s.length) arr.push(Number(s[s.length - 1 - j]));
+      });
+      return arr;
+    };
+    /* 加减：把每一位的进位/借位先算清楚（连着的进位、借位都算对） */
+    var ansLine = null;
+    plan.lines.forEach(function (l) { if (l.blank && l.str === p.ans) ansLine = l; });
+    var ansLen = ansLine ? ansLine.str.length : String(p.ans).length;
+    var addTab = null, subTab = null;
+    if (p.op === 'add') {
+      addTab = [];
+      var ca = 0;
+      for (var j = 0; j < ansLen; j++) {
+        var s = dig(topS, j) + dig(botS, j) + ca;
+        addTab.push({ carryIn: ca, sum: s, carryOut: Math.floor(s / 10) });
+        ca = Math.floor(s / 10);
+      }
+    } else if (p.op === 'sub') {
+      subTab = [];
+      var bo = 0;
+      for (var j2 = 0; j2 < ansLen; j2++) {
+        var xr = dig(topS, j2), yr = dig(botS, j2), xe = xr - bo;
+        var need = xe < yr;
+        subTab.push({ xRaw: xr, xEff: xe, y: yr, borrowIn: bo, need: need });
+        bo = need ? 1 : 0;
+      }
+    }
+    plan.lines.forEach(function (ln) {
+      if (!ln.blank) return;
+      var str = ln.str;
+      for (var k = 0; k < str.length; k++) {
+        var d = str[str.length - 1 - k];
+        var col = plan.cols - (str.length - 1 - k) - ln.off;
+        var ask, hint, ok;
+        if (p.op === 'add' && addTab && addTab[k]) {
+          var x = dig(topS, k), y = dig(botS, k);
+          var ci = addTab[k].carryIn, sm = addTab[k].sum;
+          if (x === 0 && y === 0 && ci > 0) {
+            ask = '<b>' + placeName(k) + '</b>：从' + placeName(k - 1) + '进上来的 <b>' + ci + '</b>，这一位写几？';
+            hint = '这一位没有加数，只有进上来的 ' + ci + '，写 ' + (sm % 10) + (addTab[k].carryOut ? '，再向前一位进 1' : '') + '。';
+          } else {
+            ask = '<b>' + placeName(k) + '</b>：<b>' + x + ' + ' + y + '</b>' + (ci ? ' 再加上从' + placeName(k - 1) + '进上来的 <b>' + ci + '</b>' : '') + '，这一位写几？';
+            hint = x + ' + ' + y + (ci ? ' + ' + ci : '') + ' = ' + sm + '，本位写 ' + (sm % 10) + (sm >= 10 ? '，满十进 1' : '') + '。';
+          }
+          ok = '对！本位写 ' + d + '。';
+        } else if (p.op === 'sub' && subTab && subTab[k]) {
+          var tb = subTab[k];
+          if (tb.borrowIn > 0 && tb.need) {
+            ask = '<b>' + placeName(k) + '</b>：被' + placeName(k - 1) + '借走 1 后，本位还不到 ' + tb.y + '，要向' + placeName(k + 1) + '借 1，这一位写几？';
+            hint = '本位被' + placeName(k - 1) + '借走 1 后不够减，再向' + placeName(k + 1) + '借 1 当 10：' + (tb.xEff + 10) + ' − ' + tb.y + ' = ' + (tb.xEff + 10 - tb.y) + '。';
+          } else if (tb.borrowIn > 0) {
+            ask = '<b>' + placeName(k) + '</b>：被' + placeName(k - 1) + '借走 1 后，本位还剩 <b>' + tb.xEff + '</b>，<b>' + tb.xEff + ' − ' + tb.y + '</b>，这一位写几？';
+            hint = '被' + placeName(k - 1) + '借走 1，' + tb.xRaw + ' 变成 ' + tb.xEff + '：' + tb.xEff + ' − ' + tb.y + ' = ' + (tb.xEff - tb.y) + '。';
+          } else if (tb.need) {
+            ask = '<b>' + placeName(k) + '</b>：<b>' + tb.xRaw + ' − ' + tb.y + '</b> 不够减，要向' + placeName(k + 1) + '借 1，这一位写几？';
+            hint = '向' + placeName(k + 1) + '借 1 当 10：' + (tb.xRaw + 10) + ' − ' + tb.y + ' = ' + (tb.xRaw + 10 - tb.y) + '。';
+          } else {
+            ask = '<b>' + placeName(k) + '</b>：<b>' + tb.xRaw + ' − ' + tb.y + '</b>，这一位写几？';
+            hint = tb.xRaw + ' − ' + tb.y + ' = ' + (tb.xRaw - tb.y) + '。';
+          }
+          ok = '对！本位写 ' + d + '。';
+        } else if (isMul) {
+          if (ln.str === p.ans && p.partials.length > 1) {
+            /* 分步积相加的那一行：低一位进上来的数也要讲清楚 */
+            var terms = sumDigits(k);
+            var carry = 0;
+            for (var kk = 0; kk < k; kk++) {
+              var s0 = sumDigits(kk), tot0 = carry;
+              for (var ti = 0; ti < s0.length; ti++) tot0 += s0[ti];
+              carry = Math.floor(tot0 / 10);
+            }
+            var total = carry;
+            for (var tj = 0; tj < terms.length; tj++) total += terms[tj];
+            ask = '把几个分步积加起来，<b>' + placeName(k, decA) + '</b>：<b>' + (terms.join(' + ') || '0') + '</b>' + (carry ? ' 再加上进上来的 <b>' + carry + '</b>' : '') + '，这一位写几？';
+            hint = (terms.join(' + ') || '0') + (carry ? ' + ' + carry : '') + ' = ' + total + '，本位写 ' + d + '。';
+            ok = '对！本位写 ' + d + '。';
+          } else {
+            /* 用下面某一位去乘上面：低一位进上来的数也要讲清楚 */
+            var pt = null;
+            for (var pi = 0; pi < p.partials.length; pi++) {
+              if (String(p.partials[pi].v) === ln.str) { pt = p.partials[pi]; break; }
+            }
+            var bd = pt ? pt.digit : bottomUnit;
+            var bpos = pt ? (pt.off || 0) : 0;
+            var xx = dig(topS, k);
+            var carryIn = 0;
+            for (var j3 = 0; j3 < k; j3++) carryIn = Math.floor((bd * dig(topS, j3) + carryIn) / 10);
+            var base = bd * xx, cur = base + carryIn, carryOut = Math.floor(cur / 10);
+            ask = '用下面<b>' + placeName(bpos, decB) + '</b>上的 <b>' + bd + '</b> 去乘上面的 <b>' + placeName(k, decT) + '</b> <b>' + xx + '</b>：<b>' + bd + ' × ' + xx + ' = ' + base + '</b>' + (carryIn ? '，再加上进上来的 <b>' + carryIn + '</b>' : '') + '，这一位写几？';
+            hint = bd + ' × ' + xx + ' = ' + base + (carryIn ? '，加进位 ' + carryIn + ' 得 ' + cur : '') + '，本位写 ' + d + (carryOut ? '，满十进 ' + carryOut : '') + '。';
+            ok = '对！本位写 ' + d + '。';
+          }
+        } else {
+          ask = '这一位写几？';
+          hint = '按位算一算。';
+          ok = '对！本位写 ' + d + '。';
+        }
+        slots.push({
+          kind: 'col',
+          cells: [{ r: ln.r, c: col, d: d }],
+          ans: d,
+          opts: vertOpts(Number(d), [(Number(d) + 1) % 10, (Number(d) + 9) % 10,
+            (Number(d) + 2) % 10, (Number(d) + 8) % 10]),
+          ask: ask, hint: hint, ok: ok
+        });
+      }
+    });
+    return slots;
+  };
+
+  /* ---------- 加减乘：画格子（带小数点，空白的步子不算格） ---------- */
+  vertColGrid = function (p, st) {
+    var plan = vertColPlan(p);
+    var html = '';
+    var dotAt = function (r, c) {
+      for (var i = 0; i < plan.lines.length; i++) {
+        var l = plan.lines[i];
+        if (l.r === r && (l.dec || 0) > 0 && c === plan.cols - l.dec - l.off) return true;
+      }
+      return false;
+    };
+    plan.lines.forEach(function (ln) {
+      if (ln.blank) return;
+      var str = ln.str;
+      for (var i = 0; i < str.length; i++) {
+        var c = plan.cols - (str.length - 1 - i) - ln.off;
+        html += '<div class="vs-cell ' + ln.cls + '" style="grid-row:' + ln.r + ';grid-column:' + c + '">' +
+          str[i] + (dotAt(ln.r, c) ? '<i class="vs-dot"></i>' : '') + '</div>';
+      }
+    });
+    var sign = p.op === 'add' ? '+' : p.op === 'sub' ? '−' : '×';
+    html += '<div class="vs-cell is-op" style="grid-row:2;grid-column:1">' + sign + '</div>';
+    if (st) {
+      p.slots.forEach(function (sl, si) {
+        if (!sl.cells || !sl.cells.length) return;
+        var c0 = sl.cells[0];
+        var done = si < st.idx;
+        var cur = si === st.idx;
+        var text = done ? c0.d : '';
+        var cls = 'vs-cell is-ans' + (done ? ' filled' : (cur ? ' blank qm lit' : ' blank qm'));
+        html += '<div class="' + cls + '" style="grid-row:' + c0.r + ';grid-column:' + c0.c + '">' +
+          text + (dotAt(c0.r, c0.c) ? '<i class="vs-dot"></i>' : '') + '</div>';
+      });
+    }
+    return { cols: 'repeat(' + plan.cols + ',var(--vc))', html: html };
+  };
+
+  /* ---------- 除法（整数 / 小数 ÷ 整数）画格子：被除数和商带小数点 ---------- */
+  gridHTML = function (p, st) {
+    if (p && p.op && p.op !== 'div' && p.op !== 'divD') return vertColGrid(p, st);
+    var bStr = String(p.b);
+    var m = bStr.length, n = p.model.n;
+    var rounds = p.model.rounds;
+    var cols = 'repeat(' + m + ',var(--vc)) var(--vb) repeat(' + n + ',var(--vc))';
+    var maxRow = 2 + rounds.length * 2;
+    var html = '';
+    var cell = function (r, c, text, cls, dot) {
+      html += '<div class="vs-cell ' + cls + '" style="grid-row:' + r + ';grid-column:' + c + '">' + text + (dot ? '<i class="vs-dot"></i>' : '') + '</div>';
+    };
+    bStr.split('').forEach(function (d, i) { cell(2, i + 1, d, 'is-divisor'); });
+    cell(2, m + 1, '', 'is-bracket-top');
+    var lastUsed = 2;
+    if (st) {
+      p.slots.forEach(function (sl, si) {
+        if (si < st.idx) sl.cells.forEach(function (c) { if (c.r > lastUsed) lastUsed = c.r; });
+      });
+      var cur0 = p.slots[st.idx];
+      if (cur0 && cur0.cells) cur0.cells.forEach(function (c) { if (c.r > lastUsed) lastUsed = c.r; });
+    } else {
+      lastUsed = maxRow;
+    }
+    for (var rr = 3; rr <= Math.min(maxRow, lastUsed); rr++) cell(rr, m + 1, '', 'is-bracket');
+    var decA = p.decA || 0;
+    var divDotIdx = decA > 0 ? (p.model.ds.length - decA - 1) : -1;
+    p.model.ds.forEach(function (d, i) { cell(2, m + 2 + i, d, 'is-dividend', i === divDotIdx); });
+    p.slots.forEach(function (s, si) {
+      if (!s.cells || !s.cells.length) return;
+      var baseCls = s.kind === 'quo' ? 'is-quo'
+                  : s.kind === 'mul' ? 'is-prod'
+                  : 'is-rem';
+      s.cells.forEach(function (c, ci) {
+        var last = ci === s.cells.length - 1;
+        var filled = !!st.filled[si];
+        var cls = baseCls;
+        var text = c.d;
+        if (!filled) {
+          cls += ' blank' + (last ? ' qm' : '') + (last && si === st.idx ? ' lit' : '');
+          text = '';
+        } else if (si === st.justFilled) {
+          cls += ' filled';
+        }
+        cell(c.r, m + 1 + c.c, text, cls, !!c.dot);
+      });
+    });
+    return { cols: cols, html: html };
+  };
+
+  /* ---------- 渲染：题目文字（小数乘法/除法用 expr） ---------- */
+  vertRender = function () {
+    if (!vertQ) return;
+    var p = vertQ, st = p.st;
+    var t = $('vText'), c = $('vCounter'), tg = $('vTag');
+    var opDef = vertOpDef();
+    var lvDef = opDef.levels.find(function (l) { return l.key === vertLevel; }) || opDef.levels[0];
+    if (tg) tg.textContent = LABEL + ' · ' + opDef.name + '竖式';
+    if (c) c.textContent = '第 ' + vertNo + ' 题 · ' + lvDef.name;
+    if (t) {
+      var sign = p.op === 'add' ? '+' : p.op === 'sub' ? '−' : p.op === 'mul' ? '×' : '÷';
+      var eq = p.expr ? p.expr : (p.op === 'div' || p.op === 'divD' ? (p.a + ' ÷ ' + p.b) : (p.top + ' ' + sign + ' ' + p.bottom));
+      t.innerHTML = st.solved
+        ? ('用竖式计算 ' + eq + (CHECK ? '，并验算' : '') + '。')
+        : '用竖式计算 ' + eq + '。跟着步骤填竖式。';
+    }
+    vertRenderGrid();
+    vertRenderCoach();
+    vPkPaint();
+    st.justFilled = -1;
+  };
+
+  /* ---------- 渲染：下方讲解区（完成时给小数乘除的说明） ---------- */
+  vertRenderCoach = function () {
+    var p = vertQ, st = p.st;
+    var total = p.slots.length;
+    var fill = $('vTrackFill');
+    if (fill) fill.style.width = Math.round(st.idx / total * 100) + '%';
+    var play = $('vPlaying'), done = $('vDone');
+    if (!play || !done) return;
+    if (st.solved) {
+      play.style.display = 'none';
+      done.style.display = '';
+      var big = '', check = '';
+      if (p.op === 'mulD') {
+        big = p.expr + ' = <b>' + p.ansStr + '</b>';
+        check = (CHKWORD + '：') + p.aStr + ' × ' + p.bStr + ' = ' + p.ansStr + ' ✔<br>两个因数一共有 ' + p.dec + ' 位小数，就从积的右边起数出 ' + p.dec + ' 位，点上小数点。';
+      } else if (p.op === 'divD') {
+        big = p.expr + ' = <b>' + p.ansStr + '</b>';
+        check = (p.shiftNote ? p.shiftNote + '<br>' : '') + (p.checkNote || '商的小数点要和被除数的小数点对齐。');
+      } else if (p.op === 'div' || !p.op) {
+        var rem = p.r;
+        check = rem
+          ? (CHKWORD + '：') + p.b + ' × ' + p.q + ' + ' + rem + ' = ' + p.a + ' ✔<br>有余数的除法，余数一定要比除数 ' + p.b + ' 小。'
+          : (CHKWORD + '：') + p.b + ' × ' + p.q + ' = ' + p.a + ' ✔';
+        big = p.a + ' ÷ ' + p.b + ' = <b>' + p.q + '</b>' + (rem ? ' …… <b>' + rem + '</b>' : '');
+      } else if (p.op === 'add') {
+        big = p.top + ' + ' + p.bottom + ' = <b>' + p.ans + '</b>';
+        check = '验算：和 ' + p.ans + ' 减去一个加数 ' + p.bottom + ' = ' + p.top + ' ✔<br>哪一位满十，就向前一位进 1。';
+      } else if (p.op === 'sub') {
+        big = p.top + ' − ' + p.bottom + ' = <b>' + p.ans + '</b>';
+        check = '验算：差 ' + p.ans + ' 加上减数 ' + p.bottom + ' = ' + p.top + ' ✔<br>哪一位不够减，就向高一位借 1 当 10。';
+      } else {
+        big = p.top + ' × ' + p.bottom + ' = <b>' + p.ans + '</b>';
+        check = p.partials.length > 1
+          ? '验算：把几个分步积加起来正好是 ' + p.ans + ' ✔<br>用下面哪一位去乘，积的末位就和那一位对齐。'
+          : '验算：按位相乘，满十进 1，最后结果 ' + p.ans + ' ✔';
+      }
+      done.innerHTML =
+        '<div class="v-done">' +
+          '<div class="v-done-h">✅ 竖式做完啦</div>' +
+          '<div class="v-done-big">' + big + '</div>' +
+          '<div class="v-done-check">' + check + '</div>' +
+          (st.wrongCount === 0
+            ? '<div class="v-done-note">一次做对，这一套动作已经熟了 👍</div>'
+            : '<div class="v-done-note">中间改过 ' + st.wrongCount + ' 次，再做一遍就更稳了。</div>') +
+        '</div>' +
+        '<button class="next-big" id="vNextBig" style="margin-top:10px"><span>下一题 →</span></button>';
+      var nb = $('vNextBig');
+      if (nb) nb.addEventListener('click', function () { SFX.click(); vertNewQuestion(); });
+      return;
+    }
+    done.style.display = 'none';
+    play.style.display = '';
+    var s = p.slots[st.idx];
+    if (!s) return;
+    var tag = $('vStepTag'), ask = $('vAsk'), opts = $('vOpts'), fb = $('vFb');
+    tag.textContent = '第 ' + (st.idx + 1) + ' / ' + total + ' 步';
+    ask.innerHTML = s.ask;
+    var tried = st.tried[st.idx] || [];
+    opts.innerHTML = s.opts.map(function (t, i) {
+      return '<button class="v-opt' + (tried.indexOf(i) >= 0 ? ' wrong' : '') + '" data-vopt="' + i + '" style="--i:' + i + '"' +
+        (tried.indexOf(i) >= 0 ? ' disabled' : '') + '>' + t + '</button>';
+    }).join('');
+    if (st.fb) {
+      fb.className = 'v-fb show ' + st.fb.t;
+      fb.innerHTML = st.fb.h;
+    } else {
+      fb.className = 'v-fb';
+      fb.innerHTML = '';
+    }
+  };
+
+  /* ---------- 小数乘法：先按整数乘法（竖式里因数看成整数），再点小数点 ---------- */
+  if (DEC) {
+    vertMulD = function (level) {
+      var lv = (level === 2 || level === 3) ? level : 1;
+      var aI, bI, decA, decB;
+      if (lv === 1) {
+        decA = 1; decB = 0;
+        do { aI = randInt(11, 99); } while (aI % 10 === 0);
+        bI = randInt(2, 9);
+      } else if (lv === 2) {
+        decA = 1; decB = 1;
+        do { aI = randInt(11, 99); } while (aI % 10 === 0);
+        do { bI = randInt(11, 99); } while (bI % 10 === 0);
+      } else {
+        decA = 2; decB = 0;
+        do { aI = randInt(101, 999); } while (aI % 10 === 0);
+        bI = randInt(2, 9);
+      }
+      var top = aI, bottom = bI, decTop = decA, decBot = decB;
+      if (String(bottom).length > String(top).length) { top = bI; bottom = aI; decTop = decB; decBot = decA; }
+      var ansI = top * bottom, dec = decA + decB;
+      var p = {
+        op: 'mulD', top: top, bottom: bottom, rows: [String(top), String(bottom)],
+        ans: String(ansI), partials: [],
+        decTop: decTop, decBot: decBot, dec: dec,
+        aStr: vertFmt(aI, decA), bStr: vertFmt(bI, decB), ansStr: vertTrim(vertFmt(ansI, dec)),
+        expr: vertFmt(aI, decA) + ' × ' + vertFmt(bI, decB)
+      };
+      var bs = String(bottom).split('').reverse();
+      bs.forEach(function (d, i) { p.partials.push({ v: Number(d) * top, off: i, digit: Number(d) }); });
+      if (p.partials.length < 2) p.partials = [];
+      var digitSlots = vertColSlots(p);
+      var decSlot = {
+        kind: 'dec', cells: [],
+        ans: String(dec),
+        opts: vertOpts(dec, [dec + 1, dec + 2, dec - 1, dec + 3]),
+        ask: '两个因数一共有<b>几位小数</b>？就从积的右边起数出几位，点上小数点。',
+        hint: '看因数：' + p.aStr + ' 有 ' + decA + ' 位小数，' + p.bStr + ' 有 ' + decB + ' 位小数，合起来一共 ' + dec + ' 位小数。',
+        ok: '对！两个因数一共有 ' + dec + ' 位小数，积就有 ' + dec + ' 位小数。'
+      };
+      p.slots = [decSlot].concat(digitSlots);
+      return p;
+    };
+
+    /* ---------- 小数除法 ---------- */
+    vertMakeDivD = function (level) {
+      var lv = (level === 2 || level === 3) ? level : 1;
+      var tries = 0;
+      if (lv === 3) {
+        var bI3, k3, aI3, m3;
+        do {
+          bI3 = randInt(2, 9); k3 = randInt(2, 15); aI3 = bI3 * k3;
+          m3 = null;
+          if (aI3 >= 11 && aI3 <= 99 && aI3 % 10 !== 0) {
+            m3 = vertDivModel(aI3, bI3);
+            if (!m3 || !m3.rounds.length || m3.rounds.length !== String(k3).length) m3 = null;
+            if (m3 && m3.rounds.some(function (r) { return r.q === 0; })) m3 = null;
+            if (m3 && m3.rounds.slice(0, -1).some(function (r) { return r.rem === 0; })) m3 = null;
+          }
+          tries++;
+        } while (!m3 && tries < 200);
+        if (!m3) { aI3 = 42; bI3 = 6; k3 = 7; m3 = vertDivModel(aI3, bI3); }
+        var p3 = {
+          op: 'divD', a: aI3, b: bI3, q: k3, r: 0, model: m3, decA: 0,
+          slots: [],
+          aStr: vertFmt(aI3, 1), bStr: vertFmt(bI3, 1), ansStr: String(k3),
+          expr: vertFmt(aI3, 1) + ' ÷ ' + vertFmt(bI3, 1),
+          shiftNote: '把除数 ' + vertFmt(bI3, 1) + ' 的小数点向右移动 1 位变成 ' + bI3 + '，被除数 ' + vertFmt(aI3, 1) + ' 的小数点也向右移动 1 位变成 ' + aI3 + '。',
+          checkNote: '被除数和除数的小数点同时向右移动相同的位数，商不变。'
+        };
+        var shSlot = {
+          kind: 'shift', cells: [], ans: String(aI3),
+          opts: vertOpts(aI3, [aI3 * 10, bI3, aI3 + 10]),
+          ask: '除数是小数，先把除数 ' + p3.bStr + ' 的小数点向右移动 1 位变成 ' + bI3 + '；被除数 ' + p3.aStr + ' 的小数点也向右移动 1 位，变成多少？',
+          hint: '被除数和除数的小数点都向右移动 1 位：' + p3.aStr + ' → ' + aI3 + '。',
+          ok: '对！' + p3.aStr + ' 变成 ' + aI3 + '，算式变成 ' + aI3 + ' ÷ ' + bI3 + '。'
+        };
+        p3.slots = [shSlot].concat(vertBuildSlots(p3));
+        return p3;
+      }
+
+      var decA2 = lv === 1 ? 1 : 2;
+      var b2, qI2, aI2, m2;
+      do {
+        b2 = randInt(2, 9);
+        qI2 = decA2 === 1 ? randInt(11, 99) : randInt(101, 999);
+        if (qI2 % 10 === 0) { m2 = null; tries++; continue; }
+        aI2 = b2 * qI2;
+        m2 = null;
+        if (aI2 >= Math.pow(10, decA2) && aI2 <= 9999 && aI2 % 10 !== 0) {
+          m2 = vertDivModel(aI2, b2);
+          if (!m2 || !m2.rounds.length || m2.rounds.length !== String(qI2).length) m2 = null;
+          if (m2 && m2.rounds.some(function (r) { return r.q === 0; })) m2 = null;
+          if (m2 && m2.rounds.slice(0, -1).some(function (r) { return r.rem === 0; })) m2 = null;
+        }
+        tries++;
+      } while (!m2 && tries < 400);
+      if (!m2) { b2 = 3; qI2 = 24; aI2 = 72; m2 = vertDivModel(aI2, b2); }
+      var p2 = {
+        op: 'divD', a: aI2, b: b2, q: qI2, r: 0, model: m2, decA: decA2,
+        slots: [],
+        aStr: vertFmt(aI2, decA2), bStr: String(b2), ansStr: vertFmt(qI2, decA2),
+        expr: vertFmt(aI2, decA2) + ' ÷ ' + b2,
+        checkNote: '商的小数点要和被除数的小数点对齐。'
+      };
+      var slots2 = vertBuildSlots(p2);
+      var qDot = p2.model.ds.length - decA2;
+      slots2.forEach(function (sl) {
+        if (sl.kind === 'quo' && sl.cells && sl.cells[0] && sl.cells[0].c === qDot) sl.cells[0].dot = true;
+      });
+      p2.slots = slots2;
+      return p2;
+    };
+  }
+
+  /* ---------- 新题 ---------- */
+  vertNewQuestion = function () {
+    vertNo++;
+    var st0 = { idx: 0, filled: {}, tried: {}, wrongCount: 0, solved: false, fb: null, justFilled: -1 };
+    if (DEC && vertOp === 'mulD') {
+      var c1 = vertMulD(vertLevel);
+      vertQ = Object.assign({}, c1, { st: st0 });
+    } else if (DEC && vertOp === 'divD') {
+      var c2 = vertMakeDivD(vertLevel);
+      vertQ = Object.assign({}, c2, { st: st0 });
+    } else if (vertOp === 'div') {
+      var core = vertMakeProblem();
+      vertQ = {
+        op: 'div',
+        a: core.a, b: core.b, q: core.q, r: core.r, model: core.model,
+        slots: [], st: st0
+      };
+      vertQ.slots = vertBuildSlots(vertQ);
+    } else {
+      var core2 = vertMakeCol(vertOp, vertLevel);
+      vertQ = Object.assign({}, core2, { st: st0 });
+    }
+    vertRender();
+  };
+
+  /* ---------- 初始：把 OP 列表补上、重画当前题 ---------- */
+  if (DEC) {
+    if (!VERT_OPS.some(function (o) { return o.key === 'mulD'; })) {
+      VERT_OPS.unshift({
+        key: 'mulD', name: '小数乘法', icon: '✖️', sub: '先按整数算，再点小数点', levels: [
+          { key: 1, name: '一位小数 × 整数', tag: '入门' },
+          { key: 2, name: '一位小数 × 一位小数', tag: '熟练' },
+          { key: 3, name: '两位小数 × 整数', tag: '挑战' }
+        ]
+      });
+      VERT_OPS.unshift({
+        key: 'divD', name: '小数除法', icon: '➗', sub: '先移小数点，再除', levels: [
+          { key: 1, name: '小数 ÷ 整数（商一位小数）', tag: '入门' },
+          { key: 2, name: '小数 ÷ 整数（商两位小数）', tag: '熟练' },
+          { key: 3, name: '小数 ÷ 小数', tag: '挑战' }
+        ]
+      });
+      VERT_FOOT.mulD = '口诀：先按整数乘法算出积，再看两个因数一共有几位小数，就从积的右边起数出几位，点上小数点。';
+      VERT_FOOT.divD = '口诀：除数是整数，商的小数点要和被除数的小数点对齐；除数是小数，先移动小数点把它变成整数。';
+    }
+  }
+  if (DEC && (vertOp === 'mulD' || vertOp === 'divD')) {
+    vertNo = 0;
+    vertNewQuestion();
+    vertRenderLevels();
+    vertRenderStat();
+  } else if (vertQ) {
+    if (vertQ.op !== 'div' && vertQ.op !== 'divD') vertQ.slots = vertColSlots(vertQ);
+    vertRender();
+    if (DEC) vertRenderLevels();
+  } else if (DEC) {
+    vertRenderLevels();
+  }
+})();
 </script>
 </body>
 </html>
