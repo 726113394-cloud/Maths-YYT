@@ -14529,10 +14529,10 @@ renderWrongBadge();
     if (!win && beforeR - oppEff.rating >= 5) gradeScore -= 5;
     gradeScore = Math.max(0, Math.min(100, gradeScore));
     var gt = tierOf(gradeScore);
-    rec.history = rec.history || []; rec.history.push({ ts: Date.now(), tool: AI_TOOL, cls: cls, meNo: me.n, meName: me.m, oppClass: cls, oppNo: opp.n, oppName: opp.m, oppKey: stuKey(cls, opp), oppLevel: oppEff.level, oppRating: Math.round(oppEff.rating * 10) / 10, win: !!win, before: beforeR, after: rec.rating, levelBefore: beforeL, levelAfter: newL, grade: gt.id, gradeScore: gradeScore });
+    rec.history = rec.history || []; rec.history.push({ ts: Date.now(), tool: AI_TOOL, cls: cls, meNo: me.n, meName: '学号 ' + me.n, oppClass: cls, oppNo: opp.n, oppName: '学号 ' + opp.n, oppKey: stuKey(cls, opp), oppLevel: oppEff.level, oppRating: Math.round(oppEff.rating * 10) / 10, win: !!win, before: beforeR, after: rec.rating, levelBefore: beforeL, levelAfter: newL, grade: gt.id, gradeScore: gradeScore });
     if (rec.history.length > 80) rec.history = rec.history.slice(-80);
     saveAiDb(db);
-    return { win: !!win, grade: { id: gt.id, name: gt.name, icon: gt.icon, score: gradeScore }, beforeR: beforeR, afterR: rec.rating, beforeL: beforeL, afterL: newL, delta: rec.rating - beforeR, opp: { name: opp.m, no: opp.n, rating: oppEff.rating, level: oppEff.level }, lvNote: lvNote };
+    return { win: !!win, grade: { id: gt.id, name: gt.name, icon: gt.icon, score: gradeScore }, beforeR: beforeR, afterR: rec.rating, beforeL: beforeL, afterL: newL, delta: rec.rating - beforeR, opp: { no: opp.n, rating: oppEff.rating, level: oppEff.level }, lvNote: lvNote };
   }
   function showBattleResult(res) {
     var rl = $('aiPkResultLayer'); if (!rl) return;
@@ -14542,7 +14542,7 @@ renderWrongBadge();
     rl.innerHTML = '<div class="aipk-res-card"><div class="aipk-res-top">🤖 AI 分身 PK · 数学 · 战后评级</div>' +
       '<div class="aipk-res-grade">' + res.grade.icon + ' ' + res.grade.id + '<small>' + res.grade.name + ' · 本场 ' + res.grade.score + ' 分</small></div>' +
       '<div class="aipk-res-line ' + (res.win ? 'win' : 'lose') + '">' + (res.win ? '🎉 你赢了！' : '💪 分身赢了，别灰心') + '</div>' +
-      '<div class="aipk-res-opp">对手：🤖 ' + esc(res.opp.name) + '（学号 ' + esc(res.opp.no) + ' · ' + ot.icon + ' ' + ot.name + ' · 指数 ' + Number(res.opp.rating).toFixed(1) + (sameLv ? ' · 同级' : '') + '）</div>' +
+      '<div class="aipk-res-opp">对手：🤖 学号 ' + esc(res.opp.no) + ' · 分身（' + ot.icon + ' ' + ot.name + ' · 指数 ' + Number(res.opp.rating).toFixed(1) + (sameLv ? ' · 同级' : '') + '）</div>' +
       '<div class="aipk-res-rating">我的匹配等级：<b>' + bt.icon + ' ' + bt.name + '</b>（积分 ' + Number(res.beforeR).toFixed(1) + '）→ <b>' + at.icon + ' ' + at.name + '</b>（积分 ' + Number(res.afterR).toFixed(1) + '，' + sign + Number(res.delta).toFixed(1) + '）</div>' +
       '<div class="aipk-res-note">' + (res.lvNote ? ('⚠️ ' + res.lvNote + '，接下来会优先匹配 <b>' + at.icon + ' ' + at.name + '</b> 的对手。') : (res.win ? '打得不错！下次会继续给你推荐当前等级里稍高一点的对手。' : '下次会按你现在的等级和战绩继续配对手。')) + '</div>' +
       '<div class="aipk-res-actions"><button type="button" id="aiPkResClose">关闭</button><button type="button" class="primary" id="aiPkResAgain">✨ 换个对手再来</button></div></div>';
@@ -14610,7 +14610,7 @@ renderWrongBadge();
   function classNames() { return Object.keys(CLASSES); }
   function listOf(name) { return CLASSES[name] || []; }
   function findStu(cls, raw) { var s = String(raw == null ? '' : raw).trim(); if (!s) return null; var arr = listOf(cls); for (var i = 0; i < arr.length; i++) if (String(arr[i].n) === s) return arr[i]; if (/^\d+$/.test(s)) { var num = parseInt(s, 10); for (var j = 0; j < arr.length; j++) if (parseInt(arr[j].n, 10) === num) return arr[j]; } return null; }
-  function profileHtml(stu, isAi) { var icon = TIER_ICON[String(stu.t || 'D').charAt(0)] || '🌱'; return '<div class="aipk-pname">' + (isAi ? '🤖 ' : '') + esc(stu.m) + ' <small>' + icon + ' ' + esc(stu.t || '') + '</small></div><div class="aipk-stats"><span>学号 <b>' + esc(stu.n) + '</b></span><span>' + (isAi ? '战斗指数' : '我的指数') + ' <b>' + esc(stu.a) + '</b></span><span>预计答对率 <b>' + Math.round(stu.p * 100) + '%</b></span><span>答题节奏 <b>约 ' + Number(stu.d).toFixed(1) + ' 秒/题</b></span></div><div class="aipk-sub">' + (isAi ? 'AI 数据分身 · 按该同学平时数学成绩模拟，会犹豫也会偶尔答错' : '本人上场答题 · 你的分身档案只作参考') + '</div>'; }
+  function profileHtml(stu, isAi) { var icon = TIER_ICON[String(stu.t || 'D').charAt(0)] || '🌱'; var who = isAi ? ('🤖 学号 ' + esc(stu.n) + ' · 分身') : ('我 · 学号 ' + esc(stu.n)); return '<div class="aipk-pname">' + who + ' <small>' + icon + ' ' + esc(stu.t || '') + '</small></div><div class="aipk-stats"><span>' + (isAi ? '战斗指数' : '我的指数') + ' <b>' + esc(stu.a) + '</b></span><span>预计答对率 <b>' + Math.round(stu.p * 100) + '%</b></span><span>答题节奏 <b>约 ' + Number(stu.d).toFixed(1) + ' 秒/题</b></span></div><div class="aipk-sub">' + (isAi ? 'AI 数据分身 · 按该同学平时数学成绩模拟，会犹豫也会偶尔答错' : '本人上场答题 · 你的分身档案只作参考') + '</div>'; }
   function paintMe() { var raw = inMe.value; meStu = findStu(selClass.value, raw); if (!String(raw).trim()) { meCard.className = 'aipk-profile empty'; meCard.textContent = '输入你的学号后显示'; } else if (!meStu) { meCard.className = 'aipk-profile err'; meCard.textContent = selClass.value + '里没有学号 ' + String(raw).trim() + '，请检查一下'; } else { meCard.className = 'aipk-profile ok'; meCard.innerHTML = profileHtml(meStu, false); } refreshStart(); updateAiStatus(); }
   function paintRival() { var raw = inRival.value; rivalStu = findStu(selClass.value, raw); if (!String(raw).trim()) { rivalCard.className = 'aipk-profile empty'; rivalCard.textContent = '输入对手学号，或点上面的快捷按钮'; } else if (!rivalStu) { rivalCard.className = 'aipk-profile err'; rivalCard.textContent = selClass.value + '里没有学号 ' + String(raw).trim() + '，请检查一下'; } else { rivalCard.className = 'aipk-profile ok'; rivalCard.innerHTML = profileHtml(rivalStu, true); } refreshStart(); }
   function refreshStart() { startBtn.disabled = !(meStu && rivalStu); }
@@ -14619,7 +14619,7 @@ renderWrongBadge();
     aiExtraStyle();
     layer = document.createElement('div'); layer.className = 'aipk-layer'; layer.id = 'aiPkLayer';
     layer.innerHTML = '<div class="aipk-card" role="dialog" aria-modal="true"><button class="aipk-x" id="aiPkClose" type="button" aria-label="关闭">✕</button>' +
-      '<div class="aipk-head"><span class="aipk-badge">🤖 AI 分身 PK · ' + TOOL_LABEL + '</span><h2>输入学号，选一位同学的 AI 分身来对战</h2><p>你本人上场答数学题；对手是所选学号的 AI 分身，按该同学平时数学成绩模拟答题，会思考、会犹豫，也会偶尔答错。页面只显示化名，请用学号找人。</p></div>' +
+      '<div class="aipk-head"><span class="aipk-badge">🤖 AI 分身 PK · ' + TOOL_LABEL + '</span><h2>输入学号，选一位同学的 AI 分身来对战</h2><p>你本人上场答数学题；对手是所选学号的 AI 分身，按该同学平时数学成绩模拟答题，会思考、会犹豫，也会偶尔答错。页面不显示任何姓名，请直接填写本人和对手的学号（不清楚对手学号可以点「✨ 给我推荐一个对手」）。</p></div>' +
       '<div class="aipk-row"><label for="aiPkClass">班级</label><select id="aiPkClass"></select></div>' +
       '<div class="aipk-grid"><div class="aipk-panel"><h3>① 输入我的学号</h3><input id="aiPkMeNo" inputmode="numeric" autocomplete="off" placeholder="例如 1"><div class="aipk-rechint" id="aiPkRecHint" style="display:none"></div><div class="aipk-profile empty" id="aiPkMeCard">输入你的学号后显示</div><div class="aipk-status" id="aiPkStatus" style="display:none"></div></div>' +
       '<div class="aipk-panel"><h3>② 输入对手的学号</h3><input id="aiPkRivalNo" inputmode="numeric" autocomplete="off" placeholder="同学学号 / 自己的学号"><div class="aipk-quick"><button type="button" id="aiPkRecommend" class="aipk-recbtn">✨ 给我推荐一个对手</button><button type="button" id="aiPkSelf">🪞 挑战自己的分身</button><button type="button" id="aiPkRandom">🎲 随机同学</button></div><div class="aipk-profile empty" id="aiPkRivalCard">输入对手学号，或点上面的快捷按钮</div></div></div>' +
@@ -14652,7 +14652,7 @@ renderWrongBadge();
       : r.kind === 'same' ? ('同等级 ' + myT.name + ' 里实力最接近的对手')
       : r.kind === 'lower' ? ('你最近输得较多，匹配等级在 ' + myT.name + '；先推荐低一级的 ' + oppT.name + ' 对手找找手感')
       : ('同级暂时没有合适的，先挑战高一级的 ' + oppT.name + ' 对手');
-    if (hint) { hint.style.display = 'block'; hint.innerHTML = '✨ 推荐 <b>' + esc(r.stu.m) + '</b>（学号 ' + esc(r.stu.n) + '，🤖 AI 分身）：' + why + '。'; }
+    if (hint) { hint.style.display = 'block'; hint.innerHTML = '✨ 推荐 <b>学号 ' + esc(r.stu.n) + '</b> 的 AI 分身：' + why + '。'; }
   }
   function openLayer() {
     if (!layer) build();
@@ -14752,11 +14752,11 @@ renderWrongBadge();
     try { if (pkMode) setPkMode(false); } catch (e) { }
     try {
       pkPlayers.length = 0;
-      pkPlayers.push(Object.assign({ name: meStu.m, w: 0 }, pkNewStats()));
-      pkPlayers.push(Object.assign({ name: '🤖 ' + rivalStu.m + ' · 分身', w: 1 }, pkNewStats()));
+      pkPlayers.push(Object.assign({ name: '我 · 学号 ' + meStu.n, w: 0 }, pkNewStats()));
+      pkPlayers.push(Object.assign({ name: '🤖 学号 ' + rivalStu.n + ' · 分身', w: 1 }, pkNewStats()));
       document.body.classList.add('ai-pk-on');
       aiCurBattle = { meStu: meStu, rivalStu: rivalStu, cls: selClass.value, reported: false, byAi: true };
-      currentAI = { idx: 1, key: rivalStu.n + '|' + rivalStu.m, name: rivalStu.m, pBase: rivalStu.p, stability: rivalStu.s, speed: rivalStu.d, ability: rivalStu.a, latest: rivalStu.l };
+      currentAI = { idx: 1, key: 'no:' + rivalStu.n, name: '学号 ' + rivalStu.n, pBase: rivalStu.p, stability: rivalStu.s, speed: rivalStu.d, ability: rivalStu.a, latest: rivalStu.l };
       aiDrive.ref = null;
       setPkMode(true);
       aiStartDriver();
