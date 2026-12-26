@@ -497,6 +497,8 @@ html[data-motion="off"] .tour-ring::after{animation:none;opacity:.7;}
 .tour-dots i{width:6px;height:6px;border-radius:50%;background:#DED6F5;display:block;
   transition:width .26s cubic-bezier(.22,1,.36,1),background .26s;}
 .tour-dots i.on{width:20px;border-radius:5px;background:linear-gradient(135deg,#8B6BFF,#6B4CE6);}
+/* 13 步导览：窄屏把圆点收紧一点，保证一行放得下 */
+@media (max-width:480px){.tour-dots{gap:4px}.tour-dots i{width:5px;height:5px}.tour-dots i.on{width:16px;border-radius:4px}}
 .tour-btn{
   border:none;border-radius:12px;font-family:inherit;font-size:13px;font-weight:900;
   min-height:42px;padding:0 16px;cursor:pointer;
@@ -580,6 +582,431 @@ html[data-motion="off"] .tour-ring::after{animation:none;opacity:.7;}
 @media (max-width:480px){.mbar{gap:6px}.mbar .mname{flex:1 1 150px;font-size:12px}.mbar input[type=range]{flex:0 1 78px;min-width:56px}}
 @media (max-width:340px){.mbar .mname{font-size:11px}.mbar input[type=range]{flex-basis:60px;min-width:48px}}
 </style>
+<style id="superLiquidStyle">
+/* ============================================================
+   🧊 超级渲染：静态液态玻璃（照「液态玻璃页面」那一款观感）
+   冰蓝/长春花紫/樱粉的冷调底 + 通透的玻璃卡片 + 细亮菲涅尔边
+   + 左上柔光 + 右下冷蓝反光 + 蓝灰投影；选中胶囊是亮蓝玻璃。
+   ⚠️ 故意不跑实时渲染：没有 WebGL、没有 rAF、没有逐帧重算，
+      也没有会漂移的动效背景；底图与玻璃都是静态 CSS，
+      只有原本的悬停/倾斜交互。性能开销与「高级」同一量级。
+   ⚠️ 选择器前缀带 [data-perf="high"]：超级档下 data-perf 仍落 high，
+      既让旧的高级规则（倾斜/光斑/内嵌练习）照常工作，
+      又保证这里的覆盖规则压过高级那套暖色玻璃（同特异性、后写胜）。
+   ============================================================ */
+html[data-render="super"][data-perf="high"] body{
+  background:
+    radial-gradient(48% 52% at 8% 4%, rgba(125,196,255,.96) 0%, rgba(125,196,255,.36) 42%, rgba(125,196,255,0) 72%),
+    radial-gradient(46% 50% at 92% 2%, rgba(178,150,255,.94) 0%, rgba(178,150,255,.34) 44%, rgba(178,150,255,0) 74%),
+    radial-gradient(46% 50% at 0% 98%, rgba(125,232,255,.92) 0%, rgba(125,232,255,.32) 45%, rgba(125,232,255,0) 74%),
+    radial-gradient(52% 54% at 100% 96%, rgba(255,170,226,.92) 0%, rgba(255,170,226,.32) 45%, rgba(255,170,226,0) 74%),
+    radial-gradient(62% 56% at 50% 44%, rgba(255,255,255,.8) 0%, rgba(255,255,255,0) 72%),
+    linear-gradient(150deg,#e6f2ff 0%,#e9edff 34%,#f0e6ff 62%,#ffe8f4 100%);
+  background-attachment:fixed;
+  color:#0B1736;
+}
+/* 高级档的暖色呼吸光在超级档让位给冷调玻璃底（静态，不闪不晃） */
+html[data-render="super"][data-perf="high"] #bgGlow{display:none !important;}
+html[data-render="super"][data-perf="high"] #bootMask{
+  background:linear-gradient(160deg,#e6f2ff 0%,#e9edff 38%,#f0e6ff 68%,#ffe8f4 100%);
+}
+html[data-render="super"][data-perf="high"] #bootMask .bm-t{color:#1D4ED8;}
+
+/* ---------- 标题字 ---------- */
+html[data-render="super"][data-perf="high"] .home-h{
+  background:linear-gradient(115deg,#0B2A6B 0%,#2563EB 42%,#6D5BF6 70%,#E056A0 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+  letter-spacing:1.2px;
+}
+html[data-render="super"][data-perf="high"] .lead{color:#13275C;font-weight:900;}
+html[data-render="super"][data-perf="high"] .sublead{color:#4E6290;}
+
+/* ---------- 首页：五张玻璃工具卡 ---------- */
+html[data-render="super"][data-perf="high"] .card[data-tool]{
+  position:relative;overflow:hidden;
+  border:1px solid rgba(255,255,255,.9);
+  border-radius:24px;
+  background:
+    linear-gradient(135deg,rgba(255,255,255,.76) 0%,rgba(255,255,255,.48) 38%,rgba(214,235,255,.44) 100%);
+  -webkit-backdrop-filter:blur(16px) saturate(1.7);
+  backdrop-filter:blur(16px) saturate(1.7);
+  box-shadow:
+    0 18px 38px -14px rgba(30,64,175,.36),
+    0 6px 16px rgba(30,64,175,.12),
+    inset 0 1.5px 0 rgba(255,255,255,.97),
+    inset 0 -1.5px 0 rgba(110,165,255,.36),
+    inset 1px 0 0 rgba(255,255,255,.62);
+  transition:transform .22s cubic-bezier(.22,1,.36,1),box-shadow .3s ease,background .3s ease,border-color .3s ease;
+}
+/* 左上柔光 + 右下冷蓝内折光 */
+html[data-render="super"][data-perf="high"] .card[data-tool]:not(.exam-card)::before{
+  content:'';position:absolute;inset:0;height:auto;z-index:1;border-radius:inherit;pointer-events:none;
+  background:
+    radial-gradient(120% 100% at 0% 0%, rgba(255,255,255,.94) 0%, rgba(255,255,255,.34) 22%, rgba(255,255,255,0) 46%),
+    radial-gradient(70% 60% at 100% 100%, rgba(96,165,250,.4) 0%, rgba(96,165,250,0) 60%);
+  opacity:1;
+}
+html[data-render="super"][data-perf="high"] .card[data-tool]::after{
+  content:'';position:absolute;inset:0;z-index:1;border-radius:inherit;pointer-events:none;
+  box-shadow:
+    inset 0 0 0 1px rgba(255,255,255,.55),
+    inset 0 12px 18px -14px rgba(255,255,255,.98),
+    inset 0 -14px 22px -16px rgba(59,130,246,.56);
+}
+html[data-render="super"][data-perf="high"] .card[data-tool] > .ico,
+html[data-render="super"][data-perf="high"] .card[data-tool] > .nm,
+html[data-render="super"][data-perf="high"] .card[data-tool] > .ds,
+html[data-render="super"][data-perf="high"] .card[data-tool] > .go{position:relative;z-index:2;}
+html[data-render="super"][data-perf="high"] .card[data-tool] .nm{color:#0B1736;}
+html[data-render="super"][data-perf="high"] .card[data-tool] .ds{color:#3E5580;}
+html[data-render="super"][data-perf="high"] .card[data-tool] .go{color:#1D4ED8;}
+html[data-render="super"][data-perf="high"] .card[data-tool] .ico{filter:drop-shadow(0 3px 6px rgba(37,99,235,.22));}
+
+html[data-render="super"][data-perf="high"] .card[data-tool]:hover{
+  transform:translateY(-3px);
+  background:
+    linear-gradient(135deg,rgba(255,255,255,.88) 0%,rgba(255,255,255,.62) 36%,rgba(206,232,255,.58) 100%);
+  border-color:#fff;
+  box-shadow:
+    0 26px 46px -16px rgba(30,64,175,.46),
+    0 10px 22px rgba(37,99,235,.18),
+    inset 0 1.5px 0 #fff,
+    inset 0 -1.5px 0 rgba(110,165,255,.44);
+}
+html[data-render="super"][data-perf="high"] .card[data-tool]:active{
+  transform:translateY(1px) scale(.985);
+  box-shadow:
+    0 10px 22px -12px rgba(30,64,175,.36),
+    inset 0 1.5px 0 #fff,
+    inset 0 -1.5px 0 rgba(110,165,255,.4);
+}
+/* 倾斜（设置里另开「倾斜」才生效）：高光走原来的跟随光斑，底色仍保持冰蓝玻璃 */
+html[data-render="super"][data-perf="high"]:not([data-motion="off"]) .card[data-tool].tilting{
+  background:
+    linear-gradient(135deg,rgba(255,255,255,.88) 0%,rgba(236,246,255,.66) 40%,rgba(203,228,255,.6) 100%);
+  border-color:rgba(255,255,255,.99);
+  box-shadow:
+    0 28px 56px -16px rgba(37,99,235,.48),
+    0 10px 22px rgba(30,64,175,.16),
+    inset 0 1.5px 0 #fff,
+    inset 0 -1.5px 0 rgba(110,165,255,.5);
+}
+
+/* ---------- 考试专区大卡：琥珀暖玻璃（保留它的金色身份，但同样是透亮的玻璃） ---------- */
+html[data-render="super"][data-perf="high"] .card.exam-card{
+  border:1px solid rgba(255,255,255,.93);
+  border-radius:24px;
+  background:
+    linear-gradient(135deg,rgba(255,250,238,.88) 0%,rgba(255,231,210,.6) 42%,rgba(232,226,255,.58) 100%);
+  -webkit-backdrop-filter:blur(16px) saturate(1.65);
+  backdrop-filter:blur(16px) saturate(1.65);
+  box-shadow:
+    0 20px 42px -14px rgba(194,110,42,.36),
+    0 8px 18px rgba(180,90,50,.14),
+    inset 0 1.5px 0 rgba(255,255,255,.98),
+    inset 0 -1.5px 0 rgba(251,146,60,.4);
+}
+/* 高级档的 1px 顶高光会把考试卡的 NEW 角标盖掉，这里把角标原样立回来 */
+html[data-render="super"][data-perf="high"] .card.exam-card::before{
+  content:"NEW";left:auto;right:14px;top:12px;width:auto;height:auto;z-index:4;
+  font-size:10px;font-weight:900;letter-spacing:.6px;line-height:normal;
+  color:#fff;background:linear-gradient(135deg,#f97316,#ef4444);
+  border-radius:999px;padding:2px 8px;opacity:1;pointer-events:none;
+}
+html[data-render="super"][data-perf="high"] .card.exam-card .nm{color:#7A2E0E;}
+html[data-render="super"][data-perf="high"] .card.exam-card .ds{color:#7B5236;}
+html[data-render="super"][data-perf="high"] .card.exam-card .go{color:#C2410C;}
+html[data-render="super"][data-perf="high"] .card.exam-card:hover{
+  background:
+    linear-gradient(135deg,rgba(255,252,245,.95) 0%,rgba(255,236,218,.72) 40%,rgba(232,226,255,.68) 100%);
+  border-color:#fff;
+  box-shadow:
+    0 28px 50px -16px rgba(180,90,40,.44),
+    0 10px 22px rgba(37,99,235,.14),
+    inset 0 1.5px 0 #fff,
+    inset 0 -1.5px 0 rgba(251,146,60,.5);
+}
+html[data-render="super"][data-perf="high"]:not([data-motion="off"]) .card.exam-card.tilting{
+  background:
+    linear-gradient(135deg,rgba(255,252,245,.95) 0%,rgba(255,238,222,.74) 42%,rgba(230,228,255,.68) 100%);
+  border-color:rgba(255,255,255,.99);
+  box-shadow:
+    0 30px 58px -16px rgba(180,90,40,.44),
+    0 10px 22px rgba(37,99,235,.14),
+    inset 0 1.5px 0 #fff,
+    inset 0 -1.5px 0 rgba(251,146,60,.52);
+}
+
+/* ---------- 以下通用玻璃件（选择页 / 抽屉 / 设置 / 导览） ---------- */
+/* 选册页的年级卡 */
+html[data-render="super"][data-perf="high"] .grade-card{
+  position:relative;overflow:hidden;border-radius:22px;border:1px solid rgba(255,255,255,.9);
+  background:linear-gradient(135deg,rgba(255,255,255,.74) 0%,rgba(255,255,255,.44) 45%,rgba(214,235,255,.46) 100%);
+  -webkit-backdrop-filter:blur(14px) saturate(1.6);
+  backdrop-filter:blur(14px) saturate(1.6);
+  box-shadow:
+    0 16px 34px -14px rgba(30,64,175,.34),
+    0 5px 14px rgba(30,64,175,.1),
+    inset 0 1.5px 0 rgba(255,255,255,.97),
+    inset 0 -1.5px 0 rgba(110,165,255,.34);
+  transition:transform .2s cubic-bezier(.22,1,.36,1),box-shadow .25s ease,background .25s ease;
+}
+html[data-render="super"][data-perf="high"] .grade-card .gnm{color:#0B1736;}
+html[data-render="super"][data-perf="high"] .grade-card .gds{color:#3E5580;font-weight:700;}
+html[data-render="super"][data-perf="high"] .grade-card.on:hover{
+  transform:translateY(-3px);
+  background:linear-gradient(135deg,rgba(255,255,255,.88) 0%,rgba(255,255,255,.6) 42%,rgba(206,232,255,.58) 100%);
+  box-shadow:
+    0 24px 44px -16px rgba(37,99,235,.44),
+    0 8px 18px rgba(30,64,175,.14),
+    inset 0 1.5px 0 #fff;
+}
+html[data-render="super"][data-perf="high"] .grade-card.todo{opacity:.55;}
+html[data-render="super"][data-perf="high"] .grade-back{
+  background:linear-gradient(135deg,rgba(255,255,255,.82),rgba(226,240,255,.62));
+  border:1px solid rgba(255,255,255,.92);color:#1D4ED8;
+  -webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);
+  box-shadow:0 8px 20px -8px rgba(30,64,175,.32),inset 0 1px 0 #fff;
+}
+
+/* 左上角小猪：冰蓝玻璃珠 */
+html[data-render="super"][data-perf="high"] .menu-fab{
+  animation:none !important;
+  border:1.5px solid rgba(255,255,255,.9);
+  background:
+    radial-gradient(120% 120% at 24% 16%, rgba(255,255,255,.94) 0%, rgba(255,255,255,0) 44%),
+    linear-gradient(140deg,#6EC6FF 0%,#7C8CFF 48%,#E879F9 100%);
+  box-shadow:
+    0 10px 24px rgba(37,99,235,.38),
+    0 3px 8px rgba(124,58,237,.24),
+    inset 0 1.5px 0 rgba(255,255,255,.96),
+    inset 0 -3px 8px rgba(37,99,235,.36);
+}
+html[data-render="super"][data-perf="high"] .menu-fab:hover,
+html[data-render="super"][data-perf="high"] .menu-fab:focus-visible{
+  opacity:1;box-shadow:
+    0 12px 28px rgba(37,99,235,.46),
+    0 4px 10px rgba(124,58,237,.28),
+    inset 0 1.5px 0 #fff,
+    inset 0 -3px 8px rgba(37,99,235,.4);
+}
+
+/* 抽屉：磨砂冰玻璃 */
+html[data-render="super"][data-perf="high"] .panel{
+  background:linear-gradient(165deg,rgba(247,251,255,.87) 0%,rgba(236,244,255,.8) 55%,rgba(244,238,255,.82) 100%);
+  -webkit-backdrop-filter:blur(22px) saturate(1.55);
+  backdrop-filter:blur(22px) saturate(1.55);
+  border-right:1px solid rgba(255,255,255,.86);
+  box-shadow:18px 0 48px rgba(30,64,175,.24),inset -1px 0 0 rgba(255,255,255,.45);
+}
+html[data-render="super"][data-perf="high"] .panel-mask{background:rgba(12,24,58,.42);}
+html[data-render="super"][data-perf="high"] .brand{border-bottom-color:rgba(96,140,220,.3);}
+html[data-render="super"][data-perf="high"] .brand b{color:#0B1736;}
+html[data-render="super"][data-perf="high"] .brand i{color:#4E6290;}
+html[data-render="super"][data-perf="high"] .brand-au .au-nm{color:#0B1736;}
+html[data-render="super"][data-perf="high"] .brand-au .au-mail{
+  color:#1D4ED8;background:rgba(255,255,255,.64);border-color:rgba(147,197,253,.62);
+}
+html[data-render="super"][data-perf="high"] .psec{color:#5A74A6;}
+html[data-render="super"][data-perf="high"] .pitem{color:#122A5C;}
+html[data-render="super"][data-perf="high"] .pitem:hover{
+  background:rgba(255,255,255,.64);color:#1D4ED8;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.82);
+}
+html[data-render="super"][data-perf="high"] .pitem.on{
+  background:linear-gradient(135deg,rgba(219,234,254,.92),rgba(237,233,254,.88));color:#1D4ED8;
+}
+html[data-render="super"][data-perf="high"] .pfoot{color:#5A74A6;border-top-color:rgba(96,140,220,.3);}
+
+/* 设置页：冰白玻璃面板 + 亮蓝选中胶囊 */
+html[data-render="super"][data-perf="high"] .setmask{background:rgba(12,24,58,.46);}
+html[data-render="super"][data-perf="high"] .setsheet{
+  background:linear-gradient(180deg,rgba(250,252,255,.97) 0%,rgba(232,242,255,.96) 100%);
+  -webkit-backdrop-filter:blur(24px) saturate(1.5);
+  backdrop-filter:blur(24px) saturate(1.5);
+  border-top:1px solid rgba(255,255,255,.96);
+  box-shadow:0 -18px 54px rgba(30,64,175,.32),inset 0 1px 0 #fff;
+}
+html[data-render="super"][data-perf="high"] .sethead b{color:#0B1736;}
+html[data-render="super"][data-perf="high"] .setsub{color:#4E6290;}
+html[data-render="super"][data-perf="high"] .setclose{
+  background:rgba(255,255,255,.72);color:#1D4ED8;
+  box-shadow:inset 0 0 0 1px rgba(147,197,253,.62),0 4px 10px rgba(30,64,175,.12);
+}
+html[data-render="super"][data-perf="high"] .pset-k{color:#24407A;}
+html[data-render="super"][data-perf="high"] .seg{
+  background:rgba(255,255,255,.44);
+  border:1px solid rgba(255,255,255,.88);
+  box-shadow:inset 0 2px 6px rgba(30,64,175,.12),0 1px 0 rgba(255,255,255,.72);
+}
+html[data-render="super"][data-perf="high"] .seg button{color:#33518A;}
+html[data-render="super"][data-perf="high"] .seg button:hover{color:#1D4ED8;}
+html[data-render="super"][data-perf="high"] .seg button.on{
+  background:
+    radial-gradient(120% 120% at 22% 12%, rgba(255,255,255,.56) 0%, rgba(255,255,255,0) 46%),
+    linear-gradient(135deg,#4C9BFF 0%,#2563EB 55%,#4F46E5 100%);
+  color:#fff;
+  box-shadow:
+    0 6px 14px -4px rgba(37,99,235,.55),
+    inset 0 1px 0 rgba(255,255,255,.65),
+    inset 0 -2px 4px rgba(29,78,216,.45);
+  text-shadow:0 1px 1px rgba(29,78,216,.35);
+}
+html[data-render="super"][data-perf="high"] .sbtn{
+  background:linear-gradient(150deg,rgba(255,255,255,.68) 0%,rgba(226,240,255,.48) 100%);
+  border:1.5px solid rgba(255,255,255,.9);color:#122A5C;
+  box-shadow:
+    0 8px 18px -8px rgba(30,64,175,.28),
+    inset 0 1.5px 0 rgba(255,255,255,.96),
+    inset 0 -1.5px 0 rgba(110,165,255,.3);
+}
+html[data-render="super"][data-perf="high"] .sbtn:not(.off){
+  background:linear-gradient(150deg,rgba(255,255,255,.84) 0%,rgba(219,234,254,.72) 55%,rgba(224,231,255,.64) 100%);
+  border-color:rgba(255,255,255,.98);
+  box-shadow:
+    0 10px 22px -8px rgba(37,99,235,.4),
+    inset 0 1.5px 0 #fff,
+    inset 0 -1.5px 0 rgba(96,165,250,.42);
+}
+html[data-render="super"][data-perf="high"] .sbtn .sico{
+  background:linear-gradient(140deg,#5EB7FF,#3B82F6 45%,#6366F1);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 6px rgba(37,99,235,.3);
+}
+html[data-render="super"][data-perf="high"] .sbtn.off .sico{background:rgba(148,178,225,.36);color:#33518A;box-shadow:none;}
+html[data-render="super"][data-perf="high"] .sbtn .slb{color:#0B1736;}
+html[data-render="super"][data-perf="high"] .sbtn .shint{color:#43597F;}
+html[data-render="super"][data-perf="high"] .mbar .mnav{
+  background:linear-gradient(150deg,rgba(255,255,255,.82),rgba(219,234,254,.58));
+  border:1.5px solid rgba(255,255,255,.94);color:#1E3A8A;
+  box-shadow:
+    0 6px 14px -6px rgba(30,64,175,.32),
+    inset 0 1px 0 #fff,
+    inset 0 -1px 0 rgba(96,165,250,.36);
+}
+html[data-render="super"][data-perf="high"] .mbar .mnav:hover{
+  background:linear-gradient(150deg,rgba(255,255,255,.96),rgba(219,234,254,.82));
+}
+html[data-render="super"][data-perf="high"] .mbar .mname{color:#0B1736;}
+html[data-render="super"][data-perf="high"] .mbar input[type=range]{accent-color:#2563EB;}
+html[data-render="super"][data-perf="high"] .mbar .vlab{color:#24407A;}
+html[data-render="super"][data-perf="high"] .pset-note{color:#4E6290;}
+
+/* 首页下方的说明 / 统计 / 提示 */
+html[data-render="super"][data-perf="high"] .howto{
+  background:linear-gradient(140deg,rgba(255,255,255,.68),rgba(226,240,255,.46));
+  border:1.5px solid rgba(255,255,255,.88);
+  -webkit-backdrop-filter:blur(12px) saturate(1.4);backdrop-filter:blur(12px) saturate(1.4);
+  box-shadow:0 10px 24px -14px rgba(30,64,175,.28),inset 0 1px 0 rgba(255,255,255,.94);
+}
+html[data-render="super"][data-perf="high"] .howto b{color:#24407A;}
+html[data-render="super"][data-perf="high"] .howto p{color:#2E446E;}
+html[data-render="super"][data-perf="high"] .hstats span{
+  background:rgba(255,255,255,.64);color:#24407A;
+  border:1px solid rgba(255,255,255,.82);
+  box-shadow:0 4px 12px -6px rgba(30,64,175,.28),inset 0 1px 0 #fff;
+}
+html[data-render="super"][data-perf="high"] .hstats b{color:#1D4ED8;}
+html[data-render="super"][data-perf="high"] .hstats .empty{background:transparent;border-color:transparent;box-shadow:none;color:#4E6290;}
+html[data-render="super"][data-perf="high"] .foot-hint{color:#43597F;}
+html[data-render="super"][data-perf="high"] .foot-hint b{color:#1D4ED8;}
+html[data-render="super"][data-perf="high"] .home-pig img{filter:drop-shadow(0 8px 16px rgba(37,99,235,.32));}
+
+/* 工具加载遮罩 / 教学动画卡片：一起换成冷调玻璃，风格统一 */
+html[data-render="super"][data-perf="high"] .view-loading{background:rgba(236,244,255,.92);}
+html[data-render="super"][data-perf="high"] .tl-card{
+  background:rgba(255,255,255,.88);border-color:rgba(255,255,255,.95);color:#0B1736;
+  box-shadow:0 18px 40px -18px rgba(30,64,175,.42);
+}
+html[data-render="super"][data-perf="high"] .tl-card small{color:#43597F;}
+html[data-render="super"][data-perf="high"] .tour-card{
+  background:linear-gradient(165deg,rgba(250,252,255,.97) 0%,rgba(232,242,255,.96) 100%);
+  -webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);
+  border:1.5px solid rgba(255,255,255,.98);
+  box-shadow:0 26px 70px rgba(15,35,90,.46),inset 0 1px 0 #fff;
+}
+html[data-render="super"][data-perf="high"] .tour-h{color:#0B1736;}
+html[data-render="super"][data-perf="high"] .tour-p{color:#2B3F68;}
+html[data-render="super"][data-perf="high"] .tour-p b{color:#1D4ED8;}
+html[data-render="super"][data-perf="high"] .tour-dots i{background:#C9DCF8;}
+html[data-render="super"][data-perf="high"] .tour-dots i.on{background:linear-gradient(135deg,#60A5FA,#2563EB);}
+html[data-render="super"][data-perf="high"] .tour-btn{background:rgba(219,234,254,.92);color:#1D4ED8;}
+html[data-render="super"][data-perf="high"] .tour-btn.main{
+  background:linear-gradient(135deg,#60A5FA,#2563EB);color:#fff;
+  box-shadow:0 3px 0 #1E40AF,inset 0 1px 0 rgba(255,255,255,.5);
+}
+html[data-render="super"][data-perf="high"] .tour-skip{background:rgba(255,255,255,.26);}
+</style>
+<style id="musicRippleStyle">
+/* ============================================================
+   🎵 播放音乐时的波纹提示（只在 body.music-on 时出现）
+   · 左上角小猪：两圈白色/淡紫声波，从小猪边缘一圈圈荡开
+   · 抽屉里的「站台设置」：齿轮图标两圈紫色声波 + 整行柔和的呼吸描边
+   音乐一停（body.music-on 被拿掉）波纹立刻消失；
+   抽屉收起时不跑「站台设置」的动画，不白费性能。
+   动画/减少动效关掉时：波纹改成静止的一圈光环，仍然能看出正在放音乐。
+   ============================================================ */
+@keyframes musWavePig{
+  0%{transform:scale(.94);opacity:.92;}
+  55%{opacity:.46;}
+  100%{transform:scale(1.72);opacity:0;}
+}
+@keyframes musWaveGear{
+  0%{transform:scale(.72);opacity:.95;}
+  70%{opacity:.4;}
+  100%{transform:scale(2.15);opacity:0;}
+}
+@keyframes musWaveItem{
+  0%{box-shadow:inset 0 0 0 1.5px rgba(124,92,255,.34),0 0 0 0 rgba(124,92,255,.4);}
+  70%{box-shadow:inset 0 0 0 1.5px rgba(124,92,255,.22),0 0 0 7px rgba(124,92,255,.07);}
+  100%{box-shadow:inset 0 0 0 1.5px rgba(124,92,255,.2),0 0 0 12px rgba(124,92,255,0);}
+}
+
+/* ---- 左上角小猪 ---- */
+body.music-on .menu-fab::before,
+body.music-on .menu-fab::after{
+  content:'';position:absolute;inset:-1px;border-radius:50%;pointer-events:none;
+  border:2px solid rgba(255,255,255,.95);
+  box-shadow:0 0 10px rgba(255,255,255,.85),0 0 18px rgba(196,132,255,.55);
+  opacity:0;
+  animation:musWavePig 1.9s cubic-bezier(.22,.61,.36,1) infinite;
+  will-change:transform,opacity;
+}
+body.music-on .menu-fab::after{animation-delay:.95s;}
+
+/* ---- 抽屉里的「站台设置」 ---- */
+body.music-on #setBtn{
+  position:relative;color:#5A3ED6;
+  background:linear-gradient(135deg,rgba(139,107,255,.12),rgba(255,107,157,.09));
+  box-shadow:inset 0 0 0 1.5px rgba(124,92,255,.28);
+}
+/* 抽屉收起时不跑动画（元素在屏幕外，跑了也看不见） */
+body.panel-open.music-on #setBtn{animation:musWaveItem 1.9s ease-out infinite;}
+body.music-on #setBtn .pgo{opacity:.9;color:#6B4CE6;}
+body.music-on #setBtn .pico{position:relative;z-index:1;}
+body.panel-open.music-on #setBtn .pico::before,
+body.panel-open.music-on #setBtn .pico::after{
+  content:'';position:absolute;left:50%;top:50%;width:24px;height:24px;margin:-12px 0 0 -12px;
+  border-radius:50%;border:2px solid rgba(124,92,255,.72);
+  box-shadow:0 0 8px rgba(124,92,255,.3);
+  pointer-events:none;opacity:0;
+  animation:musWaveGear 1.9s ease-out infinite;
+  will-change:transform,opacity;
+}
+body.panel-open.music-on #setBtn .pico::after{animation-delay:.95s;}
+
+/* ---- 动画关掉 / 系统减少动效：静止的一圈光环，照样看得出正在放音乐 ---- */
+html[data-motion="off"] body.music-on .menu-fab::before{
+  animation:none !important;opacity:.88;transform:scale(1.18);
+  border-color:rgba(255,255,255,.92);box-shadow:0 0 10px rgba(255,255,255,.75),0 0 16px rgba(196,132,255,.45);
+}
+html[data-motion="off"] body.music-on .menu-fab::after{display:none;}
+html[data-motion="off"] body.music-on #setBtn{animation:none !important;}
+html[data-motion="off"] body.panel-open.music-on #setBtn .pico::before{
+  animation:none !important;opacity:.8;transform:scale(1.25);
+  border-color:rgba(124,92,255,.5);box-shadow:none;
+}
+html[data-motion="off"] body.panel-open.music-on #setBtn .pico::after{display:none;}
+</style>
 </head>
 <body>
 <div id="bootMask">
@@ -661,6 +1088,7 @@ html[data-motion="off"] .tour-ring::after{animation:none;opacity:.7;}
     <div class="pset-row">
       <span class="pset-k">渲染</span>
       <div class="seg" id="segRender" role="group" aria-label="渲染质量">
+        <button type="button" data-v="super">超级</button>
         <button type="button" data-v="high">高级</button>
         <button type="button" data-v="auto">默认</button>
         <button type="button" data-v="smooth">流畅</button>
@@ -15797,14 +16225,22 @@ window.__pkUnits = {
   }
   /* 首次打开的默认：渲染「流畅」、动画「默认」、倾斜「关」。
      学生九成用手机，先给最省的一档；想要效果的在设置里往上调。 */
-  var RENDER_PREF = loadPref('render', ['high', 'auto', 'smooth'], 'smooth');
+  var RENDER_PREF = loadPref('render', ['super', 'high', 'auto', 'smooth'], 'smooth');
   var MOTION_PREF = loadPref('motion', ['full', 'auto', 'off'], 'auto');
   var TILT_PREF = loadPref('tilt', ['on', 'off'], 'off');
 
   function resolvedRender() {
+    if (RENDER_PREF === 'super') return 'super';
     if (RENDER_PREF === 'high') return 'high';
     if (RENDER_PREF === 'smooth') return 'low';
     return PERF_BY_PRESSURE[SIG.pressure];
+  }
+  /* 超级档 = 静态液态玻璃：观感由 html[data-render="super"] 的 CSS 接管；
+     data-perf 仍落 high，卡片倾斜/光斑和内嵌练习按高级档的同一套规则工作，
+     不额外跑任何实时渲染或逐帧循环。 */
+  function resolvedPerf() {
+    var r = resolvedRender();
+    return r === 'super' ? 'high' : r;
   }
   function resolvedMotion() {
     if (MOTION_PREF === 'full') return 'on';
@@ -15817,7 +16253,7 @@ window.__pkUnits = {
     var de = document.documentElement;
     de.dataset.render = RENDER_PREF;
     de.dataset.motionPref = MOTION_PREF;
-    de.dataset.perf = resolvedRender();
+    de.dataset.perf = resolvedPerf();
     de.dataset.motion = resolvedMotion();
     de.dataset.tilt = TILT_PREF;
     paintSettings();
@@ -15845,7 +16281,7 @@ window.__pkUnits = {
     if (note) {
       var pr = SIG.pressure >= 2 ? '设备吃紧' : (SIG.pressure === 1 ? '设备一般' : '设备宽裕');
       note.textContent = '默认档：按设备压力自动调节（当前' + pr + '）→ 渲染 ' +
-        ({ high: '高级', mid: '中', low: '流畅' })[resolvedRender()] +
+        ({ super: '超级', high: '高级', mid: '中', low: '流畅' })[resolvedRender()] +
         ' · 动画 ' + (resolvedMotion() === 'on' ? '开' : '关') +
         ' · 倾斜 ' + (TILT_PREF === 'on' ? '开' : '关');
     }
@@ -15857,7 +16293,7 @@ window.__pkUnits = {
       var d = el.contentDocument;
       if (d && d.documentElement) {
         d.documentElement.dataset.render = RENDER_PREF;
-        d.documentElement.dataset.perf = resolvedRender();
+        d.documentElement.dataset.perf = resolvedPerf();
         d.documentElement.dataset.motion = resolvedMotion();
         d.documentElement.dataset.tilt = TILT_PREF;
         return;
@@ -16381,6 +16817,7 @@ window.__pkUnits = {
   var tourRing = document.getElementById('tourRing');
   var tourCard = document.getElementById('tourCard');
   var tourIdx = 0;
+  var tourScroll0 = null;   /* 导览开始时首页滚到哪，结束还原 */
 
   /* 遮罩必须活在 .tour 外面：.tour 现在是最顶层的层叠上下文（z 9990），
      遮罩若留在里面就会盖在"被抬起来的目标"之上，聚光灯就白打了。
@@ -16393,16 +16830,19 @@ window.__pkUnits = {
   })();
   var tourSteps = [
     { ico: '🎯', h: '欢迎来到数学思维站台',
-      p: '先在这个册子里，<b>5 个板块</b>：考试专区、数学思维闯关、概念专项、竖式练习台、拓展提高。点哪个就进哪个，不用记网址。' },
+      p: '先选一个年级册，里面收好了 <b>5 个板块</b>：考试专区、数学思维闯关、概念专项、竖式练习台、拓展提高。点哪个就进哪个，不用记网址。' },
     { ico: '🐷', h: '左上角这只小猪，管着一切',
-      p: '切换练习、渲染画质、动画、全屏、横屏都收在它里面。它平时是<b>半透明</b>的，不会挡住练习内容。',
+      p: '切换练习、画质渲染、动画、全屏、横屏、背景音乐都收在它里面。它平时是<b>半透明</b>的，不会挡住练习内容；<b>音乐响起时，小猪周围会一圈圈泛起波纹</b>。',
       target: '#menuBtn', act: 'menu-off' },
     { ico: '📂', h: '点它，抽屉就滑出来了',
-      p: '我现在<b>真的把它点开了</b>——看左边。上面是换年级册和三个练习（数学思维闯关、概念专项、竖式练习台），中间是<b>拓展提高</b>，下面还有 <b>⚙️ 站台设置</b> 和 <b>🎬 看教学动画</b>。',
+      p: '我现在<b>真的把它点开了</b>——看左边：最上面是换年级册，下面依次是<b>考试专区</b>、数学思维闯关、概念专项、竖式练习台、拓展提高；最底下有 <b>🎬 看教学动画</b> 和 <b>⚙️ 站台设置</b>。音乐播放时，「站台设置」前面也会泛起波纹。',
       target: '#panel', act: 'menu-on' },
+    { ico: '📝', h: '考试专区',
+      p: '首页最上面这张大卡：照《小学学霸冲A卷》分好 <b>单元卷、期中卷、专项归类复习、期末卷</b>；老师发的 <b>作业码 / 作业链接</b> 点开就直达作业，交卷马上出分。',
+      target: '.card.exam-card', act: 'menu-off' },
     { ico: '📚', h: '数学思维闯关',
-      p: '每个知识点拆成几步，<b>一步一步想清楚</b>再填答案。答完一步，右下角的灯泡会亮出新的已知条件。',
-      target: '.card[data-tool="math"]', act: 'menu-off' },
+      p: '每个知识点拆成几步，<b>一步一步想清楚</b>再填答案。答完一步，右下角的灯泡会亮出新的已知条件；顶栏还有 <b>🤖 AI 分身PK</b>，只填学号就能和同学的 AI 分身比一比。',
+      target: '.card:not(.exam-card)[data-tool="math"]', act: 'menu-off' },
     { ico: '📖', h: '概念专项',
       p: '把定义、法则、公式单独拉出来的入口：点进去<b>直接就是概念题</b>，可以切选择题 / 填空题，一句话一个空，背下来就得分。',
       target: '.card[data-preset="concept"]', act: 'menu-off' },
@@ -16413,13 +16853,19 @@ window.__pkUnits = {
       p: '思维拓展：车票种数、点阵规律、逆推问题。<b>拔高</b>题，学有余力再加练，课本单元那边不受影响。',
       target: '.card[data-preset="ext"]', act: 'menu-off' },
     { ico: '🎚️', h: '画质和动画都能调',
-      p: '点抽屉里的 <b>⚙️ 站台设置</b>，会弹出一个设置页：渲染分 <b>高级 / 默认 / 流畅</b>，动画分 <b>全量 / 默认 / 关闭</b>。手机卡就往下调一档。',
+      p: '点抽屉里的 <b>⚙️ 站台设置</b>，会弹出设置页：渲染现在分 <b>超级 / 高级 / 默认 / 流畅</b> 四档，动画分 <b>全量 / 默认 / 关闭</b>。手机卡就往下调一档。',
       target: '#setSheet', act: 'settings-on' },
+    { ico: '🧊', h: '新档位「超级」：液态玻璃',
+      p: '渲染最前面多了一档 <b>超级</b>：整个站台换成<b>冰蓝通透的液态玻璃</b>——卡片像玻璃一样透亮，带亮边、柔光和浅蓝投影。它是<b>静态玻璃</b>，不跑实时渲染、不逐帧刷新，好看也不费电。',
+      target: '#segRender', act: 'settings-on' },
+    { ico: '🎵', h: '背景音乐，自带小波纹',
+      p: '设置里的 <b>🎵 音乐</b> 是开关：点一下停、再点一下继续。下面能 <b>⏮ 上一首 / ⏭ 下一首</b>、拖滑条调音量，一首放完自动接下一首。播放时<b>左上角小猪</b>和抽屉里的 <b>⚙️ 站台设置</b> 都会泛起波纹。',
+      target: '#musicBar', act: 'settings-on' },
     { ico: '⛶', h: '上课投屏用这两个',
-      p: '设置页底下这两个：<b>全屏</b>去掉浏览器边框（投屏用），<b>横屏</b>把练习区转 90°（竖着拿手机也能用宽屏）。',
-      target: '#landBtn', act: 'settings-on' },
+      p: '设置页底下这一排：<b>全屏</b>去掉浏览器边框（投屏用）；手机上还有 <b>横屏</b>，把练习区转 90°，竖着拿也能用宽屏。',
+      target: '.pset-btns', act: 'settings-on' },
     { ico: '🚀', h: '可以开始了',
-      p: '随时点左上角靶子回来换练习。这个引导在抽屉里点 <b>🎬 看教学动画</b> 还能再看一遍。',
+      p: '随时点左上角的小猪回来换练习、开音乐。这个引导在抽屉里点 <b>🎬 看教学动画</b> 还能再看一遍。',
       act: 'menu-off' }
   ];
 
@@ -16498,6 +16944,17 @@ window.__pkUnits = {
         /* 设置页里要讲的东西都在最下面那块，直接滚到底，保证目标真的在可视区 */
         if (sc && sc.clientHeight && sc.scrollHeight > sc.clientHeight + 2) {
           sc.scrollTop = sc.scrollHeight;
+        } else if (!sc && el.closest) {
+          /* 首页卡片在手机上可能超出首屏：先把它滚进可视区（避开左上角小猪），再量位置 */
+          var hp = el.closest('#home');
+          if (hp && hp.scrollHeight > hp.clientHeight + 2) {
+            var pr0 = el.getBoundingClientRect();
+            if (pr0.top < 86 || pr0.bottom > vh - 14) {
+              var dl = pr0.top < 86 ? pr0.top - 96 : pr0.bottom - (vh - 22);
+              var mx = hp.scrollHeight - hp.clientHeight;
+              hp.scrollTop = Math.max(0, Math.min(mx, hp.scrollTop + dl));
+            }
+          }
         }
       }
       /* 设置页的子孙：位置 = 设置页落位 + 自身偏移 - 已滚动量。
@@ -16600,6 +17057,7 @@ window.__pkUnits = {
     play('open');
     tourEl.classList.add('on');
     tourEl.setAttribute('aria-hidden', 'false');
+    tourScroll0 = home ? home.scrollTop : null;
     var mk0 = document.getElementById('tourMask');
     if (mk0) mk0.classList.add('on');
     s_setTourFlag();
@@ -16623,6 +17081,8 @@ window.__pkUnits = {
       });
     }
     setMenu(false);
+    if (tourScroll0 !== null && home) home.scrollTop = tourScroll0;
+    tourScroll0 = null;
   }
 
   function s_setTourFlag() {
@@ -16717,6 +17177,7 @@ window.__pkUnits = {
 
   window.__st = {
     perf: function () { return document.documentElement.dataset.perf; },
+    render: function () { return document.documentElement.dataset.render; },
     motion: function () { return document.documentElement.dataset.motion; },
     sig: SIG
   };
