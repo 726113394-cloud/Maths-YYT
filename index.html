@@ -563,6 +563,23 @@ html[data-motion="off"] .tour-ring::after{animation:none;opacity:.7;}
 .card.exam-card .go{color:#c2410c;font-weight:900;font-size:14px}
 .pitem[data-preset="exam"] .pico{filter:drop-shadow(0 2px 3px rgba(249,115,22,.35))}
 </style>
+<style id="musicPlayerStyle">
+/* ===== 🎵 背景音乐播放器（照英语站台 .mbar） ===== */
+.mbar{display:flex;align-items:center;gap:7px;padding:2px 2px 10px;}
+.mbar .mnav{width:44px;height:44px;flex:0 0 auto;border-radius:12px;cursor:pointer;
+  font-family:inherit;font-size:1rem;line-height:1;
+  background:rgba(124,92,255,.10);border:1.5px solid rgba(124,92,255,.24);color:#4B3A6B;
+  display:inline-flex;align-items:center;justify-content:center;
+  transition:background .18s,transform .16s;-webkit-tap-highlight-color:transparent;}
+.mbar .mnav:hover{background:rgba(124,92,255,.18);}
+.mbar .mnav:active{transform:scale(.93);}
+.mbar .mname{flex:1 1 90px;min-width:0;font-size:12.5px;font-weight:800;color:#4B3A6B;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;}
+.mbar input[type=range]{flex:0 1 112px;min-width:50px;height:28px;accent-color:#7c5cff;cursor:pointer;background:transparent;}
+.mbar .vlab{flex:0 0 auto;font-size:11px;font-weight:800;color:#6B5FA8;min-width:32px;text-align:right;}
+@media (max-width:480px){.mbar{gap:6px}.mbar .mname{flex:1 1 150px;font-size:12px}.mbar input[type=range]{flex:0 1 78px;min-width:56px}}
+@media (max-width:340px){.mbar .mname{font-size:11px}.mbar input[type=range]{flex-basis:60px;min-width:48px}}
+</style>
 </head>
 <body>
 <div id="bootMask">
@@ -676,12 +693,23 @@ html[data-motion="off"] .tour-ring::after{animation:none;opacity:.7;}
     </div>
 
     <div class="pset-btns">
+      <button class="sbtn" id="musicBtn" type="button" aria-label="停止背景音乐">
+        <span class="sico">🎵</span><span class="slb">音乐</span><span class="shint" id="musicHint">播放中</span>
+      </button>
       <button class="sbtn" id="fsBtn" type="button">
         <span class="sico">⛶</span><span class="slb">全屏</span><span class="shint" id="fsHint">未开启</span>
       </button>
       <button class="sbtn off" id="landBtn" type="button">
         <span class="sico">🔄</span><span class="slb">横屏</span><span class="shint" id="landHint">竖屏</span>
       </button>
+    </div>
+
+    <div class="mbar" id="musicBar" role="group" aria-label="背景音乐控制">
+      <button class="mnav" id="musicPrev" type="button" aria-label="上一首">⏮</button>
+      <span class="mname" id="musicName">—</span>
+      <button class="mnav" id="musicNext" type="button" aria-label="下一首">⏭</button>
+      <input type="range" id="musicVol" min="0" max="100" step="1" value="5" aria-label="音乐音量">
+      <span class="vlab" id="volLab">5%</span>
     </div>
 
     <div class="pset-note" id="psetNote">默认：按设备压力自动调节</div>
@@ -97087,6 +97115,155 @@ window.__pkUnits = {
   window.addEventListener('hashchange', function () { if (/hw=/.test(location.hash)) routeExamHw(); });
   if (document.readyState === 'complete' || document.readyState === 'interactive') setTimeout(routeExamHw, 520);
   else document.addEventListener('DOMContentLoaded', function () { setTimeout(routeExamHw, 520); });
+})();
+</script>
+<script id="math-music-player">
+/* ============================================================
+   🎵 数学站台 · 背景音乐播放器
+   照英语站台成品搬过来：设置里一个音乐开关 + ⏮ 曲名 ⏭ 音量条；
+   默认 5% 小音量自动播放（被浏览器拦就在第一次点击/按键后补播），
+   一首放完自动下一首，记住开关 / 第几首 / 音量。
+   曲库：audio/bgm/ 下 10 首（由老师给的 m4a 转成 mp3）。
+   ============================================================ */
+(function () {
+  'use strict';
+  var TRACKS = [
+    { name: 'Morning Sun Cafe', src: 'audio/bgm/morning-sun-cafe.mp3' },
+    { name: 'Cozy Autumn Days', src: 'audio/bgm/cozy-autumn-days.mp3' },
+    { name: 'SUMMER', src: 'audio/bgm/summer.mp3' },
+    { name: 'knowhere', src: 'audio/bgm/knowhere.mp3' },
+    { name: 'ICARUS', src: 'audio/bgm/icarus.mp3' },
+    { name: 'theory', src: 'audio/bgm/theory.mp3' },
+    { name: 'Married Life', src: 'audio/bgm/married-life.mp3' },
+    { name: 'Americana', src: 'audio/bgm/americana.mp3' },
+    { name: 'Apparition (Instrumental)', src: 'audio/bgm/apparition-instrumental.mp3' },
+    { name: 'Evening Shore', src: 'audio/bgm/evening-shore.mp3' }
+  ];
+  var LS_MUSIC = 'math3a.musicOff';
+  var LS_TRACK = 'math3a.musicTrack';
+  var LS_VOL = 'math3a.musicVol';
+  var VOL_DEFAULT = 5;
+  var $ = function (id) { return document.getElementById(id); };
+  function lsGet(k, dflt) { try { var v = localStorage.getItem(k); return v === null ? dflt : v; } catch (e) { return dflt; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+
+  var bgm = $('bgm');
+  if (!bgm) {
+    bgm = document.createElement('audio');
+    bgm.id = 'bgm';
+    bgm.preload = 'auto';
+    bgm.setAttribute('playsinline', '');
+    document.body.appendChild(bgm);
+  }
+  var musicBtn = $('musicBtn'), musicHint = $('musicHint'), volInput = $('musicVol'), volLab = $('volLab'), nameEl = $('musicName');
+  var musicOff = lsGet(LS_MUSIC, '0') === '1';
+  var vol = parseFloat(lsGet(LS_VOL, String(VOL_DEFAULT)));
+  if (isNaN(vol)) vol = VOL_DEFAULT;
+  vol = Math.max(0, Math.min(100, vol));
+
+  var trackIdx = 0;
+  (function () {
+    var t = parseInt(lsGet(LS_TRACK, '0'), 10);
+    if (!isNaN(t) && t >= 0 && t < TRACKS.length) trackIdx = t;
+  })();
+
+  function paintTrack() {
+    if (!nameEl) return;
+    var t = TRACKS[trackIdx];
+    nameEl.textContent = t ? (t.name + ' · ' + (trackIdx + 1) + '/' + TRACKS.length) : '—';
+    nameEl.title = t ? t.name : '';
+  }
+  function loadTrack(i, autoplay) {
+    if (!TRACKS.length) return;
+    trackIdx = ((i % TRACKS.length) + TRACKS.length) % TRACKS.length;
+    bgm.src = TRACKS[trackIdx].src;
+    lsSet(LS_TRACK, String(trackIdx));
+    paintTrack();
+    if (autoplay) { var p = bgm.play(); if (p && p.catch) p.catch(function () { armGestureStart(); }); }
+  }
+  function paintMusic() {
+    if (!musicBtn) return;
+    var playing = !bgm.paused && !bgm.ended;
+    musicBtn.classList.toggle('off', !playing);
+    var ico = musicBtn.querySelector('.sico');
+    if (ico) ico.textContent = playing ? '🎵' : '🔇';
+    musicBtn.title = playing ? '音乐播放中，点击停止' : '音乐已停止，点击继续播放';
+    musicBtn.setAttribute('aria-label', playing ? '停止背景音乐' : '继续播放背景音乐');
+    if (musicHint) musicHint.textContent = playing ? '播放中' : '已停止';
+    document.body.classList.toggle('music-on', playing);
+  }
+  var gestureArmed = false;
+  function armGestureStart() {
+    if (gestureArmed) return;
+    gestureArmed = true;
+    var once = function () {
+      document.removeEventListener('pointerdown', once, true);
+      document.removeEventListener('keydown', once, true);
+      gestureArmed = false;
+      startMusic();
+    };
+    document.addEventListener('pointerdown', once, true);
+    document.addEventListener('keydown', once, true);
+  }
+  function startMusic() {
+    if (musicOff) return;
+    var p = bgm.play();
+    if (p && p.catch) p.catch(armGestureStart);
+  }
+  function stepTrack(d) {
+    if (!TRACKS.length) return;
+    var wasPlaying = !bgm.paused && !bgm.ended;
+    loadTrack(trackIdx + d, false);
+    if (wasPlaying) { var p = bgm.play(); if (p && p.catch) p.catch(function () { }); }
+    paintMusic();
+  }
+
+  bgm.volume = vol / 100;
+  if (volInput) volInput.value = String(vol);
+  if (volLab) volLab.textContent = vol + '%';
+  bgm.addEventListener('play', paintMusic);
+  bgm.addEventListener('pause', paintMusic);
+  bgm.addEventListener('ended', function () { loadTrack(trackIdx + 1, true); });
+  if (TRACKS.length) bgm.src = TRACKS[trackIdx].src;
+  paintTrack();
+  paintMusic();
+  startMusic();
+
+  var prevBtn = $('musicPrev'), nextBtn = $('musicNext');
+  if (prevBtn) prevBtn.addEventListener('click', function () { stepTrack(-1); });
+  if (nextBtn) nextBtn.addEventListener('click', function () { stepTrack(1); });
+  if (musicBtn) {
+    musicBtn.addEventListener('click', function () {
+      if (!bgm.paused) {
+        try { bgm.pause(); } catch (e) { }
+        musicOff = true;
+      } else {
+        musicOff = false;
+        startMusic();
+      }
+      lsSet(LS_MUSIC, musicOff ? '1' : '0');
+      paintMusic();
+    });
+  }
+  if (volInput) {
+    volInput.addEventListener('input', function () {
+      var v = parseInt(volInput.value, 10);
+      if (isNaN(v)) return;
+      v = Math.max(0, Math.min(100, v));
+      bgm.volume = v / 100;
+      if (volLab) volLab.textContent = v + '%';
+      lsSet(LS_VOL, String(v));
+    });
+  }
+
+  /* 自动化验收用（页面功能不依赖它） */
+  window.__MATH_MUSIC__ = {
+    tracks: TRACKS.map(function (t) { return t.name; }),
+    state: function () {
+      return { trackIdx: trackIdx, name: TRACKS[trackIdx] && TRACKS[trackIdx].name, src: bgm.getAttribute('src') || bgm.src, paused: bgm.paused, ended: bgm.ended, volume: bgm.volume, musicOff: musicOff, btnOff: !!(musicBtn && musicBtn.classList.contains('off')), hint: musicHint ? musicHint.textContent : '', bodyMusicOn: document.body.classList.contains('music-on') };
+    },
+    step: function (d) { stepTrack(d || 1); }
+  };
 })();
 </script>
 </body>
