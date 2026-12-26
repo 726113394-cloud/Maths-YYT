@@ -535,6 +535,520 @@ html[data-perf="low"] body{background-attachment:scroll;}
 /* ⏱ 2026-12-09 老师：「倒计时限时也是不需要的」—— 竖式 PK 里每张卡自己答题，去掉全局剩余秒数 */
 #vpLeft{display:none !important}
 </style>
+<style id="toolSuperStyle">
+/* ============================================================
+   🧊 练习页「超级」渲染：静态液态玻璃（数学思维闯关 / 竖式练习台 共用）
+   与站台超级档同一套观感：冰蓝 → 长春花紫 → 樱粉的冷调底，
+   通透的玻璃卡片（左上柔光、细亮内边、右下冷蓝反光、蓝灰投影），
+   选中项是亮蓝玻璃胶囊，正文保持深海军蓝高对比。
+   ⚠️ 纯 CSS 静态玻璃：没有 WebGL、没有 canvas、没有 rAF / 逐帧刷新，
+      也不加任何会漂移的动效背景；只在 [data-render="super"] 时生效。
+      超级档下 data-perf 仍为 high：原有的入场动效 / 倾斜光斑按高级档工作。
+   ============================================================ */
+html[data-render="super"]{
+  --ink:#0B1736;
+  --ink-2:#122A5C;
+  --ink-3:#3E5580;
+  --muted:#5A74A6;
+  --line:rgba(255,255,255,.86);
+  --line-2:rgba(147,197,253,.6);
+  --purple:#2563EB;
+  --purple-2:#3B82F6;
+  --purple-deep:#1D4ED8;
+  --card:rgba(255,255,255,.56);
+  --shadow-1:0 10px 24px -14px rgba(30,64,175,.32),0 4px 10px rgba(30,64,175,.10);
+  --shadow-2:0 18px 38px -14px rgba(30,64,175,.34),0 6px 16px rgba(30,64,175,.12);
+}
+html[data-render="super"] body{
+  color:#0B1736;
+  background-color:#e8f2ff;
+  background-image:
+    radial-gradient(48% 52% at 8% 4%, rgba(125,196,255,.95) 0%, rgba(125,196,255,.34) 42%, rgba(125,196,255,0) 72%),
+    radial-gradient(46% 50% at 92% 2%, rgba(178,150,255,.92) 0%, rgba(178,150,255,.32) 44%, rgba(178,150,255,0) 74%),
+    radial-gradient(46% 50% at 0% 98%, rgba(125,232,255,.9) 0%, rgba(125,232,255,.3) 45%, rgba(125,232,255,0) 74%),
+    radial-gradient(52% 54% at 100% 96%, rgba(255,170,226,.9) 0%, rgba(255,170,226,.3) 45%, rgba(255,170,226,0) 74%),
+    radial-gradient(62% 56% at 50% 44%, rgba(255,255,255,.78) 0%, rgba(255,255,255,0) 72%),
+    linear-gradient(150deg,#e6f2ff 0%,#e9edff 34%,#f0e6ff 62%,#ffe8f4 100%);
+  background-attachment:fixed;
+}
+
+/* ---------- 通用玻璃卡片 ---------- */
+html[data-render="super"] .card{
+  position:relative;
+  border:1px solid rgba(255,255,255,.9);
+  background:linear-gradient(135deg,rgba(255,255,255,.8) 0%,rgba(255,255,255,.54) 40%,rgba(214,235,255,.52) 100%);
+  -webkit-backdrop-filter:blur(16px) saturate(1.65);
+  backdrop-filter:blur(16px) saturate(1.65);
+  box-shadow:
+    0 18px 38px -14px rgba(30,64,175,.34),
+    0 6px 16px rgba(30,64,175,.12),
+    inset 0 1.5px 0 rgba(255,255,255,.97),
+    inset 0 -1.5px 0 rgba(110,165,255,.36);
+}
+html[data-render="super"] .problem::before,
+html[data-render="super"] .v-problem::before{
+  background:linear-gradient(180deg,#38BDF8 0%,#3B82F6 50%,#A78BFA 100%);
+}
+html[data-render="super"] .qtext b,
+html[data-render="super"] .v-problem .qtext b,
+html[data-render="super"] .record-q b{
+  color:#1D4ED8;
+  background:linear-gradient(180deg,transparent 62%,#BFDBFE 62%,#BFDBFE 92%,transparent 92%);
+}
+html[data-render="super"] .meta{color:#4E6290;}
+html[data-render="super"] .meta .counter{color:#4E6290;}
+html[data-render="super"] .qtext{color:#0B1736;}
+
+/* ---------- 通用按钮 / 底部导航 ---------- */
+html[data-render="super"] .mini-btn{
+  background:linear-gradient(150deg,rgba(255,255,255,.86),rgba(219,234,254,.64));
+  color:#1D4ED8;border:1px solid rgba(255,255,255,.92);
+  box-shadow:0 6px 14px -8px rgba(30,64,175,.3),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(96,165,250,.35);
+}
+html[data-render="super"] .mini-btn:hover{
+  background:linear-gradient(150deg,rgba(255,255,255,.97),rgba(219,234,254,.82));
+  box-shadow:0 8px 18px -8px rgba(37,99,235,.4),inset 0 1px 0 #fff;
+}
+html[data-render="super"] .mini-btn.primary,
+html[data-render="super"] .page-head .mini-btn,
+html[data-render="super"] .empty-state .mini-btn{
+  background:
+    radial-gradient(120% 120% at 22% 12%, rgba(255,255,255,.55) 0%, rgba(255,255,255,0) 46%),
+    linear-gradient(135deg,#4C9BFF 0%,#2563EB 55%,#4F46E5 100%);
+  color:#fff;border-color:rgba(255,255,255,.55);
+  box-shadow:0 6px 14px -4px rgba(37,99,235,.5),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 4px rgba(29,78,216,.4);
+}
+html[data-render="super"] .mini-btn.danger,
+html[data-render="super"] .page-head .mini-btn.danger{
+  background:linear-gradient(150deg,rgba(255,255,255,.86),rgba(255,237,230,.7));
+  color:#B45309;border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 6px 14px -8px rgba(180,83,9,.26),inset 0 1px 0 #fff;
+}
+/* 空状态里的「全部单元，直接开始」是次按钮（ghost）：必须保持深蓝字 + 浅玻璃底，
+   不能跟着主按钮变成白字，否则在浅色玻璃上几乎看不见 */
+html[data-render="super"] .empty-state .mini-btn.ghost{
+  background:linear-gradient(150deg,rgba(255,255,255,.88),rgba(219,234,254,.66));
+  color:#1D4ED8;border:1px solid rgba(255,255,255,.94);
+  box-shadow:0 6px 14px -8px rgba(30,64,175,.3),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(96,165,250,.36);
+}
+html[data-render="super"] .empty-state .mini-btn.ghost:hover{
+  background:linear-gradient(150deg,rgba(255,255,255,.97),rgba(219,234,254,.84));
+  color:#1D4ED8;box-shadow:0 8px 18px -8px rgba(37,99,235,.4),inset 0 1px 0 #fff;
+}
+html[data-render="super"] .next-big{
+  background:
+    radial-gradient(120% 140% at 20% 0%, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 46%),
+    linear-gradient(135deg,#38BDF8 0%,#2563EB 52%,#4F46E5 100%);
+  box-shadow:0 6px 0 #1E40AF,0 16px 30px -10px rgba(37,99,235,.55),inset 0 1px 0 rgba(255,255,255,.55);
+}
+html[data-render="super"] .next-big:hover{
+  box-shadow:0 8px 0 #1E40AF,0 20px 34px -10px rgba(37,99,235,.6),inset 0 1px 0 rgba(255,255,255,.6);
+}
+html[data-render="super"] .next-big:active{box-shadow:0 3px 0 #1E40AF;}
+
+/* ============================================================
+   数学思维闯关
+   ============================================================ */
+/* 顶栏：冰蓝磨砂条 */
+html[data-render="super"] .top-bar{
+  background:linear-gradient(135deg,rgba(247,251,255,.88) 0%,rgba(232,243,255,.78) 55%,rgba(240,236,255,.8) 100%);
+  border-bottom:1px solid rgba(255,255,255,.9);
+  box-shadow:0 10px 26px -16px rgba(30,64,175,.4),inset 0 1px 0 rgba(255,255,255,.85);
+}
+html[data-render="super"] .tb-name{
+  background:linear-gradient(115deg,#0B2A6B 0%,#2563EB 42%,#6D5BF6 70%,#E056A0 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+html[data-render="super"] .tb-sub{color:#4E6290;}
+html[data-render="super"] .top-bar .tab-nav,
+html[data-render="super"] .tab-nav{
+  background:rgba(255,255,255,.46);
+  border:1px solid rgba(255,255,255,.88);
+  box-shadow:inset 0 2px 6px rgba(30,64,175,.12),0 1px 0 rgba(255,255,255,.72);
+}
+html[data-render="super"] .tab-btn{color:#33518A;}
+html[data-render="super"] .tab-btn:hover{background:rgba(255,255,255,.6);color:#1D4ED8;}
+html[data-render="super"] .tab-btn.active{
+  background:
+    radial-gradient(120% 120% at 22% 12%, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 46%),
+    linear-gradient(135deg,#4C9BFF 0%,#2563EB 55%,#4F46E5 100%);
+  color:#fff;
+  box-shadow:0 4px 10px -4px rgba(37,99,235,.55),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 4px rgba(29,78,216,.4);
+}
+html[data-render="super"] .unit-btn{
+  background:linear-gradient(150deg,rgba(255,255,255,.84),rgba(219,234,254,.6));
+  border:1px solid rgba(255,255,255,.92);color:#1D4ED8;
+  box-shadow:0 6px 14px -8px rgba(30,64,175,.3),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(96,165,250,.35);
+}
+html[data-render="super"] .unit-btn:hover{background:linear-gradient(150deg,rgba(255,255,255,.96),rgba(219,234,254,.8));}
+html[data-render="super"] .unit-btn.open{
+  background:
+    radial-gradient(120% 120% at 22% 12%, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 46%),
+    linear-gradient(135deg,#4C9BFF 0%,#2563EB 55%,#4F46E5 100%);
+  color:#fff;border-color:rgba(255,255,255,.5);
+  box-shadow:0 4px 10px -4px rgba(37,99,235,.55),inset 0 1px 0 rgba(255,255,255,.55);
+}
+html[data-render="super"] .fn-btn{
+  background:
+    radial-gradient(120% 120% at 22% 12%, rgba(255,255,255,.42) 0%, rgba(255,255,255,0) 46%),
+    linear-gradient(135deg,#4C9BFF 0%,#2563EB 55%,#4F46E5 100%);
+  box-shadow:0 4px 10px -4px rgba(37,99,235,.5),inset 0 1px 0 rgba(255,255,255,.5),inset 0 -2px 4px rgba(29,78,216,.35);
+}
+html[data-render="super"] .fn-panel{
+  background:linear-gradient(165deg,rgba(250,252,255,.97) 0%,rgba(232,242,255,.96) 100%);
+  border:1px solid rgba(255,255,255,.95);
+  box-shadow:0 18px 44px -14px rgba(30,64,175,.42),inset 0 1px 0 #fff;
+}
+html[data-render="super"] .fn-grid > button{
+  background:linear-gradient(150deg,rgba(255,255,255,.82),rgba(219,234,254,.6));
+  color:#1D4ED8;border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 4px 10px -6px rgba(30,64,175,.3),inset 0 1px 0 #fff;
+}
+html[data-render="super"] .fn-grid > button::after{color:#3E5580;}
+html[data-render="super"] .fn-head{color:#0B1736;}
+
+/* 计分条 */
+html[data-render="super"] .score-bar{
+  background:linear-gradient(135deg,rgba(255,255,255,.82),rgba(232,243,255,.6) 55%,rgba(224,235,255,.58));
+  border:1px solid rgba(255,255,255,.92);
+  -webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);
+  box-shadow:0 12px 28px -14px rgba(30,64,175,.34),0 4px 10px rgba(30,64,175,.1),inset 0 1.5px 0 #fff,inset 0 -1.5px 0 rgba(110,165,255,.32);
+}
+html[data-render="super"] .score-item{
+  background:linear-gradient(140deg,rgba(255,255,255,.86),rgba(219,234,254,.64));
+  box-shadow:inset 0 1px 0 #fff,0 2px 6px -2px rgba(30,64,175,.18);
+}
+html[data-render="super"] .score-label{color:#43597F;}
+html[data-render="super"] .score-toggle{color:#1D4ED8;}
+html[data-render="super"] .score-toggle:hover{background:rgba(219,234,254,.7);color:#1D4ED8;}
+
+/* 题目卡标签保持暖金点缀（和站台考试专区琥珀玻璃呼应），但底下的题卡已是玻璃 */
+html[data-render="super"] .meta .tag{
+  box-shadow:0 2px 0 #D9901F,inset 0 1px 0 rgba(255,255,255,.55);
+}
+
+/* 步骤卡 / 已答条 / 选项 */
+html[data-render="super"] .step{
+  background:linear-gradient(140deg,rgba(255,255,255,.74) 0%,rgba(255,255,255,.48) 52%,rgba(224,240,255,.46) 100%);
+  border:1px solid rgba(255,255,255,.86);
+  -webkit-backdrop-filter:blur(12px) saturate(1.5);backdrop-filter:blur(12px) saturate(1.5);
+  box-shadow:0 12px 28px -18px rgba(30,64,175,.32),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(110,165,255,.28);
+}
+html[data-render="super"] .step.active{
+  background:linear-gradient(140deg,rgba(255,255,255,.88) 0%,rgba(232,245,255,.66) 52%,rgba(219,234,254,.6) 100%);
+  box-shadow:0 0 0 3px rgba(96,165,250,.8),0 16px 32px -14px rgba(37,99,235,.45),inset 0 1px 0 #fff;
+}
+html[data-render="super"] .step-num{background:linear-gradient(145deg,#E8F3FF,#D7E7FF);color:#1D4ED8;box-shadow:inset 0 1px 0 #fff;}
+html[data-render="super"] .step.active .step-num,
+html[data-render="super"] .done-panel .step-num{
+  background:linear-gradient(140deg,#5EB7FF,#3B82F6 45%,#6366F1);color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 3px 6px rgba(37,99,235,.3);
+}
+html[data-render="super"] .step-q{color:#122A5C;}
+html[data-render="super"] .done-strip{
+  background:linear-gradient(135deg,rgba(232,252,242,.86),rgba(240,249,255,.7));
+  border:1px solid rgba(255,255,255,.9);
+  box-shadow:inset 0 1px 0 #fff;
+}
+html[data-render="super"] .done-chip{background:rgba(255,255,255,.78);border-color:rgba(134,239,172,.9);}
+html[data-render="super"] .done-chip.on{background:linear-gradient(135deg,#4EE08B,#2ED573);border-color:#1FA85A;color:#fff;}
+html[data-render="super"] .done-panel{background:rgba(255,255,255,.7);border-color:rgba(255,255,255,.9);box-shadow:inset 0 1px 0 #fff,0 6px 14px -10px rgba(30,64,175,.26);}
+html[data-render="super"] .step-locked-line{color:#4E6290;}
+
+html[data-render="super"] .opt{
+  background:linear-gradient(140deg,rgba(255,255,255,.76) 0%,rgba(235,245,255,.54) 100%);
+  border:1.5px solid rgba(255,255,255,.9);
+  color:#122A5C;
+  box-shadow:0 6px 14px -8px rgba(30,64,175,.26),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1.5px 0 rgba(110,165,255,.26);
+}
+html[data-render="super"] .opt:hover:not(:disabled){
+  background:linear-gradient(140deg,rgba(255,255,255,.93) 0%,rgba(219,234,254,.74) 100%);
+  border-color:#fff;
+  box-shadow:0 10px 20px -10px rgba(37,99,235,.42),0 4px 0 rgba(147,197,253,.45),inset 0 1px 0 #fff;
+}
+html[data-render="super"] .opt:active:not(:disabled){box-shadow:0 2px 0 rgba(147,197,253,.55),inset 0 1px 0 #fff;}
+html[data-render="super"] .opt-key{
+  background:linear-gradient(145deg,#E8F3FF,#D7E7FF);
+  border:1.5px solid rgba(147,197,253,.85);color:#1D4ED8;
+  box-shadow:inset 0 1px 0 #fff;
+}
+html[data-render="super"] .opt:hover:not(:disabled) .opt-key{border-color:#60A5FA;color:#1D4ED8;}
+/* 答题对错反馈色保留：暖琥珀=选错，绿=答对 */
+html[data-render="super"] .opt.wrong{
+  background:#FFF6EC;border-color:#FFD9AB;box-shadow:0 3px 0 #FFD9AB;color:#b06a10;
+}
+html[data-render="super"] .opt.wrong .opt-key{background:#FFD9AB;border-color:#FFD9AB;color:#fff;}
+html[data-render="super"] .opt.mopt{border-color:rgba(147,197,253,.8);}
+html[data-render="super"] .opt.mopt .opt-key.chk{color:#1D4ED8;}
+html[data-render="super"] .opt.mopt.on{
+  background:linear-gradient(135deg,rgba(219,234,254,.92),rgba(239,246,255,.86));
+  border-color:#3B82F6;box-shadow:0 3px 0 rgba(59,130,246,.35),inset 0 1px 0 #fff;
+}
+html[data-render="super"] .opt.mopt.on .opt-key.chk{background:linear-gradient(135deg,#60A5FA,#2563EB);border-color:#2563EB;color:#fff;}
+html[data-render="super"] .opt.mopt.on .opt-text{color:#1D4ED8;}
+html[data-render="super"] .concept-slot{background:#EAF3FF;border-color:#60A5FA;color:#1D4ED8;}
+html[data-render="super"] .concept-slot.fill{background:#DBEAFE;border-color:#2563EB;}
+html[data-render="super"] .chk-btn{
+  background:radial-gradient(120% 120% at 22% 12%, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 46%),linear-gradient(135deg,#4C9BFF 0%,#2563EB 55%,#4F46E5 100%);
+  box-shadow:0 4px 10px -4px rgba(37,99,235,.5),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 4px rgba(29,78,216,.35);
+}
+html[data-render="super"] .hint-btn{background:rgba(255,255,255,.62);border-color:rgba(147,197,253,.8);color:#1D4ED8;}
+html[data-render="super"] .hint-btn:hover{background:rgba(232,243,255,.86);border-color:#60A5FA;}
+html[data-render="super"] .hint-btn.on{background:#DBEAFE;border-color:#3B82F6;color:#1D4ED8;}
+html[data-render="super"] .hint-panel{background:rgba(239,246,255,.88);border-color:rgba(147,197,253,.7);color:#1E3A8A;}
+html[data-render="super"] .hint-panel b{color:#1D4ED8;}
+
+/* 答题区 */
+html[data-render="super"] .answer{
+  background:linear-gradient(135deg,rgba(255,255,255,.8) 0%,rgba(255,255,255,.54) 45%,rgba(224,240,255,.5) 100%);
+  border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 16px 34px -16px rgba(30,64,175,.34),inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -1.5px 0 rgba(110,165,255,.32);
+}
+html[data-render="super"] .answer.locked{
+  background:linear-gradient(135deg,rgba(244,249,255,.82),rgba(232,243,255,.62));
+  border:1px solid rgba(255,255,255,.9);
+}
+html[data-render="super"] .lock-msg{color:#4E6290;}
+html[data-render="super"] .answer-hint{color:#1D4ED8;}
+html[data-render="super"] .answer-label{color:#122A5C;}
+html[data-render="super"] #ansInput{
+  background:rgba(255,255,255,.78);border:1.5px solid rgba(147,197,253,.8);color:#0B1736;
+  box-shadow:inset 0 2px 6px rgba(30,64,175,.1);
+}
+html[data-render="super"] #ansInput:focus{background:#fff;border-color:#3B82F6;box-shadow:0 0 0 5px rgba(96,165,250,.22);}
+html[data-render="super"] .unit{color:#4E6290;}
+html[data-render="super"] .timer-bar{
+  background:linear-gradient(135deg,rgba(255,255,255,.82),rgba(232,243,255,.6));
+  border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 10px 24px -16px rgba(30,64,175,.3),inset 0 1px 0 #fff;
+}
+html[data-render="super"] .timer-track{background:rgba(191,219,254,.6);}
+html[data-render="super"] .timer-text{color:#1D4ED8;}
+html[data-render="super"] .next-hint{color:#4E6290;}
+
+/* 底部导航：玻璃圆钮 + 玻璃计数条 */
+html[data-render="super"] .nav-btn{
+  background:linear-gradient(150deg,rgba(255,255,255,.88),rgba(219,234,254,.64));
+  color:#1D4ED8;border:1px solid rgba(255,255,255,.92);
+  box-shadow:0 8px 18px -10px rgba(30,64,175,.34),inset 0 1.5px 0 #fff,inset 0 -1.5px 0 rgba(96,165,250,.35);
+}
+html[data-render="super"] .nav-btn:hover:not(:disabled){
+  box-shadow:0 12px 22px -10px rgba(37,99,235,.42),inset 0 1.5px 0 #fff;
+}
+html[data-render="super"] .nav-info{
+  background:linear-gradient(140deg,rgba(255,255,255,.8),rgba(226,240,255,.58));
+  color:#122A5C;border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 8px 18px -12px rgba(30,64,175,.32),inset 0 1px 0 #fff;
+}
+
+/* 灯泡（已知条件）悬浮钮 + 底部滑出的条件面板 */
+html[data-render="super"] .facts{
+  background:linear-gradient(155deg,rgba(248,251,255,.97) 0%,rgba(232,243,255,.96) 55%,rgba(240,236,255,.96) 100%);
+  border:1px solid rgba(255,255,255,.96);border-bottom:none;
+  -webkit-backdrop-filter:blur(22px) saturate(1.5);backdrop-filter:blur(22px) saturate(1.5);
+  box-shadow:0 -16px 46px -10px rgba(30,64,175,.4),inset 0 1px 0 #fff;
+}
+html[data-render="super"] .facts-mask{background:rgba(12,24,58,.44);}
+html[data-render="super"] .facts-head{color:#0B1736;}
+html[data-render="super"] .facts-close{background:rgba(255,255,255,.72);color:#1D4ED8;box-shadow:inset 0 0 0 1px rgba(147,197,253,.6);}
+html[data-render="super"] .facts-sub{color:#4E6290;}
+html[data-render="super"] .fact{
+  background:linear-gradient(140deg,rgba(255,255,255,.92),rgba(232,243,255,.78));
+  color:#122A5C;border:1.5px solid rgba(255,255,255,.95);
+  box-shadow:0 6px 14px -10px rgba(30,64,175,.26),inset 0 1px 0 #fff;
+}
+html[data-render="super"] .fact.locked{background:rgba(241,245,255,.6);border:1.5px dashed rgba(147,197,253,.7);color:#5A74A6;box-shadow:none;}
+html[data-render="super"] .fact-no{background:linear-gradient(140deg,#5EB7FF,#3B82F6 45%,#6366F1);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 4px rgba(37,99,235,.25);}
+html[data-render="super"] .fact.locked .fact-no{background:rgba(148,178,225,.36);color:#33518A;box-shadow:none;}
+html[data-render="super"] .facts-fab{
+  background:
+    radial-gradient(120% 120% at 24% 16%, rgba(255,255,255,.95) 0%, rgba(255,255,255,0) 42%),
+    linear-gradient(140deg,#6EC6FF 0%,#7C8CFF 48%,#E879F9 100%);
+  border:1.5px solid rgba(255,255,255,.9);color:#fff;
+  box-shadow:0 10px 24px rgba(37,99,235,.4),inset 0 1.5px 0 rgba(255,255,255,.95),inset 0 -3px 8px rgba(37,99,235,.35);
+}
+html[data-render="super"] .facts-fab.open{border-color:rgba(255,255,255,.95);box-shadow:0 12px 28px rgba(37,99,235,.48),inset 0 1.5px 0 #fff;}
+html[data-render="super"] .facts-empty{color:#4E6290;}
+
+/* 单元选择 / 形态选择 / 错题本 / 历史记录 */
+html[data-render="super"] .unit-chip{
+  background:linear-gradient(140deg,rgba(255,255,255,.78),rgba(226,240,255,.54));
+  border:1.5px solid rgba(255,255,255,.9);color:#24407A;
+  box-shadow:0 5px 12px -8px rgba(30,64,175,.26),inset 0 1px 0 #fff;
+}
+html[data-render="super"] .unit-chip:hover{background:linear-gradient(140deg,rgba(255,255,255,.94),rgba(219,234,254,.74));color:#1D4ED8;}
+html[data-render="super"] .unit-chip.on{
+  background:linear-gradient(135deg,#4C9BFF 0%,#2563EB 55%,#4F46E5 100%);color:#fff;border-color:rgba(255,255,255,.55);
+  box-shadow:0 4px 10px -4px rgba(37,99,235,.55),inset 0 1px 0 rgba(255,255,255,.55);
+}
+html[data-render="super"] .unit-summary{background:rgba(255,255,255,.56);color:#24407A;border:1px solid rgba(255,255,255,.85);}
+html[data-render="super"] .unit-summary b{color:#1D4ED8;}
+html[data-render="super"] .form-chip{background:linear-gradient(140deg,rgba(255,255,255,.76),rgba(232,243,255,.54));border-color:rgba(255,255,255,.9);}
+html[data-render="super"] .form-chip b{color:#24407A;}
+html[data-render="super"] .form-chip span{color:#5A74A6;}
+html[data-render="super"] .form-chip:hover{background:linear-gradient(140deg,rgba(255,255,255,.92),rgba(219,234,254,.7));border-color:rgba(147,197,253,.9);}
+html[data-render="super"] .form-chip.on{background:linear-gradient(135deg,rgba(219,234,254,.92),rgba(239,246,255,.86));border-color:#60A5FA;}
+html[data-render="super"] .form-chip.on b{color:#1D4ED8;}
+html[data-render="super"] .form-chip.on span{color:#3E5580;}
+html[data-render="super"] .hist-card{background:linear-gradient(140deg,rgba(255,255,255,.74),rgba(232,243,255,.56));border:1px solid rgba(255,255,255,.9);}
+html[data-render="super"] .hist-title{color:#24407A;}
+html[data-render="super"] .hist-sum,html[data-render="super"] .hist-caret,html[data-render="super"] .hist-times,html[data-render="super"] .hist-more{color:#4E6290;}
+html[data-render="super"] .hist-row{border-top-color:rgba(147,197,253,.45);}
+html[data-render="super"] .hist-kp{background:rgba(219,234,254,.9);color:#1D4ED8;}
+html[data-render="super"] .hist-q{color:#2E446E;}
+html[data-render="super"] .hist-q b{color:#1D4ED8;}
+html[data-render="super"] .record-card{
+  background:linear-gradient(140deg,rgba(255,255,255,.82),rgba(255,255,255,.56) 45%,rgba(224,240,255,.5) 100%);
+  border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 14px 30px -16px rgba(30,64,175,.32),inset 0 1px 0 #fff;
+}
+html[data-render="super"] .record-time{color:#4E6290;}
+html[data-render="super"] .record-q{color:#122A5C;}
+html[data-render="super"] .record-actions button{background:linear-gradient(150deg,rgba(255,255,255,.84),rgba(219,234,254,.62));color:#1D4ED8;}
+html[data-render="super"] .record-actions button:hover{background:linear-gradient(150deg,rgba(255,255,255,.96),rgba(219,234,254,.82));color:#1D4ED8;}
+html[data-render="super"] .record-actions button.redo{background:linear-gradient(135deg,#4C9BFF,#2563EB 55%,#4F46E5);color:#fff;}
+html[data-render="super"] .empty-state{color:#4E6290;}
+html[data-render="super"] .page-head h2{color:#0B1736;}
+html[data-render="super"] .page-head .mini-btn.ghost{background:rgba(255,255,255,.74);color:#1D4ED8;}
+
+/* ============================================================
+   竖式练习台
+   ============================================================ */
+html[data-render="super"] .v-hero h1{
+  background:linear-gradient(115deg,#0B2A6B 0%,#2563EB 42%,#6D5BF6 70%,#E056A0 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+html[data-render="super"] .v-hero p{color:#4E6290;}
+html[data-render="super"] .v-hero-ico{filter:drop-shadow(0 3px 6px rgba(37,99,235,.3));}
+
+/* 运算 / 档位选择轨道 */
+html[data-render="super"] .v-levels{
+  background:linear-gradient(135deg,rgba(255,255,255,.82) 0%,rgba(232,243,255,.6) 55%,rgba(224,235,255,.58) 100%);
+  border:1px solid rgba(255,255,255,.92);
+  -webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);
+  box-shadow:0 12px 28px -16px rgba(30,64,175,.34),inset 0 1.5px 0 #fff,inset 0 -1.5px 0 rgba(110,165,255,.32);
+}
+html[data-render="super"] .v-ops,
+html[data-render="super"] .v-lvs{
+  background:rgba(255,255,255,.46);
+  border:1px solid rgba(255,255,255,.88);
+  box-shadow:inset 0 2px 6px rgba(30,64,175,.12),0 1px 0 rgba(255,255,255,.72);
+}
+html[data-render="super"] .v-op{color:#33518A;}
+html[data-render="super"] .v-op:hover{background:rgba(255,255,255,.62);color:#1D4ED8;}
+html[data-render="super"] .v-op.on{
+  background:radial-gradient(120% 120% at 22% 12%, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 46%),linear-gradient(135deg,#4C9BFF 0%,#2563EB 55%,#4F46E5 100%);
+  color:#fff;box-shadow:0 4px 10px -4px rgba(37,99,235,.55),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 4px rgba(29,78,216,.4);
+}
+html[data-render="super"] .v-lv{color:#33518A;}
+html[data-render="super"] .v-lv.on{
+  background:radial-gradient(120% 120% at 22% 12%, rgba(255,255,255,.5) 0%, rgba(255,255,255,0) 46%),linear-gradient(135deg,#4C9BFF 0%,#2563EB 55%,#4F46E5 100%);
+  color:#fff;box-shadow:0 4px 10px -4px rgba(37,99,235,.55),inset 0 1px 0 rgba(255,255,255,.55),inset 0 -2px 4px rgba(29,78,216,.4);
+}
+html[data-render="super"] .v-stat{
+  background:linear-gradient(135deg,rgba(255,255,255,.8),rgba(232,243,255,.58));
+  border:1px solid rgba(255,255,255,.9);color:#24407A;
+  box-shadow:0 8px 20px -14px rgba(30,64,175,.32),inset 0 1px 0 #fff;
+}
+html[data-render="super"] .v-stat b{color:#1D4ED8;}
+
+/* 竖式舞台：透亮冰玻璃，网格线与数字仍清晰 */
+html[data-render="super"] .v-stage{
+  background:linear-gradient(135deg,rgba(255,255,255,.86) 0%,rgba(255,255,255,.6) 46%,rgba(220,237,255,.56) 100%);
+  border:1px solid rgba(255,255,255,.92);
+  -webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);
+  box-shadow:0 18px 38px -14px rgba(30,64,175,.34),0 6px 16px rgba(30,64,175,.12),inset 0 1.5px 0 #fff,inset 0 -1.5px 0 rgba(110,165,255,.34);
+}
+html[data-render="super"] .vs{
+  background-image:repeating-linear-gradient(to bottom,
+    transparent 0,transparent calc(var(--vr) - 1px),
+    rgba(37,99,235,.1) calc(var(--vr) - 1px),rgba(37,99,235,.1) var(--vr));
+}
+html[data-render="super"] .vs-cell{color:#122A5C;}
+html[data-render="super"] .vs-cell.is-divisor{color:#0B1736;}
+html[data-render="super"] .vs-cell.is-dividend{border-top-color:#2563EB;color:#0B1736;}
+html[data-render="super"] .vs-cell.is-bracket{border-right-color:#2563EB;}
+html[data-render="super"] .vs-cell.is-bracket-top{border-right-color:#2563EB;border-top-color:#2563EB;}
+html[data-render="super"] .vs-cell.is-prod{border-bottom-color:#93C5FD;}
+html[data-render="super"] .vs-cell.is-quo{color:#C2410C;}
+html[data-render="super"] .vs-cell.is-rem{color:#15803D;}
+html[data-render="super"] .vs-cell.blank.qm.lit{
+  background:#DBEAFE;border-radius:8px;
+  box-shadow:0 0 0 2px rgba(96,165,250,.45),0 0 14px rgba(56,189,248,.45);
+  animation:vsBlinkSuper 1.6s ease-in-out infinite;
+}
+html[data-render="super"] .vs-cell.blank.qm.lit::after{color:#1D4ED8;}
+@keyframes vsBlinkSuper{0%,100%{background:#DBEAFE;}50%{background:#BFDBFE;}}
+html[data-render="super"] .v-done .vs-cell.blank.qm.lit{animation:none;box-shadow:none;}
+
+/* 讲解区 */
+html[data-render="super"] .v-coach{
+  background:linear-gradient(135deg,rgba(255,255,255,.8) 0%,rgba(255,255,255,.54) 45%,rgba(224,240,255,.5) 100%);
+  border:1px solid rgba(255,255,255,.9);
+  -webkit-backdrop-filter:blur(16px) saturate(1.6);backdrop-filter:blur(16px) saturate(1.6);
+  box-shadow:0 16px 34px -16px rgba(30,64,175,.34),0 6px 14px rgba(30,64,175,.1),inset 0 1.5px 0 rgba(255,255,255,.96),inset 0 -1.5px 0 rgba(110,165,255,.32);
+}
+html[data-render="super"] .v-track{background:rgba(191,219,254,.6);}
+html[data-render="super"] .v-track-fill{background:linear-gradient(90deg,#60A5FA,#2563EB);}
+html[data-render="super"] .v-step-tag{color:#1D4ED8;background:rgba(219,234,254,.9);box-shadow:inset 0 1px 0 #fff;}
+html[data-render="super"] .v-ask{color:#122A5C;}
+html[data-render="super"] .v-ask b{color:#1D4ED8;}
+html[data-render="super"] .v-opt{
+  background:linear-gradient(140deg,rgba(255,255,255,.78) 0%,rgba(235,245,255,.56) 100%);
+  border:1.5px solid rgba(255,255,255,.9);
+  box-shadow:0 6px 14px -8px rgba(30,64,175,.26),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1.5px 0 rgba(110,165,255,.26);
+  color:#122A5C;
+}
+html[data-render="super"] .v-opt:hover:not(:disabled){
+  background:linear-gradient(140deg,rgba(255,255,255,.93) 0%,rgba(219,234,254,.74) 100%);
+  border-color:#fff;
+  box-shadow:0 10px 20px -10px rgba(37,99,235,.42),0 4px 0 rgba(147,197,253,.45),inset 0 1px 0 #fff;
+}
+html[data-render="super"] .v-opt:active:not(:disabled){box-shadow:0 2px 0 rgba(147,197,253,.55),inset 0 1px 0 #fff;}
+/* 对错反馈色保留 */
+html[data-render="super"] .v-opt.wrong{background:#FFF6EC;border-color:#FFD9AB;box-shadow:0 3px 0 #FFD9AB;color:#b06a10;}
+html[data-render="super"] .v-opt.ok{background:linear-gradient(135deg,#E4FBEE,#F2FFF7);border-color:#7DE7A8;box-shadow:0 3px 0 #7DE7A8;color:#17914F;}
+html[data-render="super"] .v-fb.ok{background:#E4FBEE;color:#17914F;}
+html[data-render="super"] .v-fb.no{background:#FFF3E0;color:#B26A00;}
+html[data-render="super"] .v-done{
+  background:linear-gradient(135deg,rgba(240,252,245,.88),rgba(240,250,255,.72));
+  border:1px solid rgba(255,255,255,.92);box-shadow:0 10px 24px -16px rgba(30,64,175,.3),inset 0 1px 0 #fff;
+}
+html[data-render="super"] .v-done-check{background:rgba(255,255,255,.82);color:#256B4D;}
+html[data-render="super"] .v-foot{color:#4E6290;}
+
+/* 错题本 / 历史记录二级页 */
+html[data-render="super"] .v-panel{
+  background:linear-gradient(165deg,rgba(246,251,255,.97) 0%,rgba(232,243,255,.96) 55%,rgba(244,238,255,.96) 100%);
+  -webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);
+  color:#0B1736;
+}
+html[data-render="super"] .v-panel-head{color:#0B1736;}
+html[data-render="super"] .vp-item{
+  background:linear-gradient(140deg,rgba(255,255,255,.86),rgba(232,243,255,.7));
+  border:1px solid rgba(255,255,255,.92);
+  box-shadow:0 8px 18px -14px rgba(30,64,175,.3),inset 0 1px 0 #fff;
+}
+html[data-render="super"] .vp-meta{color:#4E6290;}
+
+/* PK / 对战相关表面（轻量统一成冰玻璃，不动对局布局） */
+html[data-render="super"] .vp-row,
+html[data-render="super"] .vpp{
+  background:linear-gradient(140deg,rgba(255,255,255,.82),rgba(232,243,255,.62));
+  border-color:rgba(255,255,255,.9);
+  box-shadow:0 14px 30px -16px rgba(30,64,175,.34),inset 0 1px 0 #fff;
+}
+html[data-render="super"] .vp-title{color:#0B1736;}
+html[data-render="super"] .vp-rule{color:#4E6290;}
+html[data-render="super"] .vpp-q{color:#122A5C;}
+html[data-render="super"] .vpp-q b{color:#1D4ED8;}
+html[data-render="super"] .vpp-opt{
+  background:linear-gradient(140deg,rgba(255,255,255,.8),rgba(235,245,255,.58));
+  border:1.5px solid rgba(255,255,255,.9);color:#122A5C;
+  box-shadow:0 4px 10px -8px rgba(30,64,175,.26),inset 0 1px 0 #fff;
+}
+html[data-render="super"] .vpp-opt.wrong{background:#FFF6EC;border-color:#FFD9AB;color:#b06a10;}
+</style>
 </head>
 <body>
 <script>
@@ -1746,10 +2260,11 @@ html[data-perf="low"] body{background-attachment:scroll;}
   }
 
   /* 首次默认和站台保持一致：渲染流畅、动画默认 */
-  var rPref = pref('render', ['high', 'auto', 'smooth'], 'smooth');
+  var rPref = pref('render', ['super', 'high', 'auto', 'smooth'], 'smooth');
   var mPref = pref('motion', ['full', 'auto', 'off'], 'auto');
 
-  var perf = rPref === 'high' ? 'high' : (rPref === 'smooth' ? 'low' : PERF_BY[pressure]);
+  /* 超级档是静态液态玻璃：perf 仍按 high，CSS 用 html[data-render="super"] 接管皮肤 */
+  var perf = (rPref === 'super' || rPref === 'high') ? 'high' : (rPref === 'smooth' ? 'low' : PERF_BY[pressure]);
   var motion = mPref === 'full' ? 'on'
              : (mPref === 'off' ? 'off' : (reduced || pressure >= 2 ? 'off' : 'on'));
 
@@ -1762,6 +2277,30 @@ html[data-perf="low"] body{background-attachment:scroll;}
   document.body.dataset.motion = motion;
   window.__perf = perf;
   window.__motion = motion;
+  window.__renderPref = rPref;
+
+  /* 站台把渲染 / 动画 / 倾斜偏好实时推进来（同一份偏好，改了立刻生效、不用刷新）。
+     超级档：data-render=super 走静态液态玻璃皮肤，data-perf 仍按 high（入场动效 / 倾斜光斑
+     和高级档同一套规则）；body 上的 data-perf 也一起更新，页面里按 body.dataset.perf
+     判断的逻辑（如吊猪 60 帧 / 25 帧）不会停在旧档。 */
+  window.__applyStationSettings = function (s) {
+    s = s || {};
+    var rr = ['super', 'high', 'auto', 'smooth'].indexOf(s.render) >= 0 ? s.render : rPref;
+    var pp;
+    if (rr === 'super' || rr === 'high') pp = 'high';
+    else if (rr === 'smooth') pp = 'low';
+    else pp = (s.perf === 'high' || s.perf === 'mid' || s.perf === 'low') ? s.perf : perf;
+    var mm = (s.motion === 'on' || s.motion === 'off') ? s.motion : motion;
+    var tt = (s.tilt === 'on' || s.tilt === 'off') ? s.tilt : tPref;
+    root.dataset.render = rr;
+    root.dataset.perf = pp;
+    root.dataset.motion = mm;
+    root.dataset.tilt = tt;
+    if (document.body) { document.body.dataset.perf = pp; document.body.dataset.motion = mm; }
+    window.__perf = pp;
+    window.__motion = mm;
+    window.__renderPref = rr;
+  };
 })();
 
 
