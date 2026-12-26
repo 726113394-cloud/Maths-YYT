@@ -10940,7 +10940,7 @@ function syncPaperBar() {
   pb.classList.toggle('on', !!paperMode);
   const pt = $('paperBarTxt');
   if (pt && paperMode) {
-    pt.textContent = `正在做整卷：${paperMode.name} · 共 ${paperMode.total} 题，做完自动交卷`;
+    pt.textContent = `${paperMode.hw ? '📋 正在做老师布置的作业' : (paperMode.exam ? '📝 正在考试' : '正在做整卷')}：${paperMode.name} · 共 ${paperMode.total} 题，做完自动交卷`;
   }
 }
 
@@ -13605,35 +13605,64 @@ function pigSet(which) {
    而且每次的数值都不一样，可以反复练。
    ========================================================= */
 const PAPER_SPECS = [
-  { name: '期末综合评价', sub: '全册配比 · 20 题（含选择题、判断题）', total: 20,
+  /* ===== 单元综合卷（参照《小学学霸冲A卷》四上：度量衡的故事 + 第一~第六单元）===== */
+  { group: '单元综合卷', name: '“度量衡的故事”综合素养评价', sub: '度量衡单位 · 进率 · 换算', time: 60, full: 100, total: 8,
+    specs: [{ unit: '度量衡', n: 6 }, { unit: '度量衡', n: 1, form: 'choice' }, { unit: '度量衡', n: 1, form: 'judge' }] },
+  { group: '单元综合卷', name: '第一单元综合素养评价', sub: '除数是两位数的除法 · 试商与调商', time: 60, full: 100, total: 12,
+    specs: [{ unit: '除法', n: 10 }, { unit: '除法', n: 1, form: 'choice' }, { unit: '除法', n: 1, form: 'judge' }] },
+  { group: '单元综合卷', name: '第二单元综合素养评价', sub: '多边形的认识 · 三角形与四边形', time: 60, full: 100, total: 12,
+    specs: [{ unit: '图形', n: 10 }, { unit: '图形', n: 1, form: 'choice' }, { unit: '图形', n: 1, form: 'judge' }] },
+  { group: '单元综合卷', name: '第三单元综合素养评价', sub: '认识更大的数 · 读写与改写', time: 60, full: 100, total: 10,
+    specs: [{ unit: '大数', n: 8 }, { unit: '大数', n: 1, form: 'choice' }, { unit: '大数', n: 1, form: 'judge' }] },
+  { group: '单元综合卷', name: '第四单元综合素养评价', sub: '周长 · 长方形与正方形的周长', time: 60, full: 100, total: 10,
+    specs: [{ unit: '周长', n: 8 }, { unit: '周长', n: 1, form: 'choice' }, { unit: '周长', n: 1, form: 'judge' }] },
+  { group: '单元综合卷', name: '第五单元综合素养评价', sub: '平均数 · 求平均数与用平均数比较', time: 60, full: 100, total: 10,
+    specs: [{ unit: '平均数', n: 8 }, { unit: '平均数', n: 1, form: 'choice' }, { unit: '平均数', n: 1, form: 'judge' }] },
+  { group: '单元综合卷', name: '第六单元综合素养评价', sub: '探索乐园 · 植树问题与规律探索', time: 60, full: 100, total: 10,
+    specs: [{ unit: '探索', n: 8 }, { unit: '探索', n: 1, form: 'choice' }, { unit: '探索', n: 1, form: 'judge' }] },
+
+  /* ===== 期中阶段卷（参照：阶段性综合素养评价 基础卷 / 提升卷）===== */
+  { group: '期中阶段卷', name: '阶段性综合素养评价（基础卷）', sub: '前三单元综合 · 打牢基础', time: 90, full: 100, total: 16,
+    specs: [{ unit: '度量衡', n: 3 }, { unit: '除法', n: 5 }, { unit: '图形', n: 3 }, { unit: '大数', n: 3 },
+            { unit: '除法', n: 1, form: 'choice' }, { unit: '图形', n: 1, form: 'judge' }] },
+  { group: '期中阶段卷', name: '阶段性综合素养评价（提升卷）', sub: '前三单元综合 · 能力提升', time: 90, full: 100, total: 16,
+    specs: [{ unit: '度量衡', n: 2 }, { unit: '除法', n: 5 }, { unit: '图形', n: 4 }, { unit: '大数', n: 2 },
+            { unit: '除法', n: 1, form: 'choice' }, { unit: '图形', n: 1, form: 'choice' }, { unit: '除法', n: 1, form: 'judge' }] },
+
+  /* ===== 专项归类复习（参照扫描卷：数与代数 / 图形与几何 / 解决问题 / 新题型专练）===== */
+  { group: '专项归类复习', name: '专项归类复习（一）· 数与代数', sub: '除法 + 更大的数', time: 60, full: 100, total: 14,
+    specs: [{ unit: '除法', n: 6 }, { unit: '大数', n: 5 },
+            { unit: '除法', n: 1, form: 'choice' }, { unit: '大数', n: 1, form: 'choice' },
+            { unit: '除法', n: 1, form: 'judge' }] },
+  { group: '专项归类复习', name: '专项归类复习（二）· 图形与几何', sub: '多边形的认识 + 周长', time: 60, full: 100, total: 12,
+    specs: [{ unit: '图形', n: 6 }, { unit: '周长', n: 4 },
+            { unit: '图形', n: 1, form: 'choice' }, { unit: '图形', n: 1, form: 'judge' }] },
+  { group: '专项归类复习', name: '专项归类复习（四）· 解决问题', sub: '周长 + 平均数 + 探索 · 应用题专练', time: 60, full: 100, total: 12,
+    specs: [{ unit: '周长', n: 4 }, { unit: '平均数', n: 3 }, { unit: '探索', n: 3 }, { unit: '除法', n: 1 }, { unit: '大数', n: 1 }] },
+  { group: '专项归类复习', name: '专项归类复习（六）· 新题型专练', sub: '选择 + 判断 · 新情境新趋势', time: 60, full: 100, total: 10,
+    specs: [{ unit: '除法', n: 2, form: 'choice' }, { unit: '图形', n: 2, form: 'choice' }, { unit: '大数', n: 1, form: 'choice' },
+            { unit: '周长', n: 1, form: 'choice' }, { unit: '除法', n: 1, form: 'judge' }, { unit: '图形', n: 1, form: 'judge' },
+            { unit: '平均数', n: 1, form: 'judge' }, { unit: '探索', n: 1, form: 'judge' }] },
+
+  /* ===== 期末综合卷（参照：模拟冲刺一/二 + 全真演练一/二）===== */
+  { group: '期末综合卷', name: '期末综合素养评价（模拟冲刺一）', sub: '全册综合 · 模拟冲刺', time: 90, full: 100, total: 20,
     specs: [{ unit: '度量衡', n: 2 }, { unit: '除法', n: 4 }, { unit: '图形', n: 3 },
             { unit: '大数', n: 2 }, { unit: '周长', n: 2 }, { unit: '平均数', n: 2 }, { unit: '探索', n: 2 },
             { unit: '除法', n: 1, form: 'choice' }, { unit: '图形', n: 1, form: 'choice' },
             { unit: '除法', n: 1, form: 'judge' }] },
-  { name: '期中自主评价', sub: '前三单元 · 16 题（含选择题、判断题）', total: 16,
-    specs: [{ unit: '度量衡', n: 3 }, { unit: '除法', n: 5 }, { unit: '图形', n: 3 }, { unit: '大数', n: 3 },
-            { unit: '除法', n: 1, form: 'choice' }, { unit: '图形', n: 1, form: 'judge' }] },
-  { name: '第一单元 · 除数是两位数的除法', sub: '单元素养达标练 · 12 题', total: 12,
-    specs: [{ unit: '除法', n: 10 }, { unit: '除法', n: 1, form: 'choice' }, { unit: '除法', n: 1, form: 'judge' }] },
-  { name: '第二单元 · 多边形的认识', sub: '单元素养达标练 · 12 题', total: 12,
-    specs: [{ unit: '图形', n: 10 }, { unit: '图形', n: 1, form: 'choice' }, { unit: '图形', n: 1, form: 'judge' }] },
-  { name: '第三单元 · 认识更大的数', sub: '单元素养达标练 · 10 题', total: 10,
-    specs: [{ unit: '大数', n: 8 }, { unit: '大数', n: 1, form: 'choice' }, { unit: '大数', n: 1, form: 'judge' }] },
-  { name: '第四单元 · 周长', sub: '单元素养达标练 · 10 题', total: 10,
-    specs: [{ unit: '周长', n: 8 }, { unit: '周长', n: 1, form: 'choice' }, { unit: '周长', n: 1, form: 'judge' }] },
-  { name: '第五单元 · 平均数', sub: '单元素养达标练 · 10 题', total: 10,
-    specs: [{ unit: '平均数', n: 8 }, { unit: '平均数', n: 1, form: 'choice' }, { unit: '平均数', n: 1, form: 'judge' }] },
-  { name: '第六单元 · 探索乐园', sub: '单元素养达标练 · 10 题', total: 10,
-    specs: [{ unit: '探索', n: 8 }, { unit: '探索', n: 1, form: 'choice' }, { unit: '探索', n: 1, form: 'judge' }] },
-  { name: '度量衡的故事', sub: '素养达标练 · 8 题', total: 8,
-    specs: [{ unit: '度量衡', n: 6 }, { unit: '度量衡', n: 1, form: 'choice' }, { unit: '度量衡', n: 1, form: 'judge' }] },
-  { name: '专题素养达标练（一）数与运算', sub: '除法 + 更大的数 · 14 题', total: 14,
-    specs: [{ unit: '除法', n: 6 }, { unit: '大数', n: 5 },
-            { unit: '除法', n: 1, form: 'choice' }, { unit: '大数', n: 1, form: 'choice' },
-            { unit: '除法', n: 1, form: 'judge' }] },
-  { name: '专题素养达标练（二）图形与几何 · 统计与概率 · 探索乐园', sub: '14 题', total: 14,
-    specs: [{ unit: '图形', n: 4 }, { unit: '周长', n: 4 }, { unit: '平均数', n: 2 }, { unit: '探索', n: 2 },
-            { unit: '图形', n: 1, form: 'choice' }, { unit: '图形', n: 1, form: 'judge' }] }
+  { group: '期末综合卷', name: '期末综合素养评价（模拟冲刺二）', sub: '全册综合 · 换一套配比再冲刺', time: 90, full: 100, total: 20,
+    specs: [{ unit: '度量衡', n: 2 }, { unit: '除法', n: 3 }, { unit: '图形', n: 3 }, { unit: '大数', n: 3 },
+            { unit: '周长', n: 2 }, { unit: '平均数', n: 2 }, { unit: '探索', n: 2 },
+            { unit: '除法', n: 1, form: 'choice' }, { unit: '大数', n: 1, form: 'choice' }, { unit: '图形', n: 1, form: 'judge' }] },
+  { group: '期末综合卷', name: '期末综合素养评价（全真演练一）', sub: '全册综合 · 全真演练', time: 90, full: 100, total: 20,
+    specs: [{ unit: '度量衡', n: 1 }, { unit: '除法', n: 4 }, { unit: '图形', n: 3 }, { unit: '大数', n: 2 },
+            { unit: '周长', n: 2 }, { unit: '平均数', n: 2 }, { unit: '探索', n: 2 },
+            { unit: '除法', n: 1, form: 'choice' }, { unit: '图形', n: 1, form: 'choice' },
+            { unit: '除法', n: 1, form: 'judge' }, { unit: '图形', n: 1, form: 'judge' }] },
+  { group: '期末综合卷', name: '期末综合素养评价（全真演练二）', sub: '全册综合 · 全真演练收关', time: 90, full: 100, total: 20,
+    specs: [{ unit: '度量衡', n: 1 }, { unit: '除法', n: 4 }, { unit: '图形', n: 3 }, { unit: '大数', n: 3 },
+            { unit: '周长', n: 2 }, { unit: '平均数', n: 2 }, { unit: '探索', n: 2 },
+            { unit: '除法', n: 1, form: 'choice' }, { unit: '大数', n: 1, form: 'choice' }, { unit: '图形', n: 1, form: 'judge' }] }
 ];
 
 let paperLastSpec = null;      /* 「再来一套」用 */
@@ -13712,7 +13741,7 @@ function showPaperResult() {
   const right = Math.max(0, total - paperWrong);
   const pct = Math.round(right / total * 100);
   const t = $('paperResultTitle');
-  if (t) t.textContent = `📄 ${paperMode.name} · 交卷啦`;
+  if (t) t.textContent = `${paperMode.hw ? '📋 作业已提交' : (paperMode.exam ? '📝 考试交卷' : '📄 交卷啦')} · ${paperMode.name}`;
   const b = $('paperResultBody');
   if (b) {
     b.innerHTML =
@@ -14807,5 +14836,565 @@ renderWrongBadge();
 })();
 </script>
 <!-- AIPK-MATH:END -->
+<!-- MATH-EXAM:BEGIN -->
+<script id="exam-hall-data">window.__MATH_EXAM_GRADE__ = '4a';</script>
+<script id="exam-hall-code">
+/* ============================================================
+   📝 数学考试专区 · 独立大入口 + 老师布置作业
+   注入到每个年级的「数学思维闯关」模板末尾（经典脚本，能访问主脚本的顶层绑定）
+   · 考试大厅：按《小学学霸冲A卷》卷别（单元卷 / 期中卷 / 专项归类复习 / 期末卷）列出 PAPER_SPECS
+   · 开始考试：复用现有整卷引擎 startPaper（paperMode.fromHall = true），交卷自动判分、错题进错题本
+   · 老师布置作业：密码 2456 → 选一套试卷 → 生成作业码 / 作业链接（#hw=CODE）+ 纸质试卷打印
+       作业码格式：MATH{年级}1.{卷序号36进制}.{种子36进制}，如 MATH4A1.3.k9x2ab
+       同一个作业码 + 同一个种子 ⇒ 全班生成完全相同的题目（临时屏蔽最近题去重，保证跨设备一致）
+   · 学生：在考试大厅「我有作业码」粘贴链接或作业码，或直接打开 #hw= 链接（站台路由自动进入）
+   ============================================================ */
+(function () {
+  'use strict';
+  var GRADE = window.__MATH_EXAM_GRADE__ || '4a';
+  var PREFIX = 'math' + GRADE + '.';
+  var CODE_PREFIX = 'MATH' + GRADE.toUpperCase() + '1';
+  var TEACHER_PIN = '2456';
+  var PH = PREFIX + 'examHistory';
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]; }); };
+  var teacherUnlocked = false, bldPick = -1, lastHw = null, examBuilt = false;
+
+  var GROUPS = [
+    { id: '单元综合卷', icon: '📘', desc: '一单元一卷：按课本单元查漏补缺，单元综合素养评价' },
+    { id: '期中阶段卷', icon: '⏱️', desc: '前半册综合：基础卷打牢 + 提升卷冲一冲' },
+    { id: '专项归类复习', icon: '🎯', desc: '数与代数 · 图形与几何 · 解决问题 · 新题型专练' },
+    { id: '期末综合卷', icon: '🏆', desc: '期末模拟冲刺一/二 + 全真演练一/二' }
+  ];
+  function groupOfPaper(p) {
+    if (p && p.group) return p.group;
+    var n = String((p && p.name) || '');
+    if (/期末/.test(n)) return '期末综合卷';
+    if (/期中|阶段/.test(n)) return '期中阶段卷';
+    if (/专题|专项/.test(n)) return '专项归类复习';
+    return '单元综合卷';
+  }
+  function gradeLabel() { var t = String(document.title || ''); var i = t.indexOf('·'); return i >= 0 ? t.slice(i + 1).trim() : '小学数学'; }
+
+  /* ---------- 样式（整段注入，不改源文件 CSS 区） ---------- */
+  function ensureStyle() {
+    if ($('examHallStyle')) return;
+    var st = document.createElement('style'); st.id = 'examHallStyle';
+    st.textContent =
+      '#examEntryBtn{background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;border:0}' +
+      '#examEntryBtn .fn-txt{color:#fff}' +
+      '.ex-mask{position:fixed;inset:0;z-index:15000;display:none;align-items:flex-start;justify-content:center;padding:16px;background:rgba(24,22,52,.52);-webkit-backdrop-filter:blur(9px);backdrop-filter:blur(9px);overflow:auto}' +
+      '.ex-mask.on{display:flex}' +
+      '.ex-wrap{width:min(1080px,97vw);margin:auto;background:linear-gradient(165deg,#fffdf8,#f6f8ff 52%,#f5efff);border-radius:28px;padding:22px 24px 20px;box-shadow:0 30px 90px -20px rgba(20,25,70,.6),0 0 0 1px rgba(255,255,255,.75) inset;color:#17233d;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif}' +
+      '.ex-top{display:flex;align-items:flex-start;gap:12px}' +
+      '.ex-badge{display:inline-block;padding:3px 11px;border-radius:999px;background:linear-gradient(135deg,#ffe7c2,#ffe0e6);color:#9a3412;font-size:.78rem;font-weight:900;letter-spacing:.3px}' +
+      '.ex-top h2{margin:8px 0 4px;font-size:1.55rem;font-weight:900;color:#0b1736;line-height:1.25}' +
+      '.ex-sub{margin:0;font-size:.86rem;line-height:1.65;color:#5a6782}' +
+      '.ex-x{margin-left:auto;width:40px;height:40px;border-radius:50%;border:0;background:#eef2fb;color:#43506a;font-size:1.05rem;cursor:pointer;flex:none}' +
+      '.ex-quick{display:grid;grid-template-columns:1fr 1.15fr;gap:12px;margin:16px 0 4px}' +
+      '.ex-qcard{position:relative;border-radius:18px;padding:13px 14px;display:flex;flex-wrap:wrap;align-items:center;gap:10px;border:1.5px solid #e2e8f6;background:#fff}' +
+      '.ex-qcard.teacher{background:linear-gradient(135deg,#f5f0ff,#eef4ff);border-color:#d6cdf5}' +
+      '.ex-qcard.code{background:linear-gradient(135deg,#eefaf4,#f2f8ff);border-color:#c7e9d8}' +
+      '.ex-qico{font-size:1.55rem;line-height:1;flex:none}' +
+      '.ex-qtx{flex:1 1 150px;min-width:0}.ex-qtx b{display:block;font-size:.95rem;font-weight:900;color:#1c2742}.ex-qtx small{display:block;margin-top:3px;font-size:.74rem;line-height:1.5;color:#63708a}' +
+      '.ex-btn{border:0;border-radius:12px;padding:9px 15px;font-family:inherit;font-size:.86rem;font-weight:900;cursor:pointer;white-space:nowrap;transition:filter .15s}' +
+      '.ex-btn:hover{filter:brightness(1.06)}.ex-btn:disabled{background:#cbd5e1!important;color:#f4f6fb!important;cursor:not-allowed;box-shadow:none!important}' +
+      '.ex-btn.primary{background:linear-gradient(135deg,#6d28d9,#2563eb);color:#fff;box-shadow:0 8px 18px -6px rgba(79,70,229,.5)}' +
+      '.ex-btn.purple{background:linear-gradient(135deg,#7c3aed,#c026d3);color:#fff;box-shadow:0 8px 18px -6px rgba(147,51,234,.45)}' +
+      '.ex-btn.ghost{background:#fff;color:#475569;border:1.5px solid #d6deee}' +
+      '.ex-btn.soft{background:#e8f8f0;color:#166534;border:1.5px solid #b9e6cf}' +
+      '.ex-codebar{display:flex;gap:7px;width:100%;margin-top:2px}' +
+      '.ex-codebar input{flex:1;min-width:0;height:38px;border-radius:11px;border:1.5px solid #bfe0cf;background:#fff;padding:0 10px;font-size:.84rem;font-weight:700;color:#173a2c;font-family:inherit;outline:none}' +
+      '.ex-codebar input:focus{border-color:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.14)}' +
+      '.ex-msg{width:100%;font-size:.76rem;line-height:1.5;color:#b91c1c;margin-top:2px}.ex-msg.ok{color:#166534}' +
+      '.ex-sections{margin-top:14px}' +
+      '.ex-sec{margin-bottom:16px}.ex-sec-head{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;margin-bottom:9px}' +
+      '.ex-sec-head h3{margin:0;font-size:1rem;font-weight:900;color:#1b2846}.ex-sec-head h3 em{font-style:normal;font-size:.72rem;font-weight:800;color:#6d28d9;background:#ede9fe;border-radius:999px;padding:1px 8px;margin-left:4px}' +
+      '.ex-sec-head span{font-size:.75rem;color:#7a869e}' +
+      '.ex-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}' +
+      '.ex-paper{display:flex;flex-direction:column;align-items:stretch;text-align:left;gap:5px;padding:12px 13px;border-radius:16px;border:1.5px solid #e3e7f5;background:#fff;cursor:pointer;font-family:inherit;transition:transform .14s,box-shadow .14s,border-color .14s;box-shadow:0 3px 0 rgba(124,92,255,.07)}' +
+      '.ex-paper:hover{transform:translateY(-2px);border-color:#b9a8f5;box-shadow:0 10px 24px -10px rgba(100,70,200,.4)}' +
+      '.ex-paper-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}' +
+      '.ex-paper-tag{font-size:.68rem;font-weight:900;padding:2px 8px;border-radius:999px;background:#fef3c7;color:#92400e}' +
+      '.ex-paper-meta{font-size:.72rem;color:#66738f;font-weight:700}' +
+      '.ex-paper-name{font-size:.98rem;font-weight:900;color:#13213f;line-height:1.35}' +
+      '.ex-paper-sub{font-size:.76rem;color:#63708a;line-height:1.45}' +
+      '.ex-paper-go{margin-top:2px;font-size:.78rem;font-weight:900;color:#6d28d9}' +
+      '.ex-foot{margin-top:6px;padding:9px 12px;border-radius:12px;background:#f3f6ff;border:1px dashed #c9d6f2;font-size:.75rem;line-height:1.65;color:#4d5b78}' +
+      /* 老师密码门 */
+      '.ex-pin-mask{position:fixed;inset:0;z-index:16010;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(18,28,55,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}' +
+      '.ex-pin-mask.on{display:flex}' +
+      '.ex-pin-card{width:min(360px,94vw);background:linear-gradient(165deg,#fff,#f6f4ff);border-radius:22px;padding:20px 18px 16px;text-align:center;box-shadow:0 26px 70px -18px rgba(15,20,60,.6);color:#17233d;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif}' +
+      '.ex-pin-card h3{margin:0 0 4px;font-size:1.08rem;font-weight:900}.ex-pin-card p{margin:0 0 12px;font-size:.78rem;color:#6b7892;line-height:1.55}' +
+      '.ex-pin-dots{display:flex;justify-content:center;gap:10px;margin:4px 0 10px}' +
+      '.ex-pin-dots i{width:16px;height:16px;border-radius:50%;border:2px solid #c4b5fd;background:#fff;display:block}' +
+      '.ex-pin-dots i.on{background:#6d28d9;border-color:#6d28d9}' +
+      '.ex-pin-pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}' +
+      '.ex-pin-pad button{height:46px;border-radius:12px;border:1.5px solid #d9e0f0;background:#fff;font-size:1.08rem;font-weight:900;color:#26324b;cursor:pointer;font-family:inherit}' +
+      '.ex-pin-pad button:active{background:#ede9fe}' +
+      '.ex-pin-err{min-height:18px;font-size:.78rem;font-weight:800;color:#dc2626;margin:2px 0 8px}' +
+      '.ex-pin-acts{display:flex;gap:8px}.ex-pin-acts .ex-btn{flex:1}' +
+      '.ex-pin-card.shake{animation:exShake .28s}' +
+      '@keyframes exShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}' +
+      /* 老师组卷层 */
+      '.ex-bwrap{width:min(1000px,97vw);margin:auto;background:linear-gradient(165deg,#fffdf8,#f6f8ff 52%,#f5efff);border-radius:28px;padding:22px 24px 22px;box-shadow:0 30px 90px -20px rgba(20,25,70,.6),0 0 0 1px rgba(255,255,255,.75) inset;color:#17233d;font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif}' +
+      '.ex-btop{display:flex;align-items:center;gap:10px;flex-wrap:wrap}' +
+      '.ex-back{border:1.5px solid #d6deee;background:#fff;color:#475569;border-radius:999px;padding:6px 12px;font-size:.8rem;font-weight:800;cursor:pointer;font-family:inherit}' +
+      '.ex-bwrap h2{margin:10px 0 4px;font-size:1.38rem;font-weight:900;color:#0b1736}' +
+      '.ex-bstep{margin-top:14px;background:#fff;border:1.5px solid #e3e7f5;border-radius:18px;padding:13px 14px}' +
+      '.ex-bstep-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:9px}' +
+      '.ex-bstep-h b{font-size:.95rem;font-weight:900;color:#1b2846}.ex-bstep-h span{font-size:.78rem;color:#6d28d9;font-weight:700}' +
+      '.ex-pick-group{margin-bottom:9px}.ex-pick-gname{font-size:.8rem;font-weight:900;color:#4b5563;margin:6px 0 5px}' +
+      '.ex-pick-grid{display:flex;flex-wrap:wrap;gap:7px}' +
+      '.ex-pick{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 11px;border-radius:12px;border:1.5px solid #dbe2f2;background:#f8faff;color:#2b3955;cursor:pointer;font-family:inherit;text-align:left;transition:all .12s}' +
+      '.ex-pick b{font-size:.84rem;font-weight:900}.ex-pick small{font-size:.69rem;color:#7a869e}' +
+      '.ex-pick.on{border-color:#7c3aed;background:#f1eaff;box-shadow:0 0 0 3px rgba(124,58,237,.13)}.ex-pick.on small{color:#6d28d9}' +
+      '.ex-bbar{margin-top:12px;display:flex;justify-content:flex-end}' +
+      '.ex-bbar .ex-btn{padding:11px 22px;font-size:.95rem}' +
+      '.ex-hwout{margin-top:14px;background:linear-gradient(150deg,#f0fdf4,#eff6ff);border:1.5px solid #b9e6cf;border-radius:18px;padding:14px}' +
+      '.ex-hwout h3{margin:0 0 4px;font-size:1rem;font-weight:900;color:#14532d}.ex-hwout p{margin:0 0 10px;font-size:.77rem;color:#4b6b5c;line-height:1.6}' +
+      '.ex-hwfield{margin-bottom:9px}.ex-hwfield label{display:block;font-size:.76rem;font-weight:800;color:#334155;margin-bottom:4px}' +
+      '.ex-copyrow{display:flex;gap:7px}.ex-copyrow input{flex:1;min-width:0;height:38px;border-radius:10px;border:1.5px solid #cdd8ee;background:#fff;padding:0 9px;font-size:.8rem;font-weight:700;color:#1b2a48;font-family:inherit}' +
+      '.ex-hwbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}' +
+      '.ex-note{margin:8px 0 0;font-size:.74rem;color:#4b6b5c;line-height:1.6}' +
+      '@media (max-width:720px){.ex-quick{grid-template-columns:1fr}.ex-wrap,.ex-bwrap{padding:16px 13px 14px;border-radius:22px}.ex-top h2{font-size:1.24rem}}';
+    document.head.appendChild(st);
+  }
+
+  /* ---------- 作业码 ---------- */
+  function encodeExamCode(idx, seed) { return CODE_PREFIX + '.' + Number(idx).toString(36) + '.' + (seed >>> 0).toString(36); }
+  function decodeExamCode(input) {
+    var raw = String(input || '').trim();
+    if (!raw) return { err: '请先粘贴作业链接，或输入作业码' };
+    var m = raw.match(/hw=([A-Za-z0-9._\-]+)/);
+    if (m) raw = m[1];
+    raw = raw.trim();
+    if (raw.indexOf(CODE_PREFIX + '.') !== 0) {
+      var other = raw.match(/^MATH([1-6]A)1\./i);
+      if (other) return { err: '这是' + other[1].toUpperCase() + '年级的作业码，请到对应年级册的「考试专区」打开' };
+      return { err: '作业码格式不对，应该是以 ' + CODE_PREFIX + '. 开头的一串字符' };
+    }
+    var parts = raw.slice(CODE_PREFIX.length + 1).split('.');
+    if (parts.length !== 2) return { err: '作业码不完整，请老师重新发送' };
+    var idx = parseInt(parts[0], 36), seed = parseInt(parts[1], 36);
+    if (!isFinite(idx) || idx < 0 || idx >= PAPER_SPECS.length) return { err: '这份作业码和当前版本的试卷对不上，请老师重新生成' };
+    if (!isFinite(seed) || seed <= 0) return { err: '作业码读不出来，请检查是否复制完整' };
+    return { ok: true, idx: idx, seed: seed >>> 0, code: raw };
+  }
+  function hwBaseUrl() {
+    var href = '';
+    try { href = (window.parent && window.parent !== window) ? window.parent.location.href : location.href; } catch (e) { href = location.href; }
+    href = String(href || '').split('#')[0];
+    if (/^https?:/i.test(href)) return href;
+    return 'https://726113394-cloud.github.io/Maths-YYT/';
+  }
+
+  /* ---------- 种子出题：同一个 seed 在同一份题库上生成完全相同的试卷 ---------- */
+  function withSeed(seed, fn) {
+    var savedPk = pkRng;
+    var savedRecent = recentProblems.slice();
+    var savedSet = new Set(recentSet);
+    var savedPer = {};
+    Object.keys(perTplRecent).forEach(function (k) { savedPer[k] = perTplRecent[k].slice(); });
+    recentProblems = []; recentSet = new Set();
+    Object.keys(perTplRecent).forEach(function (k) { delete perTplRecent[k]; });
+    pkRng = mulberry32(seed >>> 0);
+    try {
+      return fn();
+    } finally {
+      pkRng = savedPk;
+      recentProblems = savedRecent; recentSet = savedSet;
+      Object.keys(perTplRecent).forEach(function (k) { delete perTplRecent[k]; });
+      Object.keys(savedPer).forEach(function (k) { perTplRecent[k] = savedPer[k]; });
+      try { LS.set(RECENT_KEY, recentProblems); } catch (e) { }
+    }
+  }
+  function localPaperQuestions(spec) {
+    var out = [], picked = [];
+    spec.specs.forEach(function (sp) {
+      var want = sp.form || 'base';
+      var unitPool = shuffleAll(problemTemplates.filter(function (t) { return t.unit === sp.unit && formOf(t) === want; }));
+      if (!unitPool.length) return;
+      for (var i = 0; i < sp.n; i++) picked.push(unitPool[i % unitPool.length]);
+    });
+    shuffleAll(picked).slice(0, spec.total).forEach(function (t) { out.push(newQuestion(t)); });
+    var loose = problemTemplates.filter(function (t) { return spec.specs.some(function (sp) { return sp.unit === t.unit; }); });
+    while (out.length < spec.total && loose.length) out.push(newQuestion(pick(loose)));
+    return out;
+  }
+  function seededQuestions(idx, seed) {
+    var spec = PAPER_SPECS[idx]; if (!spec) return [];
+    return withSeed(seed, function () { return localPaperQuestions(spec); });
+  }
+  function qTextOf(q) { return q && q.problem && q.problem.text || ''; }
+  function plainText(html) { var d = document.createElement('div'); d.innerHTML = String(html == null ? '' : html); return String(d.textContent || '').replace(/\s+/g, ' ').trim(); }
+
+  /* ---------- 纸质试卷 ---------- */
+  function buildPrintHtml(idx, seed) {
+    var spec = PAPER_SPECS[idx]; if (!spec) return '';
+    var qs = seededQuestions(idx, seed);
+    var body = '';
+    qs.forEach(function (q, i) {
+      var p = q.problem || {};
+      var txt = plainText(p.text || '');
+      body += '<div class="q"><div class="qt"><b>' + (i + 1) + '.</b> ' + esc(txt) + '</div>';
+      if (p.noAnswer && p.steps && p.steps[0] && p.steps[0].options && p.steps[0].options.length) {
+        body += '<div class="opts">' + p.steps[0].options.map(function (o, k) { return '<span>' + 'ABCD'.charAt(k) + '. ' + esc(plainText(String(o))) + '</span>'; }).join('') + '</div>';
+      }
+      body += '<div class="ansline">答：______________________________________________</div></div>';
+    });
+    return '<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8"><title>' + esc(spec.name) + '</title><style>' +
+      'body{font-family:"Microsoft YaHei","PingFang SC",serif;color:#111;margin:26px 34px;font-size:15px;line-height:1.8}' +
+      'h1{text-align:center;font-size:21px;margin:0 0 6px} .meta{text-align:center;font-size:13px;color:#333;margin-bottom:16px;border-bottom:1px dashed #999;padding-bottom:10px}' +
+      '.q{margin:0 0 13px;page-break-inside:avoid}.qt{font-weight:600}.opts{display:flex;flex-wrap:wrap;gap:6px 22px;margin:4px 0 0 20px;font-weight:400}' +
+      '.ansline{color:#777;margin-top:3px;font-weight:400}.foot{text-align:center;color:#888;font-size:12px;margin-top:20px}' +
+      '@media print{body{margin:14mm 14mm}}</style></head><body>' +
+      '<h1>' + esc(gradeLabel()) + ' · ' + esc(spec.name) + '</h1>' +
+      '<div class="meta">姓名：____________　班级：____________　得分：________　共 ' + qs.length + ' 题' + (spec.time ? '　建议用时：' + spec.time + ' 分钟' : '') + '</div>' +
+      body + '<p class="foot">— 由「数学思维站台 · 考试专区」按作业码生成 · 共 ' + qs.length + ' 题 —</p></body></html>';
+  }
+  function printExam(idx, seed) {
+    var html = buildPrintHtml(idx, seed);
+    if (!html) { toastMsg('没有可以打印的试卷'); return; }
+    var w = null;
+    try { w = window.open('', '_blank'); } catch (e) { w = null; }
+    if (!w) { toastMsg('浏览器拦截了打印窗口，请允许弹出窗口后再试'); return; }
+    try {
+      w.document.open(); w.document.write(html); w.document.close();
+      setTimeout(function () { try { w.focus(); w.print(); } catch (e) { } }, 350);
+    } catch (e) { toastMsg('打印窗口打开失败'); }
+  }
+
+  /* ---------- 考试大厅 ---------- */
+  function examCardHtml(idx) {
+    var p = PAPER_SPECS[idx];
+    var meta = [];
+    if (p.time) meta.push('⏱ ' + p.time + ' 分钟');
+    if (p.full) meta.push('满分 ' + p.full + ' 分');
+    meta.push('共 ' + p.total + ' 题');
+    return '<button type="button" class="ex-paper" data-exam-idx="' + idx + '">' +
+      '<span class="ex-paper-top"><span class="ex-paper-tag">' + esc(groupOfPaper(p)) + '</span><span class="ex-paper-meta">' + esc(meta.join(' · ')) + '</span></span>' +
+      '<span class="ex-paper-name">' + esc(p.name) + '</span>' +
+      '<span class="ex-paper-sub">' + esc(p.sub || '') + '</span>' +
+      '<span class="ex-paper-go">开始考试 →</span></button>';
+  }
+  function renderExamSections() {
+    var box = $('examSections'); if (!box) return;
+    var html = '';
+    GROUPS.forEach(function (g) {
+      var items = [];
+      PAPER_SPECS.forEach(function (p, i) { if (groupOfPaper(p) === g.id) items.push(i); });
+      if (!items.length) return;
+      html += '<section class="ex-sec" data-exam-group="' + esc(g.id) + '"><div class="ex-sec-head"><h3>' + g.icon + ' ' + esc(g.id) + '<em>' + items.length + ' 套</em></h3><span>' + esc(g.desc) + '</span></div><div class="ex-grid">' +
+        items.map(examCardHtml).join('') + '</div></section>';
+    });
+    // 其它未归类的（兜底）
+    var known = {};
+    GROUPS.forEach(function (g) { known[g.id] = 1; });
+    var rest = [];
+    PAPER_SPECS.forEach(function (p, i) { if (!known[groupOfPaper(p)]) rest.push(i); });
+    if (rest.length) html += '<section class="ex-sec"><div class="ex-sec-head"><h3>📚 其他试卷<em>' + rest.length + ' 套</em></h3></div><div class="ex-grid">' + rest.map(examCardHtml).join('') + '</div></section>';
+    box.innerHTML = html;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-exam-idx]'), function (btn) {
+      btn.addEventListener('click', function () { startExamByIndex(parseInt(btn.dataset.examIdx, 10)); });
+    });
+  }
+  function ensureBuilt() {
+    if (examBuilt) return;
+    examBuilt = true;
+    ensureStyle();
+    var hall = document.createElement('div'); hall.id = 'examHall'; hall.className = 'ex-mask';
+    hall.innerHTML =
+      '<div class="ex-wrap" role="dialog" aria-modal="true" aria-label="数学考试专区">' +
+        '<div class="ex-top"><div><span class="ex-badge">📝 数学考试 · 独立入口</span><h2>' + esc(gradeLabel()) + ' · 考试专区</h2>' +
+          '<p class="ex-sub">照《小学学霸冲A卷》的卷别（单元综合卷 / 期中阶段卷 / 专项归类复习 / 期末综合卷）与题型配比组卷，每次组卷数值随机；考试模式做错可以一直改到对，交卷自动给分并把错题收进错题本。</p></div>' +
+          '<button type="button" class="ex-x" id="examHallClose" aria-label="关闭考试专区">✕</button></div>' +
+        '<div class="ex-quick">' +
+          '<div class="ex-qcard teacher"><span class="ex-qico">🧑‍🏫</span><div class="ex-qtx"><b>老师布置作业</b><small>选一套考试卷，生成作业链接或作业码发给学生（需要老师密码）</small></div><button type="button" class="ex-btn purple" id="examTeacherBtn">开始组卷 →</button></div>' +
+          '<div class="ex-qcard code"><span class="ex-qico">🔑</span><div class="ex-qtx"><b>我有作业码</b><small>把老师发来的作业链接粘贴到下面，或直接输入作业码</small><div class="ex-codebar"><input id="examCodeIn" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="粘贴作业链接，或输入 ' + CODE_PREFIX + '.xxx" aria-label="作业链接或作业码"><button type="button" class="ex-btn primary" id="examCodeGo">打开作业</button></div><div id="examCodeMsg" class="ex-msg"></div></div></div>' +
+        '</div>' +
+        '<div id="examSections" class="ex-sections"></div>' +
+        '<div class="ex-foot">📌 说明：① 点任意一张试卷直接开始考试，交卷后给得分；② 每次考试的题目数值随机生成，同一套卷可以反复练；③ 老师布置的作业会固定题目，全班打开的是同一份；④ 作答记录只保存在这台设备上，不上传。</div>' +
+      '</div>';
+    document.body.appendChild(hall);
+
+    var pin = document.createElement('div'); pin.id = 'examPinMask'; pin.className = 'ex-pin-mask';
+    pin.innerHTML = '<div class="ex-pin-card" id="examPinCard"><h3>🔒 老师验证</h3><p>老师组卷 / 布置作业需要 4 位老师密码</p>' +
+      '<div class="ex-pin-dots" id="examPinDots"><i></i><i></i><i></i><i></i></div>' +
+      '<div class="ex-pin-pad" id="examPinPad"><button type="button" data-pinkey="1">1</button><button type="button" data-pinkey="2">2</button><button type="button" data-pinkey="3">3</button><button type="button" data-pinkey="4">4</button><button type="button" data-pinkey="5">5</button><button type="button" data-pinkey="6">6</button><button type="button" data-pinkey="7">7</button><button type="button" data-pinkey="8">8</button><button type="button" data-pinkey="9">9</button><button type="button" data-pinact="clear">清空</button><button type="button" data-pinkey="0">0</button><button type="button" data-pinact="del">⌫</button></div>' +
+      '<div class="ex-pin-err" id="examPinErr"></div>' +
+      '<div class="ex-pin-acts"><button type="button" class="ex-btn ghost" id="examPinCancel">取消</button><button type="button" class="ex-btn primary" id="examPinOk" disabled>确定</button></div></div>';
+    document.body.appendChild(pin);
+
+    var bld = document.createElement('div'); bld.id = 'examBuilder'; bld.className = 'ex-mask';
+    bld.innerHTML = '<div class="ex-bwrap" role="dialog" aria-modal="true" aria-label="老师布置作业">' +
+      '<div class="ex-btop"><button type="button" class="ex-back" id="examBldBack">← 返回考试专区</button><span class="ex-badge">🧑‍🏫 老师布置作业</span></div>' +
+      '<h2>选一套考试卷，生成作业</h2>' +
+      '<p class="ex-sub">第 1 步选一套考试卷（同一份作业码的题目、顺序、数值会固定下来，全班学生打开都是同一份）；第 2 步点「生成作业」，把链接或作业码发给学生。</p>' +
+      '<div class="ex-bstep"><div class="ex-bstep-h"><b>① 选考试卷</b><span id="examPickInfo">还没有选试卷</span></div><div id="examPickList" class="ex-pick-list"></div></div>' +
+      '<div class="ex-bbar"><button type="button" class="ex-btn purple" id="examMakeBtn" disabled>📋 生成作业</button></div>' +
+      '<div id="examHwOut"></div></div>';
+    document.body.appendChild(bld);
+
+    bindExamEvents();
+  }
+  function showCodeMsg(msg, ok) { var el = $('examCodeMsg'); if (!el) return; el.textContent = msg || ''; el.className = 'ex-msg' + (ok ? ' ok' : ''); }
+
+  function openHall() {
+    ensureBuilt();
+    if (typeof pkMode !== 'undefined' && pkMode) { try { setPkMode(false); } catch (e) { } }
+    try { var up = $('unitPanel'); if (up) up.classList.remove('open'); var pm = $('pickMask'); if (pm) pm.classList.remove('on'); } catch (e) { }
+    var h = $('examHall'); if (h) h.classList.add('on');
+    renderExamSections();
+  }
+  function closeHall(fromPaper) {
+    var h = $('examHall'); if (h) h.classList.remove('on');
+    if (!fromPaper) {
+      try { localStorage.removeItem(PREFIX + 'examHwCode'); localStorage.removeItem(PREFIX + 'preset'); } catch (e) { }
+      try {
+        if (window === window.top && /#hw=/.test(location.hash)) history.replaceState(null, '', location.pathname + location.search);
+      } catch (e) { }
+    }
+  }
+  function startExamByIndex(idx) {
+    var spec = PAPER_SPECS[idx]; if (!spec) return;
+    closeHall(true);
+    var s = Object.assign({}, spec, { fromHall: true, exam: true, hw: false });
+    try { localStorage.removeItem(PREFIX + 'examHwCode'); } catch (e) { }
+    try { if (typeof SFX !== 'undefined' && SFX.click) SFX.click(); } catch (e) { }
+    startPaper(s);
+  }
+
+  /* ---------- 老师密码门 ---------- */
+  var pinBuf = '';
+  function paintPin() {
+    var dots = $('examPinDots') ? $('examPinDots').querySelectorAll('i') : [];
+    Array.prototype.forEach.call(dots, function (d, i) { d.classList.toggle('on', i < pinBuf.length); });
+    var ok = $('examPinOk'); if (ok) ok.disabled = pinBuf.length !== 4;
+  }
+  function openPinGate() {
+    ensureBuilt();
+    pinBuf = '';
+    var e = $('examPinErr'); if (e) e.textContent = '';
+    paintPin();
+    var p = $('examPinMask'); if (p) p.classList.add('on');
+  }
+  function closePinGate() { var p = $('examPinMask'); if (p) p.classList.remove('on'); pinBuf = ''; paintPin(); }
+  function pinKey(k) {
+    if (pinBuf.length >= 4) return;
+    pinBuf += String(k); var e = $('examPinErr'); if (e) e.textContent = ''; paintPin();
+    if (pinBuf.length === 4) setTimeout(submitPin, 120);
+  }
+  function submitPin() {
+    if (pinBuf === TEACHER_PIN) {
+      teacherUnlocked = true; closePinGate(); openBuilder(); return;
+    }
+    var e = $('examPinErr'); if (e) e.textContent = pinBuf.length < 4 ? '请输入 4 位密码' : '密码不对，请再试一次';
+    var card = $('examPinCard'); if (card) { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
+    pinBuf = ''; paintPin();
+  }
+
+  /* ---------- 老师组卷 / 生成作业 ---------- */
+  function renderBuilderList() {
+    var box = $('examPickList'); if (!box) return;
+    var html = '';
+    GROUPS.forEach(function (g) {
+      var items = [];
+      PAPER_SPECS.forEach(function (p, i) { if (groupOfPaper(p) === g.id) items.push(i); });
+      if (!items.length) return;
+      html += '<div class="ex-pick-group"><div class="ex-pick-gname">' + g.icon + ' ' + esc(g.id) + '</div><div class="ex-pick-grid">' +
+        items.map(function (i) { var p = PAPER_SPECS[i]; return '<button type="button" class="ex-pick' + (bldPick === i ? ' on' : '') + '" data-pick-idx="' + i + '"><b>' + esc(p.name) + '</b><small>' + (p.time ? '⏱ ' + p.time + ' 分钟 · ' : '') + '共 ' + p.total + ' 题</small></button>'; }).join('') + '</div></div>';
+    });
+    var known = {}; GROUPS.forEach(function (g) { known[g.id] = 1; });
+    var rest = []; PAPER_SPECS.forEach(function (p, i) { if (!known[groupOfPaper(p)]) rest.push(i); });
+    if (rest.length) html += '<div class="ex-pick-group"><div class="ex-pick-gname">📚 其他试卷</div><div class="ex-pick-grid">' + rest.map(function (i) { var p = PAPER_SPECS[i]; return '<button type="button" class="ex-pick' + (bldPick === i ? ' on' : '') + '" data-pick-idx="' + i + '"><b>' + esc(p.name) + '</b><small>共 ' + p.total + ' 题</small></button>'; }).join('') + '</div></div>';
+    box.innerHTML = html;
+    Array.prototype.forEach.call(box.querySelectorAll('[data-pick-idx]'), function (btn) {
+      btn.addEventListener('click', function () { pickBuilderPaper(parseInt(btn.dataset.pickIdx, 10)); });
+    });
+  }
+  function pickBuilderPaper(i) {
+    bldPick = i;
+    Array.prototype.forEach.call($('examPickList').querySelectorAll('[data-pick-idx]'), function (b) { b.classList.toggle('on', parseInt(b.dataset.pickIdx, 10) === i); });
+    var p = PAPER_SPECS[i];
+    var info = $('examPickInfo');
+    if (info) info.textContent = '已选：' + p.name + '（' + (p.time ? p.time + ' 分钟 · ' : '') + '共 ' + p.total + ' 题）';
+    var mk = $('examMakeBtn'); if (mk) mk.disabled = false;
+  }
+  function openBuilder() {
+    if (!teacherUnlocked) { openPinGate(); return; }
+    ensureBuilt();
+    var hall = $('examHall'); if (hall) hall.classList.remove('on');
+    var b = $('examBuilder'); if (!b) return;
+    bldPick = -1; lastHw = null;
+    var out = $('examHwOut'); if (out) out.innerHTML = '';
+    var info = $('examPickInfo'); if (info) info.textContent = '还没有选试卷';
+    var mk = $('examMakeBtn'); if (mk) mk.disabled = true;
+    renderBuilderList();
+    b.classList.add('on');
+    try { b.scrollTop = 0; } catch (e) { }
+  }
+  function closeBuilder(toHall) {
+    var b = $('examBuilder'); if (b) b.classList.remove('on');
+    if (toHall) openHall();
+  }
+  function copyFromInput(inp, okMsg) {
+    if (!inp) return;
+    function fallback() {
+      try {
+        inp.focus(); inp.select(); if (inp.setSelectionRange) inp.setSelectionRange(0, inp.value.length);
+        var ok = document.execCommand('copy');
+        toastMsg(ok ? okMsg : '请长按输入框全选后复制');
+      } catch (e) { toastMsg('请长按输入框全选后复制'); }
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(inp.value).then(function () { toastMsg(okMsg); }, fallback);
+    } else fallback();
+  }
+  function makeHomework() {
+    if (bldPick < 0) { toastMsg('先选一套考试卷'); return; }
+    var spec = PAPER_SPECS[bldPick];
+    var seed = (Math.floor(Math.random() * 0xFFFFFFF) + 1) >>> 0;
+    var code = encodeExamCode(bldPick, seed);
+    var link = hwBaseUrl() + '#hw=' + code;
+    lastHw = { idx: bldPick, seed: seed, code: code, link: link };
+    var out = $('examHwOut'); if (!out) return;
+    out.innerHTML =
+      '<div class="ex-hwout" id="examHwOutCard">' +
+        '<h3>📋 作业已生成（' + esc(spec.name) + ' · 共 ' + spec.total + ' 题）</h3>' +
+        '<p>把下面的链接或作业码发给学生：点开链接会自动进入这份作业；也可以在站台「考试专区 → 我有作业码」里粘贴作业码。</p>' +
+        '<div class="ex-hwfield"><label for="examHwLink">作业链接（发到班级群，学生点开即答）</label><div class="ex-copyrow"><input id="examHwLink" type="text" readonly value="' + esc(link) + '"><button type="button" class="ex-btn soft" id="examCopyLink">复制链接</button></div></div>' +
+        '<div class="ex-hwfield"><label for="examHwCode">作业码（也可以只发这一串）</label><div class="ex-copyrow"><input id="examHwCode" type="text" readonly value="' + esc(code) + '"><button type="button" class="ex-btn soft" id="examCopyCode">复制作业码</button></div></div>' +
+        '<div class="ex-hwbtns"><button type="button" class="ex-btn primary" id="examHwTry">👀 我先做一遍</button><button type="button" class="ex-btn ghost" id="examHwPrint">🖨️ 打印纸质试卷</button></div>' +
+        '<p class="ex-note">作业只包含这一套试卷的 ' + spec.total + ' 道题，题目与顺序已按作业码固定，全班学生打开都是同一份。学生交卷后马上能看到得分和每题解析；作答记录保存在学生自己的设备上，不会上传。</p>' +
+      '</div>';
+    $('examCopyLink').onclick = function () { copyFromInput($('examHwLink'), '作业链接已复制'); };
+    $('examCopyCode').onclick = function () { copyFromInput($('examHwCode'), '作业码已复制'); };
+    $('examHwTry').onclick = function () { openHomeworkObj({ ok: true, idx: bldPick, seed: seed, code: code }); };
+    $('examHwPrint').onclick = function () { printExam(bldPick, seed); };
+    var card = $('examHwOutCard');
+    if (card && card.scrollIntoView) { try { card.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (e) { } }
+    toastMsg('作业已生成，共 ' + spec.total + ' 题');
+  }
+
+  /* ---------- 打开老师布置的作业（深链 / 作业码） ---------- */
+  function openHomeworkObj(res) {
+    if (!res || !res.ok) { showCodeMsg((res && res.err) || '作业码不对，请检查后重试'); return; }
+    var spec = PAPER_SPECS[res.idx]; if (!spec) { showCodeMsg('找不到这份作业对应的试卷，请老师重新生成'); return; }
+    var s = Object.assign({}, spec, { fromHall: true, exam: true, hw: true, hwCode: res.code, seed: res.seed });
+    closeHall(true);
+    var b = $('examBuilder'); if (b) b.classList.remove('on');
+    try { localStorage.removeItem(PREFIX + 'examHwCode'); localStorage.removeItem(PREFIX + 'preset'); } catch (e) { }
+    try { localStorage.setItem(PREFIX + 'lastHwCode', res.code); } catch (e) { }
+    withSeed(res.seed, function () { startPaper(s); });
+    toastMsg('📋 已打开老师布置的作业：' + spec.name);
+  }
+  function submitCode() {
+    var inp = $('examCodeIn'); if (!inp) return;
+    var res = decodeExamCode(inp.value);
+    if (!res.ok) { showCodeMsg(res.err); try { toastMsg(res.err); } catch (e) { } return; }
+    showCodeMsg('', true);
+    openHomeworkObj(res);
+  }
+
+  /* ---------- 事件绑定 ---------- */
+  function bindPaperReturn() {
+    ['paperExit', 'paperBarExit'].forEach(function (id) {
+      var el = $(id); if (!el || el.dataset.exHook) return; el.dataset.exHook = '1';
+      el.addEventListener('click', function () {
+        var fromHall = false;
+        try { fromHall = !!(typeof paperMode !== 'undefined' && paperMode && paperMode.fromHall); } catch (e) { fromHall = false; }
+        if (!fromHall) return;
+        setTimeout(function () {
+          var still = null; try { still = paperMode; } catch (e) { still = null; }
+          if (!still) openHall();
+        }, 70);
+      }, true);
+    });
+  }
+  function bindExamEvents() {
+    $('examHallClose').addEventListener('click', function () { closeHall(false); });
+    $('examHall').addEventListener('click', function (e) { if (e.target === $('examHall')) closeHall(false); });
+    $('examTeacherBtn').addEventListener('click', function () { openPinGate(); });
+    $('examCodeGo').addEventListener('click', submitCode);
+    $('examCodeIn').addEventListener('keydown', function (e) { if (e.key === 'Enter') submitCode(); });
+    $('examPinPad').addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('button') : null; if (!b) return;
+      if (b.dataset.pinkey) pinKey(b.dataset.pinkey);
+      else if (b.dataset.pinact === 'del') { pinBuf = pinBuf.slice(0, -1); paintPin(); }
+      else if (b.dataset.pinact === 'clear') { pinBuf = ''; paintPin(); }
+    });
+    $('examPinOk').addEventListener('click', submitPin);
+    $('examPinCancel').addEventListener('click', closePinGate);
+    $('examPinMask').addEventListener('click', function (e) { if (e.target === $('examPinMask')) closePinGate(); });
+    document.addEventListener('keydown', function (e) {
+      var pin = $('examPinMask'); if (!pin || !pin.classList.contains('on')) return;
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); pinKey(e.key); }
+      else if (e.key === 'Backspace') { e.preventDefault(); pinBuf = pinBuf.slice(0, -1); paintPin(); }
+      else if (e.key === 'Enter') { e.preventDefault(); submitPin(); }
+      else if (e.key === 'Escape') { e.preventDefault(); closePinGate(); }
+    });
+    $('examBldBack').addEventListener('click', function () { closeBuilder(true); });
+    $('examMakeBtn').addEventListener('click', makeHomework);
+  }
+
+  /* ---------- 入口按钮 & 初始化 ---------- */
+  function addEntryButton() {
+    var tb = document.querySelector('.tb-actions'); if (!tb) return;
+    if ($('examEntryBtn')) return;
+    var b = document.createElement('button'); b.id = 'examEntryBtn'; b.type = 'button'; b.className = 'fn-btn';
+    b.title = '考试专区：单元卷 / 期中卷 / 专项归类复习 / 期末卷，老师可布置作业';
+    b.innerHTML = '<span class="fn-ico">📝</span><span class="fn-txt">考试</span>';
+    var after = $('aiPkBtn') || null;
+    if (after && after.parentNode === tb) tb.insertBefore(b, after); else tb.appendChild(b);
+    b.addEventListener('click', function () { try { if (typeof SFX !== 'undefined' && SFX.click) SFX.click(); } catch (e) { } openHall(); });
+  }
+  function hashHwCode() {
+    var m = String(location.hash || '').match(/[#&?]hw=([A-Za-z0-9._\-]+)/);
+    return m ? m[1] : '';
+  }
+  function initExam() {
+    ensureBuilt();
+    addEntryButton();
+    bindPaperReturn();
+    var storedHw = '', pres = null;
+    try { storedHw = localStorage.getItem(PREFIX + 'examHwCode') || ''; } catch (e) { }
+    try { pres = localStorage.getItem(PREFIX + 'preset'); } catch (e) { }
+    if (pres === 'exam') { try { localStorage.removeItem(PREFIX + 'preset'); } catch (e) { } }
+    var hc = hashHwCode();
+    var code = storedHw || hc;
+    if (code) {
+      try { localStorage.removeItem(PREFIX + 'examHwCode'); } catch (e) { }
+      var res = decodeExamCode(code);
+      if (res.ok) { setTimeout(function () { openHomeworkObj(res); }, 80); return; }
+      setTimeout(function () { openHall(); showCodeMsg(res.err); try { toastMsg(res.err); } catch (e) { } }, 80);
+      return;
+    }
+    if (pres === 'exam') { setTimeout(openHall, 60); }
+  }
+  window.addEventListener('hashchange', function () {
+    var c = hashHwCode();
+    if (!c) return;
+    var res = decodeExamCode(c);
+    if (res.ok) openHomeworkObj(res); else { openHall(); showCodeMsg(res.err); }
+  });
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initExam); else initExam();
+
+  /* 自动化验收用（页面功能不依赖它） */
+  window.__MATH_EXAM__ = {
+    grade: GRADE, codePrefix: CODE_PREFIX,
+    encodeCode: encodeExamCode, decodeCode: decodeExamCode,
+    openHall: openHall, closeHall: closeHall,
+    openBuilder: function () { if (!teacherUnlocked) openPinGate(); else openBuilder(); },
+    openHomeworkByCode: function (raw) { var r = decodeExamCode(raw); if (r.ok) openHomeworkObj(r); return r; },
+    startExamByIndex: startExamByIndex,
+    buildPrintHtml: buildPrintHtml,
+    seededQuestions: function (idx, seed) { return seededQuestions(idx, seed).map(function (q) { var p = q.problem || {}; return { text: plainText(p.text || ''), answer: p.answer, unit: p.unit || '', kp: q.tpl && q.tpl.kp || '', options: p.steps && p.steps[0] && p.steps[0].options ? p.steps[0].options.slice() : null }; }); },
+    state: function () { return { hall: !!($('examHall') && $('examHall').classList.contains('on')), builder: !!($('examBuilder') && $('examBuilder').classList.contains('on')), pin: !!($('examPinMask') && $('examPinMask').classList.contains('on')), teacherUnlocked: teacherUnlocked, bldPick: bldPick, lastHw: lastHw, paper: (typeof paperMode !== 'undefined' && paperMode) ? { name: paperMode.name, total: paperMode.total, fromHall: !!paperMode.fromHall, exam: !!paperMode.exam, hw: !!paperMode.hw, hwCode: paperMode.hwCode || '', seed: paperMode.seed || null } : null, questions: (typeof questions !== 'undefined') ? questions.length : 0 }; }
+  };
+})();
+</script>
+<!-- MATH-EXAM:END -->
 </body>
 </html>
