@@ -20,7 +20,7 @@ body{
 
 /* ===== 舞台：铺满整屏，不留顶栏底栏 ===== */
 #stage{position:fixed;inset:0;z-index:1;display:flex;flex-direction:column}
-#home{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;
+#home{position:relative;flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;
   padding:70px 18px calc(30px + env(safe-area-inset-bottom));}
 .tool-frame{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#fff}
 
@@ -92,6 +92,13 @@ body.panel-open .menu-fab.open{opacity:1;pointer-events:auto}
 .home-pig img{width:92px;height:auto;filter:drop-shadow(0 6px 12px rgba(150,110,200,.28));}
 html[data-perf="low"] .home-pig img{filter:none;}
 @media (max-width:380px){ .home-pig img{width:76px;} }
+/* 吊猪贴顶修正：后来加的「← 换年级册」按钮原本排在吊猪前面、占了 31px 高 + 8px 下边距，
+   把 margin-top:-70px 抵消出来的贴顶位置又挤下去 39px。现在让返回按钮脱离文档流、
+   自己浮回左上角原位（x22, y70），吊猪回到 #home 顶边 y=0（绳索真正贴住页面顶边）；
+   标题用 margin-top 补回高度（它和吊猪的 10px 下边距折叠取较大值，所以写 49px），
+   这样标题 / 卡片的位置和原来一模一样。 */
+#home > .grade-back{position:absolute;left:22px;top:70px;margin:0;z-index:2;}
+#home > .home-h{margin-top:49px;}
 
 /* ===== 像素猪：左上角那个按钮的图标 ===== */
 .pig-ico{
