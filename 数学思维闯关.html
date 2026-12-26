@@ -15458,7 +15458,7 @@ renderWrongBadge();
       '.ex-paper-meta{font-size:.72rem;color:#66738f;font-weight:700}' +
       '.ex-paper-name{font-size:.98rem;font-weight:900;color:#13213f;line-height:1.35}' +
       '.ex-paper-sub{font-size:.76rem;color:#63708a;line-height:1.45}' +
-      '.ex-paper-go{margin-top:2px;font-size:.78rem;font-weight:900;color:#6d28d9}' +
+      '.ex-paper-go{margin-top:auto;padding-top:3px;font-size:.78rem;font-weight:900;color:#6d28d9}' +
       '.ex-foot{margin-top:6px;padding:9px 12px;border-radius:12px;background:#f3f6ff;border:1px dashed #c9d6f2;font-size:.75rem;line-height:1.65;color:#4d5b78}' +
       /* 老师密码门 */
       '.ex-pin-mask{position:fixed;inset:0;z-index:16010;display:none;align-items:center;justify-content:center;padding:14px;background:rgba(18,28,55,.55);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}' +
@@ -15484,10 +15484,40 @@ renderWrongBadge();
       '.ex-bstep-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:9px}' +
       '.ex-bstep-h b{font-size:.95rem;font-weight:900;color:#1b2846}.ex-bstep-h span{font-size:.78rem;color:#6d28d9;font-weight:700}' +
       '.ex-pick-group{margin-bottom:9px}.ex-pick-gname{font-size:.8rem;font-weight:900;color:#4b5563;margin:6px 0 5px}' +
-      '.ex-pick-grid{display:flex;flex-wrap:wrap;gap:7px}' +
-      '.ex-pick{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 11px;border-radius:12px;border:1.5px solid #dbe2f2;background:#f8faff;color:#2b3955;cursor:pointer;font-family:inherit;text-align:left;transition:all .12s}' +
-      '.ex-pick b{font-size:.84rem;font-weight:900}.ex-pick small{font-size:.69rem;color:#7a869e}' +
-      '.ex-pick.on{border-color:#7c3aed;background:#f1eaff;box-shadow:0 0 0 3px rgba(124,58,237,.13)}.ex-pick.on small{color:#6d28d9}' +
+      '.ex-pick-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:8px;align-items:stretch}' +
+      '.ex-pick{display:flex;flex-direction:column;align-items:stretch;gap:3px;width:100%;min-width:0;padding:10px 12px;border-radius:14px;border:1.5px solid #dbe2f2;background:#f8faff;color:#2b3955;cursor:pointer;font-family:inherit;text-align:left;transition:all .12s}' +
+      '.ex-pick:hover{border-color:#b9a8f5;background:#f5f3ff}' +
+      '.ex-pick b{font-size:.86rem;font-weight:900;line-height:1.4;color:#17233d}.ex-pick small{display:block;font-size:.7rem;line-height:1.5;color:#7a869e}' +
+      '.ex-pick.on{border-color:#7c3aed;background:#f1eaff;box-shadow:0 0 0 3px rgba(124,58,237,.13)}.ex-pick.on b{color:#4c1d95}.ex-pick.on small{color:#6d28d9}' +
+      '.ex-pick .ex-pick-meta{font-weight:800;color:#5b6b8c}' +
+      '.ex-pick .ex-pick-sub{color:#64748b}' +
+      '.ex-forms{display:flex;flex-wrap:wrap;gap:4px;margin-top:3px}' +
+      '.ex-form-chip{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;padding:2px 7px;border-radius:999px;font-size:.68rem;font-weight:700;line-height:1.5;border:1px solid transparent}' +
+      '.ex-form-chip b{font-weight:900;font-size:.72rem;color:inherit}' +
+      '.ex-form-base{background:#eef2ff;color:#3730a3;border-color:#c7d2fe}' +
+      '.ex-form-choice{background:#e0f2fe;color:#075985;border-color:#bae6fd}' +
+      '.ex-form-judge{background:#fce7f3;color:#9d174d;border-color:#fbcfe8}' +
+      '.ex-pick.on .ex-form-base,.ex-pick.on .ex-form-choice,.ex-pick.on .ex-form-judge{background:#fff}' +
+      '.ex-paper-scope{display:block;margin-top:1px;font-size:.7rem;line-height:1.55;color:#4f5f7d;font-weight:600}' +
+      '.ex-paper-scope em{font-style:normal;font-weight:900;color:#334155;margin-right:3px}' +
+      '.ex-pick.on .ex-paper-scope{color:#4c1d95}' +
+      '.ex-pick.on .ex-paper-scope em{color:#3b0764}' +
+      '.ex-paper-note{display:block;margin-top:2px;font-size:.69rem;line-height:1.5;color:#b45309;font-weight:700}' +
+      '.ex-pick.on .ex-paper-note{color:#b45309}' +
+      '.ex-pd-warn{margin:7px 0 0;padding:6px 9px;border-radius:9px;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:.72rem;line-height:1.65;font-weight:700}' +
+      '.ex-pick-detail{margin-top:11px;padding:11px 13px 12px;border-radius:14px;border:1.5px dashed #c4b5fd;background:linear-gradient(150deg,#faf8ff,#f3f7ff);color:#26324b}' +
+      '.ex-pick-detail[hidden]{display:none}' +
+      '.ex-pick-detail h4{margin:0 0 3px;font-size:.9rem;font-weight:900;color:#2e1065;line-height:1.45}' +
+      '.ex-pd-meta{margin:0 0 2px;font-size:.73rem;color:#6d28d9;font-weight:700;line-height:1.6}' +
+      '.ex-pd-row{display:flex;gap:8px;align-items:flex-start;margin-top:7px}' +
+      '.ex-pd-k{flex:none;font-size:.72rem;font-weight:900;color:#5b21b6;background:#ede9fe;border-radius:8px;padding:2px 8px;white-space:nowrap}' +
+      '.ex-pd-v{flex:1;min-width:0;font-size:.76rem;line-height:1.7;color:#334155}' +
+      '.ex-pd-v .ex-forms{margin-top:0}' +
+      '.ex-pd-units{display:flex;flex-direction:column;gap:5px}' +
+      '.ex-pd-unit{display:block;font-size:.75rem;line-height:1.65;color:#334155}' +
+      '.ex-pd-unit b{font-weight:900;color:#1e293b}' +
+      '.ex-pd-unit i{font-style:normal;font-weight:900;color:#4c1d95;margin-left:3px}' +
+      '.ex-pd-unit small{display:block;font-size:.7rem;color:#64748b;line-height:1.6}' +
       '.ex-bbar{margin-top:12px;display:flex;justify-content:flex-end}' +
       '.ex-bbar .ex-btn{padding:11px 22px;font-size:.95rem}' +
       '.ex-hwout{margin-top:14px;background:linear-gradient(150deg,#f0fdf4,#eff6ff);border:1.5px solid #b9e6cf;border-radius:18px;padding:14px}' +
@@ -15496,7 +15526,7 @@ renderWrongBadge();
       '.ex-copyrow{display:flex;gap:7px}.ex-copyrow input{flex:1;min-width:0;height:38px;border-radius:10px;border:1.5px solid #cdd8ee;background:#fff;padding:0 9px;font-size:.8rem;font-weight:700;color:#1b2a48;font-family:inherit}' +
       '.ex-hwbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px}' +
       '.ex-note{margin:8px 0 0;font-size:.74rem;color:#4b6b5c;line-height:1.6}' +
-      '@media (max-width:720px){.ex-quick{grid-template-columns:1fr}.ex-wrap,.ex-bwrap{padding:16px 13px 14px;border-radius:22px}.ex-top h2{font-size:1.24rem}}';
+      '@media (max-width:720px){.ex-quick{grid-template-columns:1fr}.ex-wrap,.ex-bwrap{padding:16px 13px 14px;border-radius:22px}.ex-top h2{font-size:1.24rem}.ex-pd-row{flex-direction:column;gap:4px}.ex-pd-k{align-self:flex-start}}';
     document.head.appendChild(st);
   }
 
@@ -15605,16 +15635,99 @@ renderWrongBadge();
   }
 
   /* ---------- 考试大厅 ---------- */
+  /* ---------- 试卷明细：题型配比 + 考查范围（按 PAPER_SPECS 的大题配比统计，与组卷一致） ---------- */
+  var EXAM_FORM_ORDER = ['base', 'choice', 'judge'];
+  var EXAM_FORM_LABEL = { base: '填空·解决问题', choice: '选择题', judge: '判断题并说理' };
+  function examFormKey(sp) { return (sp && sp.form) || 'base'; }
+  function examFormName(k) { return EXAM_FORM_LABEL[k] || k; }
+  function examUnitInfo(u) {
+    var m = null;
+    try { if (typeof UNIT_MAP !== 'undefined' && UNIT_MAP) m = UNIT_MAP[u]; } catch (e) { m = null; }
+    return { short: (m && (m.short || m.name)) || u, full: (m && m.name) || u, points: (m && m.sub) || '' };
+  }
+  function examPaperBreakdown(p) {
+    var forms = {}, fkeys = [], units = {}, ukeys = [];
+    ((p && p.specs) || []).forEach(function (sp) {
+      var k = examFormKey(sp), n = (sp && sp.n) || 0, u = (sp && sp.unit) || '';
+      if (!forms[k]) { forms[k] = 0; fkeys.push(k); }
+      forms[k] += n;
+      if (!units[u]) { units[u] = { n: 0, parts: {}, pkeys: [] }; ukeys.push(u); }
+      units[u].n += n;
+      if (!units[u].parts[k]) { units[u].parts[k] = 0; units[u].pkeys.push(k); }
+      units[u].parts[k] += n;
+    });
+    function ordered(keys) {
+      var out = EXAM_FORM_ORDER.filter(function (k) { return keys.indexOf(k) >= 0; });
+      keys.forEach(function (k) { if (out.indexOf(k) < 0) out.push(k); });
+      return out;
+    }
+    var fs = ordered(fkeys).map(function (k) { return { key: k, label: examFormName(k), n: forms[k] }; });
+    var us = ukeys.map(function (u) {
+      var o = units[u], inf = examUnitInfo(u);
+      return { key: u, short: inf.short, full: inf.full, points: inf.points, n: o.n,
+        parts: ordered(o.pkeys).map(function (k) { return { key: k, label: examFormName(k), n: o.parts[k] }; }) };
+    });
+    return { forms: fs, units: us };
+  }
+  function examSpecSum(p) { var s = 0; ((p && p.specs) || []).forEach(function (sp) { s += (sp && sp.n) || 0; }); return s; }
+  function examOvershoot(p) { var sum = examSpecSum(p), t = (p && p.total) || 0; return (t > 0 && sum > t) ? { sum: sum, total: t, extra: sum - t } : null; }
+  function examNoteHtml(p) { var o = examOvershoot(p); return o ? '<span class="ex-paper-note">⚠️ 原有配比合计 ' + o.sum + ' 题，实际组卷随机抽 ' + o.total + ' 题，题型以实卷为准</span>' : ''; }
+  function examTimeText(p) { return (p && p.time ? '⏱ ' + p.time + ' 分钟 · ' : '') + '共 ' + ((p && p.total) || 0) + ' 题'; }
+  function examFormChipsHtml(b) {
+    return '<span class="ex-forms">' + b.forms.map(function (f) {
+      return '<span class="ex-form-chip ex-form-' + esc(f.key) + '">' + esc(f.label) + ' <b>' + f.n + '</b> 题</span>';
+    }).join('') + '</span>';
+  }
+  function examFormsHtml(p) { var b = examPaperBreakdown(p); return b.forms.length ? examFormChipsHtml(b) : ''; }
+  function examScopeHtml(p) {
+    var b = examPaperBreakdown(p); if (!b.units.length) return '';
+    return '<span class="ex-paper-scope"><em>考查范围</em>' + esc(b.units.map(function (u) { return u.short + ' ' + u.n + ' 题'; }).join(' · ')) + '</span>';
+  }
+  function examDetailText(p) {
+    var b = examPaperBreakdown(p), lines = [p.name];
+    if (p.sub) lines.push(p.sub);
+    if (b.forms.length) lines.push('题型：' + b.forms.map(function (f) { return f.label + ' ' + f.n + ' 题'; }).join('、'));
+    if (b.units.length) {
+      lines.push('考查范围：');
+      b.units.forEach(function (u) {
+        lines.push('· ' + u.full + '：共 ' + u.n + ' 题（' + u.parts.map(function (x) { return x.label + ' ' + x.n + ' 题'; }).join('、') + '）' + (u.points ? '｜考点：' + u.points : ''));
+      });
+    }
+    var over = examOvershoot(p);
+    if (over) lines.push('注意：原有配比合计 ' + over.sum + ' 题，卷面共 ' + over.total + ' 题，实际组卷随机抽 ' + over.total + ' 题，题型以实卷为准');
+    return lines.join('\n');
+  }
+  function examPickTileHtml(i) {
+    var p = PAPER_SPECS[i];
+    return '<button type="button" class="ex-pick' + (bldPick === i ? ' on' : '') + '" data-pick-idx="' + i + '" title="' + esc(examDetailText(p)) + '">' +
+      '<b>' + esc(p.name) + '</b>' +
+      '<small class="ex-pick-meta">' + esc(examTimeText(p)) + '</small>' +
+      (p.sub ? '<small class="ex-pick-sub">' + esc(p.sub) + '</small>' : '') +
+      examFormsHtml(p) + examScopeHtml(p) + examNoteHtml(p) + '</button>';
+  }
+  function examPickDetailHtml(p) {
+    var b = examPaperBreakdown(p);
+    var h = '<h4>📋 ' + esc(p.name) + '</h4><p class="ex-pd-meta">' + esc(examTimeText(p)) + (p.sub ? ' · ' + esc(p.sub) : '') + '</p>';
+    if (b.forms.length) h += '<div class="ex-pd-row"><span class="ex-pd-k">题型配比</span><span class="ex-pd-v">' + examFormChipsHtml(b) + '</span></div>';
+    if (b.units.length) h += '<div class="ex-pd-row"><span class="ex-pd-k">考查范围</span><span class="ex-pd-v ex-pd-units">' + b.units.map(function (u) {
+      return '<span class="ex-pd-unit"><b>' + esc(u.full) + '</b><i>' + u.n + ' 题</i><small>题型：' + esc(u.parts.map(function (x) { return x.label + ' ' + x.n + ' 题'; }).join('、')) + (u.points ? '　｜　考点：' + esc(u.points) : '') + '</small></span>';
+    }).join('') + '</span></div>';
+    var over = examOvershoot(p);
+    if (over) h += '<p class="ex-pd-warn">⚠️ 这套卷原有配比合计 ' + over.sum + ' 题，卷面共 ' + over.total + ' 题：组卷时会从这些候选题里随机抽 ' + over.total + ' 题，各题型实际题量以实卷为准。</p>';
+    return h;
+  }
+
   function examCardHtml(idx) {
     var p = PAPER_SPECS[idx];
     var meta = [];
     if (p.time) meta.push('⏱ ' + p.time + ' 分钟');
     if (p.full) meta.push('满分 ' + p.full + ' 分');
     meta.push('共 ' + p.total + ' 题');
-    return '<button type="button" class="ex-paper" data-exam-idx="' + idx + '">' +
+    return '<button type="button" class="ex-paper" data-exam-idx="' + idx + '" title="' + esc(examDetailText(p)) + '">' +
       '<span class="ex-paper-top"><span class="ex-paper-tag">' + esc(groupOfPaper(p)) + '</span><span class="ex-paper-meta">' + esc(meta.join(' · ')) + '</span></span>' +
       '<span class="ex-paper-name">' + esc(p.name) + '</span>' +
       '<span class="ex-paper-sub">' + esc(p.sub || '') + '</span>' +
+      examFormsHtml(p) + examScopeHtml(p) + examNoteHtml(p) +
       '<span class="ex-paper-go">开始考试 →</span></button>';
   }
   function renderExamSections() {
@@ -15670,7 +15783,7 @@ renderWrongBadge();
       '<div class="ex-btop"><button type="button" class="ex-back" id="examBldBack">← 返回考试专区</button><span class="ex-badge">🧑‍🏫 老师布置作业</span></div>' +
       '<h2>选一套考试卷，生成作业</h2>' +
       '<p class="ex-sub">第 1 步选一套考试卷（同一份作业码的题目、顺序、数值会固定下来，全班学生打开都是同一份）；第 2 步点「生成作业」，把链接或作业码发给学生。</p>' +
-      '<div class="ex-bstep"><div class="ex-bstep-h"><b>① 选考试卷</b><span id="examPickInfo">还没有选试卷</span></div><div id="examPickList" class="ex-pick-list"></div></div>' +
+      '<div class="ex-bstep"><div class="ex-bstep-h"><b>① 选考试卷</b><span id="examPickInfo">还没有选试卷</span></div><div id="examPickList" class="ex-pick-list"></div><div id="examPickDetail" class="ex-pick-detail" hidden></div></div>' +
       '<div class="ex-bbar"><button type="button" class="ex-btn purple" id="examMakeBtn" disabled>📋 生成作业</button></div>' +
       '<div id="examHwOut"></div></div>';
     document.body.appendChild(bld);
@@ -15749,11 +15862,11 @@ renderWrongBadge();
       PAPER_SPECS.forEach(function (p, i) { if (groupOfPaper(p) === g.id) items.push(i); });
       if (!items.length) return;
       html += '<div class="ex-pick-group"><div class="ex-pick-gname">' + g.icon + ' ' + esc(g.id) + '</div><div class="ex-pick-grid">' +
-        items.map(function (i) { var p = PAPER_SPECS[i]; return '<button type="button" class="ex-pick' + (bldPick === i ? ' on' : '') + '" data-pick-idx="' + i + '"><b>' + esc(p.name) + '</b><small>' + (p.time ? '⏱ ' + p.time + ' 分钟 · ' : '') + '共 ' + p.total + ' 题</small></button>'; }).join('') + '</div></div>';
+        items.map(examPickTileHtml).join('') + '</div></div>';
     });
     var known = {}; GROUPS.forEach(function (g) { known[g.id] = 1; });
     var rest = []; PAPER_SPECS.forEach(function (p, i) { if (!known[groupOfPaper(p)]) rest.push(i); });
-    if (rest.length) html += '<div class="ex-pick-group"><div class="ex-pick-gname">📚 其他试卷</div><div class="ex-pick-grid">' + rest.map(function (i) { var p = PAPER_SPECS[i]; return '<button type="button" class="ex-pick' + (bldPick === i ? ' on' : '') + '" data-pick-idx="' + i + '"><b>' + esc(p.name) + '</b><small>共 ' + p.total + ' 题</small></button>'; }).join('') + '</div></div>';
+    if (rest.length) html += '<div class="ex-pick-group"><div class="ex-pick-gname">📚 其他试卷</div><div class="ex-pick-grid">' + rest.map(examPickTileHtml).join('') + '</div></div>';
     box.innerHTML = html;
     Array.prototype.forEach.call(box.querySelectorAll('[data-pick-idx]'), function (btn) {
       btn.addEventListener('click', function () { pickBuilderPaper(parseInt(btn.dataset.pickIdx, 10)); });
@@ -15763,8 +15876,11 @@ renderWrongBadge();
     bldPick = i;
     Array.prototype.forEach.call($('examPickList').querySelectorAll('[data-pick-idx]'), function (b) { b.classList.toggle('on', parseInt(b.dataset.pickIdx, 10) === i); });
     var p = PAPER_SPECS[i];
+    var b = examPaperBreakdown(p);
     var info = $('examPickInfo');
-    if (info) info.textContent = '已选：' + p.name + '（' + (p.time ? p.time + ' 分钟 · ' : '') + '共 ' + p.total + ' 题）';
+    if (info) info.textContent = '已选：' + p.name + '（' + examTimeText(p) + '）' + (b.forms.length ? ' · 题型：' + b.forms.map(function (f) { return f.label + ' ' + f.n + ' 题'; }).join('、') : '');
+    var det = $('examPickDetail');
+    if (det) { det.innerHTML = examPickDetailHtml(p); det.hidden = false; }
     var mk = $('examMakeBtn'); if (mk) mk.disabled = false;
   }
   function openBuilder() {
@@ -15775,6 +15891,7 @@ renderWrongBadge();
     bldPick = -1; lastHw = null;
     var out = $('examHwOut'); if (out) out.innerHTML = '';
     var info = $('examPickInfo'); if (info) info.textContent = '还没有选试卷';
+    var det = $('examPickDetail'); if (det) { det.hidden = true; det.innerHTML = ''; }
     var mk = $('examMakeBtn'); if (mk) mk.disabled = true;
     renderBuilderList();
     b.classList.add('on');
