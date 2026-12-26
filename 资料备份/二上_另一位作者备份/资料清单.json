@@ -1,0 +1,303 @@
+{
+ "title": "二上备份资料（另一位作者提供）",
+ "archived": "2026-12-26",
+ "source": "老师微信收到的 二上(1).rar；据老师说明：这些内容已存在于现有 HTML 中，是另一位作者发给老师备份的",
+ "original_archive": {
+  "name": "二上(1).rar",
+  "bytes": 26234917,
+  "sha256": "24cadd57d8910c1f3d9ed54a4fbdf65cf81be31dcec00cdd379d21e8915dace2",
+  "mtime": "2026-12-18 10:24 (压缩包内文件时间)"
+ },
+ "note": "仅为原始资料备份入库，不改动任何页面/题库/HTML；外层已原样解压一份，嵌套 rar 内的 Word 文档另解出一份方便直接打开，嵌套 rar 原件保留。",
+ "summary": {
+  "jpg_images": 40,
+  "jpg_groups": {
+   "快乐评估": 4,
+   "期中": 4,
+   "期末": 8,
+   "第一单元": 4,
+   "第二单元": 4,
+   "第三单元": 4,
+   "第四单元": 4,
+   "第五单元": 4,
+   "第六单元": 4
+  },
+  "nested_rars": 2,
+  "word_docs": {
+   "2026秋二年级计算+应用达标竞赛": 4,
+   "基础知识": 7
+  }
+ },
+ "files": [
+  {
+   "path": "二上(1).rar",
+   "bytes": 26234917,
+   "sha256": "24cadd57d8910c1f3d9ed54a4fbdf65cf81be31dcec00cdd379d21e8915dace2"
+  },
+  {
+   "path": "二上/2026秋二年级计算+应用达标竞赛.rar",
+   "bytes": 129871,
+   "sha256": "fe7189735c88a1ff335a824f8495bd15fd568166342079a97c141921c39dd8e9"
+  },
+  {
+   "path": "二上/基础知识.rar",
+   "bytes": 893570,
+   "sha256": "9a830f5b72f5264c2e65f61b17a681371eebb4cf1339965f7f05cd369ccc8556"
+  },
+  {
+   "path": "二上/2026秋二年级计算+应用达标竞赛/二年级12月份计算+应用达标竞赛.doc",
+   "bytes": 27648,
+   "sha256": "3404c8663a2a48ad5d0847771efd23f7d92731253c781dbcd06cded245f65617"
+  },
+  {
+   "path": "二上/2026秋二年级计算+应用达标竞赛/二年级1月份计算+应用达标竞赛.doc",
+   "bytes": 26624,
+   "sha256": "69f87e39a4d17671a5b3580c2a4dae46f117b1c16e22268d017af9cc53e72054"
+  },
+  {
+   "path": "二上/2026秋二年级计算+应用达标竞赛/二年级上册10月（计算+解决问题）.docx",
+   "bytes": 33322,
+   "sha256": "01a7a13d3ef16ae5fe780a968dd98164825879c268939729b7c4fee4cc59c4a3"
+  },
+  {
+   "path": "二上/2026秋二年级计算+应用达标竞赛/二年级上册11月（计算+解决问题）.docx",
+   "bytes": 97897,
+   "sha256": "e6fb055ee699b79029f303b907d36b348023cfdb687690a82b55ee655dc6eaaa"
+  },
+  {
+   "path": "二上/基础知识/《快乐购物》基础知识.docx",
+   "bytes": 178424,
+   "sha256": "310c7bef7d413c84500aca96323da8146d8a7c2d6cf317b9851e616a0acdf0d0"
+  },
+  {
+   "path": "二上/基础知识/二上第三单元基础知识.docx",
+   "bytes": 201433,
+   "sha256": "583eb9ec5cc6f0829b5be083eef7489fddc7532173a18c1c10927e8f9a3934dd"
+  },
+  {
+   "path": "二上/基础知识/二上第二单元基础知识.docx",
+   "bytes": 13919,
+   "sha256": "5d83df6852a8f1c8ace1cce31cc1ac5a5a880adbed4e3c2e8d9b0be0a74198cd"
+  },
+  {
+   "path": "二上/基础知识/二上第六单元基础知识.docx",
+   "bytes": 308424,
+   "sha256": "3724b4d0ce280f3c0366b95ecede771f968bd1c0c52914f9ed5d6b2689e7a4ff"
+  },
+  {
+   "path": "二上/基础知识/第一单元基础知识.docx",
+   "bytes": 12679,
+   "sha256": "14c24c14e0ef099669a4db68f24ee6a3b2fa6cd2f4266221b55965eb02291b4a"
+  },
+  {
+   "path": "二上/基础知识/第五单元《用乘法口诀求商》基础知识.docx",
+   "bytes": 170773,
+   "sha256": "33603df519d30ef3fe78e5ad0c26bc1d027c3ac9647318e2065918cec9cf06c0"
+  },
+  {
+   "path": "二上/基础知识/第四单元基础题.doc",
+   "bytes": 120202,
+   "sha256": "761113c75cb2c63483207ca100442f3fa9216ec9f062b8bd6fdac770d7410817"
+  },
+  {
+   "path": "二上/快乐评估/2a1e450e6caf2ba024e3422c7a87ac82.jpg",
+   "bytes": 3962827,
+   "sha256": "bd58f655e5937014dd6403900ffafbe7c45b19a29f1d078b5be28943331b3189"
+  },
+  {
+   "path": "二上/快乐评估/320780fbf0413c869d42b4c5c09bc24a.jpg",
+   "bytes": 330209,
+   "sha256": "11a736409325d635903de4b9baa8a40eeca0983edd2aa7c52b384c409df0800b"
+  },
+  {
+   "path": "二上/快乐评估/4a73900a8eefc01672db45a25e0ca840.jpg",
+   "bytes": 4725069,
+   "sha256": "1013dada8402530da57637876d6c745db2f2bdcd433627413db1d1330700a410"
+  },
+  {
+   "path": "二上/快乐评估/79f6a559a1a76d9d624439aec7a70229.jpg",
+   "bytes": 431574,
+   "sha256": "b4d7f3a637010befa5be1452f3e31cc425f864f8a40984be37e901e171c38cf5"
+  },
+  {
+   "path": "二上/期中/1dbe98657a30a4f4745a00a61c4af621.jpg",
+   "bytes": 439338,
+   "sha256": "0d4a711b65068b137fb632089e1c1ab1cab3a84b51a124aeda12a725cbd5ca1f"
+  },
+  {
+   "path": "二上/期中/cbd3967efc262c1b2e22cf93ae0c14ce.jpg",
+   "bytes": 408845,
+   "sha256": "b33582754ba7b9ed0531bbf81af836b853b1cf3ef123d97e550e309427c52c6a"
+  },
+  {
+   "path": "二上/期中/d89a36835c49f30c7cb226259d2a0c25.jpg",
+   "bytes": 466844,
+   "sha256": "1838dc4c09e970a5382ce3ccf6133251167cdfe92b6a9077d9d6f284d7d49416"
+  },
+  {
+   "path": "二上/期中/fa64d2f5aee03e6115cd03bf888776b7.jpg",
+   "bytes": 299440,
+   "sha256": "614b104b827b4a5e48381d1058d87469001d18d0564659200b5b41d794d2153b"
+  },
+  {
+   "path": "二上/期末/1b86d0f0bdc1609742f31a8a28af867b.jpg",
+   "bytes": 316995,
+   "sha256": "de7092d6e37299bfe0a4895cdc674281f542c70d3d71c74140fcf97c7eae5218"
+  },
+  {
+   "path": "二上/期末/2fa6c8d10decb7a9af57c6996c284ce3.jpg",
+   "bytes": 269256,
+   "sha256": "5ffb0fe2e1cd41e850c8c75e9cd33a1005d481ab51c8710305db52aff8d75c43"
+  },
+  {
+   "path": "二上/期末/3992425a0c34a741e2ba9e9ba4a822c0.jpg",
+   "bytes": 485927,
+   "sha256": "ca183d4a733eeb3bbadf05b8e3be387fdf83ddc9c64cfd29aac69ade1599cf42"
+  },
+  {
+   "path": "二上/期末/535c70ee2d5023bb8cff372cd746df04.jpg",
+   "bytes": 408790,
+   "sha256": "7c17de8f181adf934bef8d9d1dc201980ae6e12b2b444d16f12aab2def790f95"
+  },
+  {
+   "path": "二上/期末/6d13f7e011601de8bfa2538a03619efd.jpg",
+   "bytes": 399072,
+   "sha256": "cf8eadc1a898c419dc01513f278b035598bdf69f113a740279dc5555fff0fdc8"
+  },
+  {
+   "path": "二上/期末/76049d8dcc2c46a51eae115087259833.jpg",
+   "bytes": 378869,
+   "sha256": "34107010cc8ce86539b3b9b450242ad8a1162d3a89847bf3efb78b740ad85a8b"
+  },
+  {
+   "path": "二上/期末/7f0a62420d7a277b5d7f9d4d9c88d27d.jpg",
+   "bytes": 375607,
+   "sha256": "6dc46f60cdb692c165190aa7e04f0503eb89529e0f5fb78add1359d3a9d41d59"
+  },
+  {
+   "path": "二上/期末/9adcde50bbcf4982df8053fd57c1f8e2.jpg",
+   "bytes": 312971,
+   "sha256": "f3d050c4374e9a4b9ac4df59079a2e538d7e56e1fdba5274ec1b9908fcee3912"
+  },
+  {
+   "path": "二上/第一单元/038d8d7a10ff68d68d94f8fbe835f1a3.jpg",
+   "bytes": 326099,
+   "sha256": "153acfc8a3bc121e3c026b9de9d70f34972bb63054c879fd927149cabe07c128"
+  },
+  {
+   "path": "二上/第一单元/16112651f707e0be56c3186fb8ab2dad.jpg",
+   "bytes": 328854,
+   "sha256": "ca8369c7c03d9d86ba57d6baeabb29592286e5fe8a69a5bbc30a67e0c5cc8e9b"
+  },
+  {
+   "path": "二上/第一单元/2dd422f21a908107207c060c524006f0.jpg",
+   "bytes": 227329,
+   "sha256": "37c775f6dde4f83d36c301be52099b5765414a8836578fd9d58bc55b971b6365"
+  },
+  {
+   "path": "二上/第一单元/8c351075b0b4cbab62c0cd3d25d1370e.jpg",
+   "bytes": 5615979,
+   "sha256": "662838b9909092f3a89d26e447ba36747e894de480e38862be53d6ee9aa80379"
+  },
+  {
+   "path": "二上/第三单元/19103ae23b8d684178478953ca2d5272.jpg",
+   "bytes": 396010,
+   "sha256": "87c0837d8b4f9fa5eb3f922f281666d293d7c46f4b6cb2697caa2a8e675a74cf"
+  },
+  {
+   "path": "二上/第三单元/2bdd92c56469bee244a5e0f6ea25e30e.jpg",
+   "bytes": 391092,
+   "sha256": "e8547c991694dc107861d1fb48a951a5881569206ec38f662ec3908476be51c2"
+  },
+  {
+   "path": "二上/第三单元/a72ade8bd3b418c88935236fd1bb74be.jpg",
+   "bytes": 330743,
+   "sha256": "04a26675c8606474c647ffc81b08cb2a04ef2c1cd597dc260cec9e4ad1920b6b"
+  },
+  {
+   "path": "二上/第三单元/f74862ba4d4638b3fbad201fbdb5d8a7.jpg",
+   "bytes": 277330,
+   "sha256": "cee8ca4f48d5129a2757af52c0840f16fb00ef21be63c061e0ca4e5039175100"
+  },
+  {
+   "path": "二上/第二单元/53c2c1f56d3de1932dce739be8d5066b.jpg",
+   "bytes": 367685,
+   "sha256": "c39e02a081739c2794af32ef5ff4ee7cfbed5e83222f4b2e64022697e65c4318"
+  },
+  {
+   "path": "二上/第二单元/a3e613b84293293f110cabee9ccd0897.jpg",
+   "bytes": 235374,
+   "sha256": "2a34dfd483e915fcb9ea1105c515989279f26ab350619e094a7d11e77a4dba75"
+  },
+  {
+   "path": "二上/第二单元/ef29ac1ffc103461af09242084bb6939.jpg",
+   "bytes": 417223,
+   "sha256": "77fc4ee1ff63f1a544111e28a26cc617896989cd87a46303fae4493f143af724"
+  },
+  {
+   "path": "二上/第二单元/ffce84b423f1cb7a7521e233418f2e38.jpg",
+   "bytes": 453453,
+   "sha256": "516ba9acb33e384b3f5c28c502b0c509112006da378ce8ebb63f7370e967b488"
+  },
+  {
+   "path": "二上/第五单元/8169fa40594aa203d62bed6033c67caa.jpg",
+   "bytes": 267479,
+   "sha256": "5cb3a9ca696c7bf2a9d798ac7d660cd02bd919602bdb2ba2c58a7a5e1bfa0304"
+  },
+  {
+   "path": "二上/第五单元/bbd17ac0a8fe9d0329d86be822a754d0.jpg",
+   "bytes": 286744,
+   "sha256": "18c4b30a226f4db45e96213506982a20c3d86ef5aa95d605487f8e06e30f444d"
+  },
+  {
+   "path": "二上/第五单元/edcc70137c63ec05a59f35367788a7d0.jpg",
+   "bytes": 279231,
+   "sha256": "e1efa5ee178c2a71b32627400639035b6a31ea6d0164c11fcd498235aa6d63e4"
+  },
+  {
+   "path": "二上/第五单元/f9e911fd1e1de3f17914e5258654b3e8.jpg",
+   "bytes": 302522,
+   "sha256": "b1f12edf66aecb72d2fb4b6744611f3670b7e838f30097b6cc829bf4b47333f6"
+  },
+  {
+   "path": "二上/第六单元/1744226116b1e61a33f7e1f9eb00deb1.jpg",
+   "bytes": 402145,
+   "sha256": "5bfdec48d7bcd33105527bddd536e9019d404633084fe55190079a24852a3eda"
+  },
+  {
+   "path": "二上/第六单元/51c36c66cd94f5679e02018d37d3da98.jpg",
+   "bytes": 240898,
+   "sha256": "f39612598349ac0d6c44c0bd14f59f9576376a3ea939703ff9affaf7230d0213"
+  },
+  {
+   "path": "二上/第六单元/e6905a23c66a04e1fe03c7eead625a39.jpg",
+   "bytes": 430432,
+   "sha256": "6a7143c4890c2ebbf0bf07a9687baeb9e76a355955cdb5b2785de34d0e0735f4"
+  },
+  {
+   "path": "二上/第六单元/ebe092d54f2df04354dd94b8c1f804be.jpg",
+   "bytes": 276376,
+   "sha256": "50ca936084cccb5203d6649609d2a02f21e0f373f223af8b2b000cd654eada13"
+  },
+  {
+   "path": "二上/第四单元/516f9a7026aaf77d991384ab90018bc8.jpg",
+   "bytes": 319753,
+   "sha256": "bcce9fff222e7cdb2644ac6752d0d2a594a26b5980ef98fcbf94ac0890a0b8bc"
+  },
+  {
+   "path": "二上/第四单元/a523e556848c8da3f42cb39900ec79b8.jpg",
+   "bytes": 249021,
+   "sha256": "3ded3561f8bd0191c29f3ecd6a254d8dc152d147de52f2d11e484080ca1bffec"
+  },
+  {
+   "path": "二上/第四单元/b13110207fe114d2bc3151d079fcc43b.jpg",
+   "bytes": 320194,
+   "sha256": "60ed9033c72838152b2f658435fbba42b3f161aff6f460f18da8415e6be91e4a"
+  },
+  {
+   "path": "二上/第四单元/baccf2ea83703a518d7ca3101045a175.jpg",
+   "bytes": 412546,
+   "sha256": "670f97a60225d97b27c1660ea055d78adc2aa584789d926542766c9e852d2b60"
+  }
+ ]
+}
