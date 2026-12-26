@@ -1014,6 +1014,100 @@ html[data-motion="off"] body.panel-open.music-on #setBtn .pico::before{
 }
 html[data-motion="off"] body.panel-open.music-on #setBtn .pico::after{display:none;}
 </style>
+<style id="musicPlaylistStyle">
+/* ===== 🎵 播放列表（在设置页音乐条下面；默认收起，点「📋 播放列表」展开） ===== */
+.mpl-toggle{
+  display:flex;align-items:center;gap:6px;width:100%;min-height:38px;
+  margin:0 0 8px;padding:6px 11px;border-radius:12px;cursor:pointer;
+  border:1.5px solid rgba(124,92,255,.22);
+  background:rgba(124,92,255,.07);color:#5A3ED6;
+  font-family:inherit;font-size:12.5px;font-weight:900;text-align:left;
+  transition:background .18s,border-color .18s,box-shadow .18s,transform .14s;
+  -webkit-tap-highlight-color:transparent;
+}
+.mpl-toggle:hover{background:rgba(124,92,255,.13);border-color:rgba(124,92,255,.36);}
+.mpl-toggle:active{transform:scale(.985);}
+.mpl-toggle[aria-expanded="true"]{
+  background:linear-gradient(135deg,rgba(139,107,255,.16),rgba(255,107,157,.1));
+  border-color:rgba(124,92,255,.46);
+  box-shadow:inset 0 0 0 1px rgba(124,92,255,.16);
+}
+.mpl-ico{flex:none;font-size:14px;line-height:1;}
+.mpl-t{flex:1;min-width:0;}
+.mpl-count{flex:none;font-size:11px;font-weight:800;color:#8B7FD0;}
+.mpl-caret{flex:none;font-size:11px;font-weight:900;color:#8B7FD0;transition:transform .2s ease;}
+.mpl-toggle[aria-expanded="true"] .mpl-caret{transform:rotate(180deg);}
+
+.mpl{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px 6px;
+  margin:0 0 9px;padding:5px;border-radius:14px;
+  border:1.5px solid rgba(124,92,255,.2);background:rgba(255,255,255,.72);
+  max-height:198px;overflow-y:auto;-webkit-overflow-scrolling:touch;
+}
+.mpl[hidden]{display:none;}
+.mpl-item{
+  display:flex;align-items:center;gap:6px;width:100%;min-width:0;min-height:34px;
+  padding:5px 8px;border:none;border-radius:9px;background:transparent;
+  font-family:inherit;font-size:12.5px;font-weight:800;color:#4B3A6B;
+  text-align:left;cursor:pointer;
+  transition:background .16s,color .16s,box-shadow .16s;
+  -webkit-tap-highlight-color:transparent;
+}
+.mpl-item:hover{background:rgba(124,92,255,.1);color:#5A3ED6;}
+.mpl-item:focus-visible{outline:2px solid #8B6BFF;outline-offset:1px;}
+.mpl-no{flex:none;width:20px;text-align:center;font-size:10.5px;font-weight:900;
+  color:#9A8FC0;font-variant-numeric:tabular-nums;}
+.mpl-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.mpl-st{flex:none;font-size:10px;font-weight:900;color:#8B7FD0;white-space:nowrap;}
+.mpl-st:empty{display:none;}
+.mpl-item.on{
+  background:linear-gradient(135deg,rgba(139,107,255,.16),rgba(255,107,157,.1));
+  color:#5A3ED6;box-shadow:inset 0 0 0 1.5px rgba(124,92,255,.36);
+}
+.mpl-item.on .mpl-no,.mpl-item.on .mpl-st{color:#6B4CE6;}
+.mpl-item.on .mpl-st{font-weight:900;}
+.mpl-item.on.playing .mpl-st::before{content:'♪ ';font-weight:900;}
+@media (max-width:480px){
+  .mpl{grid-template-columns:1fr;max-height:238px;}
+  .mpl-item{min-height:40px;font-size:13px;}
+}
+
+/* 超级渲染（液态玻璃）下的播放列表：冰玻璃 + 亮蓝高亮 */
+html[data-render="super"][data-perf="high"] .mpl-toggle{
+  background:linear-gradient(150deg,rgba(255,255,255,.82) 0%,rgba(219,234,254,.62) 100%);
+  border:1.5px solid rgba(255,255,255,.94);color:#1D4ED8;
+  box-shadow:0 6px 14px -8px rgba(30,64,175,.3),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(96,165,250,.35);
+}
+html[data-render="super"][data-perf="high"] .mpl-toggle:hover{
+  background:linear-gradient(150deg,rgba(255,255,255,.96),rgba(219,234,254,.82));
+  border-color:#fff;
+}
+html[data-render="super"][data-perf="high"] .mpl-toggle[aria-expanded="true"]{
+  background:
+    radial-gradient(120% 120% at 22% 12%, rgba(255,255,255,.6) 0%, rgba(255,255,255,0) 46%),
+    linear-gradient(135deg,rgba(219,234,254,.94) 0%,rgba(224,231,255,.82) 100%);
+  border-color:#fff;color:#1D4ED8;
+  box-shadow:0 8px 18px -8px rgba(37,99,235,.4),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(96,165,250,.42);
+}
+html[data-render="super"][data-perf="high"] .mpl-count,
+html[data-render="super"][data-perf="high"] .mpl-caret{color:#4E6290;}
+html[data-render="super"][data-perf="high"] .mpl{
+  border:1.5px solid rgba(255,255,255,.92);
+  background:linear-gradient(150deg,rgba(255,255,255,.74) 0%,rgba(232,243,255,.56) 100%);
+  box-shadow:inset 0 2px 6px rgba(30,64,175,.1),inset 0 1px 0 rgba(255,255,255,.9),0 4px 12px -8px rgba(30,64,175,.26);
+}
+html[data-render="super"][data-perf="high"] .mpl-item{color:#122A5C;}
+html[data-render="super"][data-perf="high"] .mpl-item:hover{background:rgba(219,234,254,.76);color:#1D4ED8;}
+html[data-render="super"][data-perf="high"] .mpl-no{color:#5A74A6;}
+html[data-render="super"][data-perf="high"] .mpl-st{color:#4E6290;}
+html[data-render="super"][data-perf="high"] .mpl-item.on{
+  background:linear-gradient(135deg,rgba(219,234,254,.96) 0%,rgba(237,233,254,.9) 100%);
+  color:#1D4ED8;
+  box-shadow:inset 0 0 0 1.5px rgba(96,165,250,.6),0 3px 8px -4px rgba(37,99,235,.32);
+}
+html[data-render="super"][data-perf="high"] .mpl-item.on .mpl-no,
+html[data-render="super"][data-perf="high"] .mpl-item.on .mpl-st{color:#1D4ED8;}
+</style>
 </head>
 <body>
 <div id="bootMask">
@@ -1146,6 +1240,11 @@ html[data-motion="off"] body.panel-open.music-on #setBtn .pico::after{display:no
       <input type="range" id="musicVol" min="0" max="100" step="1" value="5" aria-label="音乐音量">
       <span class="vlab" id="volLab">5%</span>
     </div>
+
+    <button class="mpl-toggle" id="musicListBtn" type="button" aria-expanded="false" aria-controls="musicList">
+      <span class="mpl-ico" aria-hidden="true">📋</span><span class="mpl-t">播放列表</span><span class="mpl-count" id="musicListCount">10 首</span><span class="mpl-caret" aria-hidden="true">▾</span>
+    </button>
+    <div class="mpl" id="musicList" role="listbox" aria-label="背景音乐播放列表" hidden></div>
 
     <div class="pset-note" id="psetNote">默认：按设备压力自动调节</div>
   
@@ -12839,7 +12938,13 @@ renderWrongBadge();
   }
   function showCodeMsg(msg, ok) { var el = $('examCodeMsg'); if (!el) return; el.textContent = msg || ''; el.className = 'ex-msg' + (ok ? ' ok' : ''); }
 
+  /* 进入考试时通知站台外壳（父页面）：自动关掉背景音乐。
+     大厅、开考、老师布置的作业三条路都通知；独立打开（没有父页面）时无副作用。 */
+  function notifyExamEnter(where) {
+    try { if (window.parent && window.parent !== window) window.parent.postMessage({ t: 'math-exam-enter', where: where || '' }, '*'); } catch (e) {}
+  }
   function openHall() {
+    notifyExamEnter('hall');
     ensureBuilt();
     if (typeof pkMode !== 'undefined' && pkMode) { try { setPkMode(false); } catch (e) { } }
     try { var up = $('unitPanel'); if (up) up.classList.remove('open'); var pm = $('pickMask'); if (pm) pm.classList.remove('on'); } catch (e) { }
@@ -12857,6 +12962,7 @@ renderWrongBadge();
   }
   function startExamByIndex(idx) {
     var spec = PAPER_SPECS[idx]; if (!spec) return;
+    notifyExamEnter('paper');
     closeHall(true);
     var s = Object.assign({}, spec, { fromHall: true, exam: true, hw: false });
     try { localStorage.removeItem(PREFIX + 'examHwCode'); } catch (e) { }
@@ -12980,6 +13086,7 @@ renderWrongBadge();
   function openHomeworkObj(res) {
     if (!res || !res.ok) { showCodeMsg((res && res.err) || '作业码不对，请检查后重试'); return; }
     var spec = PAPER_SPECS[res.idx]; if (!spec) { showCodeMsg('找不到这份作业对应的试卷，请老师重新生成'); return; }
+    notifyExamEnter('homework');
     var s = Object.assign({}, spec, { fromHall: true, exam: true, hw: true, hwCode: res.code, seed: res.seed });
     closeHall(true);
     var b = $('examBuilder'); if (b) b.classList.remove('on');
@@ -17559,6 +17666,8 @@ window.__pkUnits = {
     var tpl = document.getElementById('tpl-' + tplId);
     if (!tpl) return;
     var combo = key + (preset ? '#' + preset : '');
+    /* 进入考试专区（首页大卡 / 抽屉目录 / 作业深链都会走这里）：立刻关掉背景音乐 */
+    if (preset === 'exam') { try { if (window.__MATH_MUSIC__ && window.__MATH_MUSIC__.stopForExam) window.__MATH_MUSIC__.stopForExam(); } catch (e) {} }
     if (current === combo) { setMenu(false); return; }
     /* 把"从哪个板块进来"交给模块自己读（同一份代码，两个入口） */
     try {
@@ -29964,7 +30073,13 @@ renderWrongBadge();
   }
   function showCodeMsg(msg, ok) { var el = $('examCodeMsg'); if (!el) return; el.textContent = msg || ''; el.className = 'ex-msg' + (ok ? ' ok' : ''); }
 
+  /* 进入考试时通知站台外壳（父页面）：自动关掉背景音乐。
+     大厅、开考、老师布置的作业三条路都通知；独立打开（没有父页面）时无副作用。 */
+  function notifyExamEnter(where) {
+    try { if (window.parent && window.parent !== window) window.parent.postMessage({ t: 'math-exam-enter', where: where || '' }, '*'); } catch (e) {}
+  }
   function openHall() {
+    notifyExamEnter('hall');
     ensureBuilt();
     if (typeof pkMode !== 'undefined' && pkMode) { try { setPkMode(false); } catch (e) { } }
     try { var up = $('unitPanel'); if (up) up.classList.remove('open'); var pm = $('pickMask'); if (pm) pm.classList.remove('on'); } catch (e) { }
@@ -29982,6 +30097,7 @@ renderWrongBadge();
   }
   function startExamByIndex(idx) {
     var spec = PAPER_SPECS[idx]; if (!spec) return;
+    notifyExamEnter('paper');
     closeHall(true);
     var s = Object.assign({}, spec, { fromHall: true, exam: true, hw: false });
     try { localStorage.removeItem(PREFIX + 'examHwCode'); } catch (e) { }
@@ -30105,6 +30221,7 @@ renderWrongBadge();
   function openHomeworkObj(res) {
     if (!res || !res.ok) { showCodeMsg((res && res.err) || '作业码不对，请检查后重试'); return; }
     var spec = PAPER_SPECS[res.idx]; if (!spec) { showCodeMsg('找不到这份作业对应的试卷，请老师重新生成'); return; }
+    notifyExamEnter('homework');
     var s = Object.assign({}, spec, { fromHall: true, exam: true, hw: true, hwCode: res.code, seed: res.seed });
     closeHall(true);
     var b = $('examBuilder'); if (b) b.classList.remove('on');
@@ -50040,7 +50157,13 @@ renderWrongBadge();
   }
   function showCodeMsg(msg, ok) { var el = $('examCodeMsg'); if (!el) return; el.textContent = msg || ''; el.className = 'ex-msg' + (ok ? ' ok' : ''); }
 
+  /* 进入考试时通知站台外壳（父页面）：自动关掉背景音乐。
+     大厅、开考、老师布置的作业三条路都通知；独立打开（没有父页面）时无副作用。 */
+  function notifyExamEnter(where) {
+    try { if (window.parent && window.parent !== window) window.parent.postMessage({ t: 'math-exam-enter', where: where || '' }, '*'); } catch (e) {}
+  }
   function openHall() {
+    notifyExamEnter('hall');
     ensureBuilt();
     if (typeof pkMode !== 'undefined' && pkMode) { try { setPkMode(false); } catch (e) { } }
     try { var up = $('unitPanel'); if (up) up.classList.remove('open'); var pm = $('pickMask'); if (pm) pm.classList.remove('on'); } catch (e) { }
@@ -50058,6 +50181,7 @@ renderWrongBadge();
   }
   function startExamByIndex(idx) {
     var spec = PAPER_SPECS[idx]; if (!spec) return;
+    notifyExamEnter('paper');
     closeHall(true);
     var s = Object.assign({}, spec, { fromHall: true, exam: true, hw: false });
     try { localStorage.removeItem(PREFIX + 'examHwCode'); } catch (e) { }
@@ -50181,6 +50305,7 @@ renderWrongBadge();
   function openHomeworkObj(res) {
     if (!res || !res.ok) { showCodeMsg((res && res.err) || '作业码不对，请检查后重试'); return; }
     var spec = PAPER_SPECS[res.idx]; if (!spec) { showCodeMsg('找不到这份作业对应的试卷，请老师重新生成'); return; }
+    notifyExamEnter('homework');
     var s = Object.assign({}, spec, { fromHall: true, exam: true, hw: true, hwCode: res.code, seed: res.seed });
     closeHall(true);
     var b = $('examBuilder'); if (b) b.classList.remove('on');
@@ -65680,7 +65805,13 @@ renderWrongBadge();
   }
   function showCodeMsg(msg, ok) { var el = $('examCodeMsg'); if (!el) return; el.textContent = msg || ''; el.className = 'ex-msg' + (ok ? ' ok' : ''); }
 
+  /* 进入考试时通知站台外壳（父页面）：自动关掉背景音乐。
+     大厅、开考、老师布置的作业三条路都通知；独立打开（没有父页面）时无副作用。 */
+  function notifyExamEnter(where) {
+    try { if (window.parent && window.parent !== window) window.parent.postMessage({ t: 'math-exam-enter', where: where || '' }, '*'); } catch (e) {}
+  }
   function openHall() {
+    notifyExamEnter('hall');
     ensureBuilt();
     if (typeof pkMode !== 'undefined' && pkMode) { try { setPkMode(false); } catch (e) { } }
     try { var up = $('unitPanel'); if (up) up.classList.remove('open'); var pm = $('pickMask'); if (pm) pm.classList.remove('on'); } catch (e) { }
@@ -65698,6 +65829,7 @@ renderWrongBadge();
   }
   function startExamByIndex(idx) {
     var spec = PAPER_SPECS[idx]; if (!spec) return;
+    notifyExamEnter('paper');
     closeHall(true);
     var s = Object.assign({}, spec, { fromHall: true, exam: true, hw: false });
     try { localStorage.removeItem(PREFIX + 'examHwCode'); } catch (e) { }
@@ -65821,6 +65953,7 @@ renderWrongBadge();
   function openHomeworkObj(res) {
     if (!res || !res.ok) { showCodeMsg((res && res.err) || '作业码不对，请检查后重试'); return; }
     var spec = PAPER_SPECS[res.idx]; if (!spec) { showCodeMsg('找不到这份作业对应的试卷，请老师重新生成'); return; }
+    notifyExamEnter('homework');
     var s = Object.assign({}, spec, { fromHall: true, exam: true, hw: true, hwCode: res.code, seed: res.seed });
     closeHall(true);
     var b = $('examBuilder'); if (b) b.classList.remove('on');
@@ -82568,7 +82701,13 @@ renderWrongBadge();
   }
   function showCodeMsg(msg, ok) { var el = $('examCodeMsg'); if (!el) return; el.textContent = msg || ''; el.className = 'ex-msg' + (ok ? ' ok' : ''); }
 
+  /* 进入考试时通知站台外壳（父页面）：自动关掉背景音乐。
+     大厅、开考、老师布置的作业三条路都通知；独立打开（没有父页面）时无副作用。 */
+  function notifyExamEnter(where) {
+    try { if (window.parent && window.parent !== window) window.parent.postMessage({ t: 'math-exam-enter', where: where || '' }, '*'); } catch (e) {}
+  }
   function openHall() {
+    notifyExamEnter('hall');
     ensureBuilt();
     if (typeof pkMode !== 'undefined' && pkMode) { try { setPkMode(false); } catch (e) { } }
     try { var up = $('unitPanel'); if (up) up.classList.remove('open'); var pm = $('pickMask'); if (pm) pm.classList.remove('on'); } catch (e) { }
@@ -82586,6 +82725,7 @@ renderWrongBadge();
   }
   function startExamByIndex(idx) {
     var spec = PAPER_SPECS[idx]; if (!spec) return;
+    notifyExamEnter('paper');
     closeHall(true);
     var s = Object.assign({}, spec, { fromHall: true, exam: true, hw: false });
     try { localStorage.removeItem(PREFIX + 'examHwCode'); } catch (e) { }
@@ -82709,6 +82849,7 @@ renderWrongBadge();
   function openHomeworkObj(res) {
     if (!res || !res.ok) { showCodeMsg((res && res.err) || '作业码不对，请检查后重试'); return; }
     var spec = PAPER_SPECS[res.idx]; if (!spec) { showCodeMsg('找不到这份作业对应的试卷，请老师重新生成'); return; }
+    notifyExamEnter('homework');
     var s = Object.assign({}, spec, { fromHall: true, exam: true, hw: true, hwCode: res.code, seed: res.seed });
     closeHall(true);
     var b = $('examBuilder'); if (b) b.classList.remove('on');
@@ -99610,7 +99751,13 @@ renderWrongBadge();
   }
   function showCodeMsg(msg, ok) { var el = $('examCodeMsg'); if (!el) return; el.textContent = msg || ''; el.className = 'ex-msg' + (ok ? ' ok' : ''); }
 
+  /* 进入考试时通知站台外壳（父页面）：自动关掉背景音乐。
+     大厅、开考、老师布置的作业三条路都通知；独立打开（没有父页面）时无副作用。 */
+  function notifyExamEnter(where) {
+    try { if (window.parent && window.parent !== window) window.parent.postMessage({ t: 'math-exam-enter', where: where || '' }, '*'); } catch (e) {}
+  }
   function openHall() {
+    notifyExamEnter('hall');
     ensureBuilt();
     if (typeof pkMode !== 'undefined' && pkMode) { try { setPkMode(false); } catch (e) { } }
     try { var up = $('unitPanel'); if (up) up.classList.remove('open'); var pm = $('pickMask'); if (pm) pm.classList.remove('on'); } catch (e) { }
@@ -99628,6 +99775,7 @@ renderWrongBadge();
   }
   function startExamByIndex(idx) {
     var spec = PAPER_SPECS[idx]; if (!spec) return;
+    notifyExamEnter('paper');
     closeHall(true);
     var s = Object.assign({}, spec, { fromHall: true, exam: true, hw: false });
     try { localStorage.removeItem(PREFIX + 'examHwCode'); } catch (e) { }
@@ -99751,6 +99899,7 @@ renderWrongBadge();
   function openHomeworkObj(res) {
     if (!res || !res.ok) { showCodeMsg((res && res.err) || '作业码不对，请检查后重试'); return; }
     var spec = PAPER_SPECS[res.idx]; if (!spec) { showCodeMsg('找不到这份作业对应的试卷，请老师重新生成'); return; }
+    notifyExamEnter('homework');
     var s = Object.assign({}, spec, { fromHall: true, exam: true, hw: true, hwCode: res.code, seed: res.seed });
     closeHall(true);
     var b = $('examBuilder'); if (b) b.classList.remove('on');
@@ -104084,6 +104233,11 @@ window.__pkUnits = {
    默认 5% 小音量自动播放（被浏览器拦就在第一次点击/按键后补播），
    一首放完自动下一首，记住开关 / 第几首 / 音量。
    曲库：audio/bgm/ 下 10 首（由老师给的 m4a 转成 mp3）。
+   新增：
+   · 📋 播放列表：点「播放列表」展开 10 首，点哪一首就直接切到哪一首并开始播放，
+     当前曲目高亮并显示「播放中 / 已停止」，⏮⏭ 与自动下一首都会同步高亮。
+   · 进入考试自动关掉音乐：考试专区大厅 / 开考 / 老师布置的作业都会让外壳立刻暂停、
+     把音乐开关置为关闭（🔇 已停止，记到 math3a.musicOff），考完想听再手动打开。
    ============================================================ */
 (function () {
   'use strict';
@@ -104106,6 +104260,11 @@ window.__pkUnits = {
   var $ = function (id) { return document.getElementById(id); };
   function lsGet(k, dflt) { try { var v = localStorage.getItem(k); return v === null ? dflt : v; } catch (e) { return dflt; } }
   function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+  function escHtml(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
 
   var bgm = $('bgm');
   if (!bgm) {
@@ -104116,6 +104275,7 @@ window.__pkUnits = {
     document.body.appendChild(bgm);
   }
   var musicBtn = $('musicBtn'), musicHint = $('musicHint'), volInput = $('musicVol'), volLab = $('volLab'), nameEl = $('musicName');
+  var listBtn = $('musicListBtn'), listEl = $('musicList'), listCount = $('musicListCount');
   var musicOff = lsGet(LS_MUSIC, '0') === '1';
   var vol = parseFloat(lsGet(LS_VOL, String(VOL_DEFAULT)));
   if (isNaN(vol)) vol = VOL_DEFAULT;
@@ -104127,11 +104287,52 @@ window.__pkUnits = {
     if (!isNaN(t) && t >= 0 && t < TRACKS.length) trackIdx = t;
   })();
 
+  /* ---------- 播放列表 ---------- */
+  var listOpen = false;
+  function buildPlaylist() {
+    if (!listEl) return;
+    if (listCount) listCount.textContent = TRACKS.length + ' 首';
+    listEl.innerHTML = TRACKS.map(function (t, i) {
+      return '<button class="mpl-item" type="button" role="option" aria-selected="false" data-idx="' + i + '" title="' + escHtml(t.name) + '">' +
+        '<span class="mpl-no">' + (i < 9 ? '0' : '') + (i + 1) + '</span>' +
+        '<span class="mpl-name">' + escHtml(t.name) + '</span>' +
+        '<span class="mpl-st"></span></button>';
+    }).join('');
+  }
+  function paintPlaylist() {
+    if (!listEl) return;
+    var playing = !bgm.paused && !bgm.ended;
+    var items = listEl.children;
+    for (var i = 0; i < items.length; i++) {
+      var b = items[i], on = i === trackIdx;
+      b.classList.toggle('on', on);
+      b.classList.toggle('playing', on && playing);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+      var st = b.querySelector('.mpl-st');
+      if (st) st.textContent = on ? (playing ? '播放中' : '已停止') : '';
+    }
+  }
+  function setListOpen(open) {
+    listOpen = !!open;
+    if (listBtn) listBtn.setAttribute('aria-expanded', listOpen ? 'true' : 'false');
+    if (listEl) {
+      if (listOpen) listEl.removeAttribute('hidden');
+      else listEl.setAttribute('hidden', '');
+    }
+    if (listOpen) {
+      paintPlaylist();
+      setTimeout(function () {
+        try { if (listEl && listEl.scrollIntoView) listEl.scrollIntoView({ block: 'nearest' }); } catch (e) { }
+      }, 30);
+    }
+  }
+
   function paintTrack() {
     if (!nameEl) return;
     var t = TRACKS[trackIdx];
     nameEl.textContent = t ? (t.name + ' · ' + (trackIdx + 1) + '/' + TRACKS.length) : '—';
     nameEl.title = t ? t.name : '';
+    paintPlaylist();
   }
   function loadTrack(i, autoplay) {
     if (!TRACKS.length) return;
@@ -104151,6 +104352,7 @@ window.__pkUnits = {
     musicBtn.setAttribute('aria-label', playing ? '停止背景音乐' : '继续播放背景音乐');
     if (musicHint) musicHint.textContent = playing ? '播放中' : '已停止';
     document.body.classList.toggle('music-on', playing);
+    paintPlaylist();
   }
   var gestureArmed = false;
   function armGestureStart() {
@@ -104177,6 +104379,32 @@ window.__pkUnits = {
     if (wasPlaying) { var p = bgm.play(); if (p && p.catch) p.catch(function () { }); }
     paintMusic();
   }
+  /* 在播放列表里点了一首歌：切到它并开始播放（原来关着音乐也直接放这首） */
+  function pickTrack(i) {
+    if (!TRACKS.length || isNaN(i) || i < 0 || i >= TRACKS.length) return;
+    var wasPlaying = !bgm.paused && !bgm.ended;
+    musicOff = false;
+    lsSet(LS_MUSIC, '0');
+    if (i === trackIdx) {
+      if (!wasPlaying) startMusic();
+      paintMusic();
+      paintPlaylist();
+      return;
+    }
+    loadTrack(i, false);
+    var p = bgm.play();
+    if (p && p.catch) p.catch(function () { armGestureStart(); });
+    paintMusic();
+    paintPlaylist();
+  }
+  /* 进入考试：立刻关掉背景音乐并记住关闭（按钮变 🔇 已停止，下次进入不会自己响） */
+  function stopMusicForExam() {
+    musicOff = true;
+    try { bgm.pause(); } catch (e) { }
+    lsSet(LS_MUSIC, '1');
+    paintMusic();
+    paintPlaylist();
+  }
 
   bgm.volume = vol / 100;
   if (volInput) volInput.value = String(vol);
@@ -104185,6 +104413,7 @@ window.__pkUnits = {
   bgm.addEventListener('pause', paintMusic);
   bgm.addEventListener('ended', function () { loadTrack(trackIdx + 1, true); });
   if (TRACKS.length) bgm.src = TRACKS[trackIdx].src;
+  buildPlaylist();
   paintTrack();
   paintMusic();
   startMusic();
@@ -104192,6 +104421,12 @@ window.__pkUnits = {
   var prevBtn = $('musicPrev'), nextBtn = $('musicNext');
   if (prevBtn) prevBtn.addEventListener('click', function () { stepTrack(-1); });
   if (nextBtn) nextBtn.addEventListener('click', function () { stepTrack(1); });
+  if (listBtn) listBtn.addEventListener('click', function () { setListOpen(!listOpen); });
+  if (listEl) listEl.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('.mpl-item') : null;
+    if (!b) return;
+    pickTrack(parseInt(b.dataset.idx, 10));
+  });
   if (musicBtn) {
     musicBtn.addEventListener('click', function () {
       if (!bgm.paused) {
@@ -104216,13 +104451,28 @@ window.__pkUnits = {
     });
   }
 
+  /* 工具（练习页 iframe）里进入考试 / 开考 / 打开老师布置的作业时，会 postMessage 通知这里 */
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (d && (d === 'math-exam-enter' || (typeof d === 'object' && d.t === 'math-exam-enter'))) stopMusicForExam();
+  });
+
   /* 自动化验收用（页面功能不依赖它） */
   window.__MATH_MUSIC__ = {
     tracks: TRACKS.map(function (t) { return t.name; }),
     state: function () {
-      return { trackIdx: trackIdx, name: TRACKS[trackIdx] && TRACKS[trackIdx].name, src: bgm.getAttribute('src') || bgm.src, paused: bgm.paused, ended: bgm.ended, volume: bgm.volume, musicOff: musicOff, btnOff: !!(musicBtn && musicBtn.classList.contains('off')), hint: musicHint ? musicHint.textContent : '', bodyMusicOn: document.body.classList.contains('music-on') };
+      return {
+        trackIdx: trackIdx, name: TRACKS[trackIdx] && TRACKS[trackIdx].name, src: bgm.getAttribute('src') || bgm.src,
+        paused: bgm.paused, ended: bgm.ended, volume: bgm.volume, musicOff: musicOff,
+        btnOff: !!(musicBtn && musicBtn.classList.contains('off')), hint: musicHint ? musicHint.textContent : '',
+        bodyMusicOn: document.body.classList.contains('music-on'),
+        listOpen: listOpen, listCount: listEl ? listEl.children.length : 0
+      };
     },
-    step: function (d) { stepTrack(d || 1); }
+    step: function (d) { stepTrack(d || 1); },
+    playIndex: function (i) { pickTrack(i); },
+    openList: function (open) { setListOpen(open === undefined ? !listOpen : open); },
+    stopForExam: stopMusicForExam
   };
 })();
 </script>

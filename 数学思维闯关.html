@@ -15679,7 +15679,13 @@ renderWrongBadge();
   }
   function showCodeMsg(msg, ok) { var el = $('examCodeMsg'); if (!el) return; el.textContent = msg || ''; el.className = 'ex-msg' + (ok ? ' ok' : ''); }
 
+  /* 进入考试时通知站台外壳（父页面）：自动关掉背景音乐。
+     大厅、开考、老师布置的作业三条路都通知；独立打开（没有父页面）时无副作用。 */
+  function notifyExamEnter(where) {
+    try { if (window.parent && window.parent !== window) window.parent.postMessage({ t: 'math-exam-enter', where: where || '' }, '*'); } catch (e) {}
+  }
   function openHall() {
+    notifyExamEnter('hall');
     ensureBuilt();
     if (typeof pkMode !== 'undefined' && pkMode) { try { setPkMode(false); } catch (e) { } }
     try { var up = $('unitPanel'); if (up) up.classList.remove('open'); var pm = $('pickMask'); if (pm) pm.classList.remove('on'); } catch (e) { }
@@ -15697,6 +15703,7 @@ renderWrongBadge();
   }
   function startExamByIndex(idx) {
     var spec = PAPER_SPECS[idx]; if (!spec) return;
+    notifyExamEnter('paper');
     closeHall(true);
     var s = Object.assign({}, spec, { fromHall: true, exam: true, hw: false });
     try { localStorage.removeItem(PREFIX + 'examHwCode'); } catch (e) { }
@@ -15820,6 +15827,7 @@ renderWrongBadge();
   function openHomeworkObj(res) {
     if (!res || !res.ok) { showCodeMsg((res && res.err) || '作业码不对，请检查后重试'); return; }
     var spec = PAPER_SPECS[res.idx]; if (!spec) { showCodeMsg('找不到这份作业对应的试卷，请老师重新生成'); return; }
+    notifyExamEnter('homework');
     var s = Object.assign({}, spec, { fromHall: true, exam: true, hw: true, hwCode: res.code, seed: res.seed });
     closeHall(true);
     var b = $('examBuilder'); if (b) b.classList.remove('on');
